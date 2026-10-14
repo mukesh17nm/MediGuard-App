@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingVertical="12dp"
+    android:paddingHorizontal="4dp">
+
+    <!-- Status Icon -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardStatusIcon"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        app:cardCornerRadius="16dp"
+        app:cardBackgroundColor="#10B981"
+        app:cardElevation="0dp"
+        app:strokeWidth="0dp">
+        <ImageView
+            android:id="@+id/ivStatus"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_gravity="center"
+            android:src="@android:drawable/checkbox_on_background"
+            app:tint="#FFFFFF"/>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Medication Info -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="16dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvMedicationName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Amoxicillin"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="#1A1A2E"/>
+
+        <TextView
+            android:id="@+id/tvDosage"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="500mg"
+            android:textSize="12sp"
+            android:textColor="#757575"
+            android:layout_marginTop="2dp"/>
+    </LinearLayout>
+
+    <!-- Time -->
+    <TextView
+        android:id="@+id/tvTime"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="09:30 AM"
+        android:textSize="12sp"
+        android:textColor="#757575"
+        android:layout_marginEnd="16dp"/>
+
+    <!-- Status Pill -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardStatusPill"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:cardCornerRadius="12dp"
+        app:cardBackgroundColor="#DCFCE7"
+        app:cardElevation="0dp"
+        app:strokeWidth="0dp">
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="4dp"
+            android:text="Taken"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="#10B981"/>
+    </com.google.android.material.card.MaterialCardView>
+
+</LinearLayout>

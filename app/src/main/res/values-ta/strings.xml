@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MediGuard</string>
+    <string name="welcome_message">மெடிகார்டிற்கு நல்வரவு</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">முகப்பு</string>
+    <string name="nav_medicines">மருந்துகள்</string>
+    <string name="nav_scanner">ஸ்கேனர்</string>
+    <string name="nav_history">வரலாறு</string>
+    <string name="nav_more">கூடுதல்</string>
+    <string name="nav_admin">நிர்வாகி</string>
+    <string name="nav_talk">மெடிபாட் AI</string>
+
+    <!-- Home Screen -->
+    <string name="home_greeting">வணக்கம்</string>
+    <string name="home_today_progress">இன்றைய முன்னேற்றம்</string>
+    <string name="home_doses_completed">முடிக்கப்பட்ட அளவுகள்</string>
+    <string name="home_upcoming_doses">வரவிருக்கும் அளவுகள்</string>
+    <string name="home_no_doses_today">இன்று எந்த மருந்தளவும் திட்டமிடப்படவில்லை</string>
+    <string name="home_take_now">இப்போது உட்கொள்</string>
+    <string name="home_status_taken">உட்கொள்ளப்பட்டது</string>
+    <string name="home_status_pending">நிலுவையில்</string>
+    <string name="home_status_missed">தவறவிடப்பட்டது</string>
+    <string name="home_status_skipped">தவிர்க்கப்பட்டது</string>
+    <string name="home_adherence">பின்பற்றுதல்</string>
+
+    <!-- Medicines Screen -->
+    <string name="medicines_title">எனது மருந்துகள்</string>
+    <string name="medicines_search_hint">மருந்துகளைத் தேடுங்கள்…</string>
+    <string name="medicines_add_new">+ மருந்து சேர்க்க</string>
+    <string name="medicines_active_tab">செயலில்</string>
+    <string name="medicines_completed_tab">முடிந்தது</string>
+    <string name="medicines_no_active">செயலில் உள்ள மருந்துகள் எதுவும் இல்லை</string>
+    <string name="medicines_no_completed">முடிந்த மருந்துகள் எதுவும் இல்லை</string>
+
+    <!-- Add / Edit Medicine -->
+    <string name="add_medicine_title">மருந்து சேர்க்க</string>
+    <string name="edit_medicine_title">மருந்து திருத்த</string>
+    <string name="medicine_name_label">மருந்தின் பெயர் *</string>
+    <string name="medicine_dosage_label">அளவு / வீரியம் *</string>
+    <string name="reminder_times_label">நினைவூட்டல் நேரங்கள் *</string>
+    <string name="reminder_times_subtitle">ஒன்று அல்லது அதற்கு மேற்பட்ட நேரங்களை அமைக்கவும் (12 மணி நேரம் AM/PM)</string>
+    <string name="add_reminder_time_btn">+ நினைவூட்டல் நேரம் சேர்க்க</string>
+    <string name="morning_preset">காலை (காலை 8:00)</string>
+    <string name="afternoon_preset">மதியம் (மதியம் 1:00)</string>
+    <string name="night_preset">இரவு (இரவு 8:00)</string>
+    <string name="start_date_label">தொடக்க தேதி (விருப்பத்தேர்வு)</string>
+    <string name="end_date_label">முடிவு தேதி (விருப்பத்தேர்வு)</string>
+    <string name="set_reminder_label">நினைவூட்டலை இயக்கு</string>
+    <string name="set_reminder_subtitle">குறிப்பிட்ட நேரங்களில் அறிவிப்பைப் பெறவும்</string>
+    <string name="notes_label">குறிப்புகள் (விருப்பத்தேர்வு)</string>
+    <string name="tablet_photo_label">மாத்திரை / மருந்து புகைப்படம் (விருப்பத்தேர்வு)</string>
+    <string name="save_medicine_btn">மருந்தை சேமிக்க</string>
+    <string name="update_medicine_btn">மருந்தை புதுப்பிக்க</string>
+
+    <!-- History & Calendar -->
+    <string name="history_title">மருந்தளவு வரலாறு</string>
+    <string name="history_adherence_summary">பின்பற்றுதல் சுருக்கம்</string>
+    <string name="history_timeline_log">தினசரி நிகழ்வுப் பதிவு</string>
+    <string name="history_no_doses">இந்த தேதியில் மருந்தளவு பதிவுகள் இல்லை</string>
+    <string name="history_legend_all_taken">அனைத்தும் உட்கொள்ளப்பட்டது</string>
+    <string name="history_legend_pending">நிலுவையில்</string>
+    <string name="history_legend_missed">தவறவிடப்பட்டது</string>
+    <string name="history_legend_mixed">கலப்பு நிலை</string>
+    <string name="history_legend_none">அளவுகள் இல்லை</string>
+
+    <!-- More & Settings -->
+    <string name="more_title">கூடுதல்</string>
+    <string name="more_profile">சுயவிவரம் மற்றும் கணக்கு</string>
+    <string name="more_notifications">அறிவிப்புகள்</string>
+    <string name="more_language">மொழி</string>
+    <string name="more_appearance">தோற்றம்</string>
+    <string name="more_feedback">பின்னூட்டம் மற்றும் ஆதரவு</string>
+    <string name="more_accessibility">அணுகல்தன்மை</string>
+    <string name="more_privacy">தனியுரிமை மற்றும் பாதுகாப்பு</string>
+    <string name="more_help">உதவி மற்றும் ஆதரவு</string>
+    <string name="more_about">மெடிகார்ட் பற்றி</string>
+    <string name="more_logout">வெளியேறு</string>
+
+    <!-- Feedback Dialog -->
+    <string name="feedback_dialog_title">பின்னூட்டம் அனுப்பவும்</string>
+    <string name="feedback_category_label">வகை</string>
+    <string name="feedback_subject_label">பொருள்</string>
+    <string name="feedback_message_label">செய்தி (குறைந்தது 10 எழுத்துகள்)</string>
+    <string name="feedback_rating_label">மதிப்பீடு (விருப்பத்தேர்வு)</string>
+    <string name="feedback_submit_btn">பின்னூட்டம் சமர்ப்பிக்க</string>
+    <string name="feedback_submitting">பின்னூட்டம் சமர்ப்பிக்கப்படுகிறது…</string>
+    <string name="feedback_success">நன்றி! உங்கள் பின்னூட்டம் பெறப்பட்டது.</string>
+    <string name="feedback_error">பின்னூட்டம் சமர்ப்பிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.</string>
+    <string name="feedback_category_bug">பிழை அறிக்கை</string>
+    <string name="feedback_category_feature">புதிய வசதி கோரிக்கை</string>
+    <string name="feedback_category_usability">பயன்பாட்டு எளிமை</string>
+    <string name="feedback_category_general">பொதுவான பின்னூட்டம்</string>
+
+    <!-- Appearance & Language Dialogs -->
+    <string name="appearance_dialog_title">தோற்றத்தை தேர்ந்தெடுக்கவும்</string>
+    <string name="theme_system">கணினி இயல்புநிலை</string>
+    <string name="theme_light">வெளிர் பயன்முறை</string>
+    <string name="theme_dark">இருண்ட பயன்முறை</string>
+    <string name="language_dialog_title">மொழியைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="lang_english">English</string>
+    <string name="lang_tamil">தமிழ் (Tamil)</string>
+    <string name="lang_hindi">हिंदी (Hindi)</string>
+
+    <!-- Admin Dashboard -->
+    <string name="admin_dashboard_title">நிர்வாக மையம்</string>
+    <string name="admin_registered_users">பதிவுசெய்யப்பட்ட பயனர்கள்</string>
+    <string name="admin_feedback_inbox">பின்னூட்டப் பெட்டி</string>
+    <string name="admin_sync_status">கணினி நலம்</string>
+    <string name="admin_role_badge">நிர்வாகி</string>
+    <string name="admin_user_management">பயனர் மேலாண்மை</string>
+    <string name="admin_search_users">மின்னஞ்சல் அல்லது பெயரால் தேடுங்கள்…</string>
+    <string name="admin_suspend_user">கணக்கை இடைநிறுத்து</string>
+    <string name="admin_unsuspend_user">இடைநிறுத்தத்தை நீக்கு</string>
+    <string name="admin_make_admin">நிர்வாகியாக பதவி உயர்த்து</string>
+    <string name="admin_make_user">பயனராக மாற்று</string>
+    <string name="admin_status_pending">நிலுவையில்</string>
+    <string name="admin_status_reviewed">பரிசீலிக்கப்பட்டது</string>
+    <string name="admin_status_resolved">தீர்க்கப்பட்டது</string>
+
+    <!-- Common Dialog Actions -->
+    <string name="dialog_cancel">ரத்துசெய்</string>
+    <string name="dialog_save">சேமிக்க</string>
+    <string name="dialog_apply">செயல்படுத்து</string>
+    <string name="dialog_confirm">உறுதிசெய்</string>
+    <string name="dialog_close">மூடு</string>
+    <string name="dialog_ok">சரி</string>
+    <string name="dialog_delete">நீக்கு</string>
+
+    <!-- Notification Actions -->
+    <string name="action_taken">உட்கொள்ளப்பட்டது</string>
+    <string name="action_snooze_10m">10 நிமிடம் தாமதிக்க</string>
+    <string name="action_missed">தவறவிடப்பட்டது</string>
+    <string name="action_skip">தவிர்</string>
+    <string name="notification_dose_reminder">மருந்து நினைவூட்டல்</string>
+</resources>

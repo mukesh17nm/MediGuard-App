@@ -1,0 +1,51 @@
+package com.mediguard.app.data.remote.dto
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import com.mediguard.app.data.local.entity.ScheduleEntity
+
+@Serializable
+data class ScheduleDto(
+    @SerialName("id") val id: String,
+    @SerialName("user_id") val userId: String,
+    @SerialName("medicine_id") val medicineId: String,
+    @SerialName("time_of_day") val timeOfDay: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("updated_at") val updatedAt: String,
+    @SerialName("deleted_at") val deletedAt: String? = null
+) {
+    val createdAtEpochMs: Long get() = parseIsoToEpochMs(createdAt)
+    val updatedAtEpochMs: Long get() = parseIsoToEpochMs(updatedAt)
+    val deletedAtEpochMs: Long? get() = deletedAt?.let { parseIsoToEpochMs(it) }
+
+    companion object {
+        private fun parseIsoToEpochMs(iso: String): Long {
+            return try {
+                java.time.Instant.parse(iso).toEpochMilli()
+            } catch (_: Exception) {
+                iso.toLongOrNull() ?: System.currentTimeMillis()
+            }
+        }
+    }
+}
+
+fun ScheduleEntity.toDto() = ScheduleDto(
+    id = id,
+    userId = userId,
+    medicineId = medicineId,
+    timeOfDay = timeOfDay,
+    createdAt = java.time.Instant.ofEpochMilli(createdAt).toString(),
+    updatedAt = java.time.Instant.ofEpochMilli(updatedAt).toString(),
+    deletedAt = deletedAt?.let { java.time.Instant.ofEpochMilli(it).toString() }
+)
+
+fun ScheduleDto.toEntity(syncStatus: String = "SYNCED") = ScheduleEntity(
+    id = id,
+    userId = userId,
+    medicineId = medicineId,
+    timeOfDay = timeOfDay,
+    syncStatus = syncStatus,
+    createdAt = createdAtEpochMs,
+    updatedAt = updatedAtEpochMs,
+    deletedAt = deletedAtEpochMs
+)

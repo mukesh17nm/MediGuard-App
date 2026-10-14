@@ -1,0 +1,35 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Rounded Background -->
+    <path
+        android:fillColor="#00695C"
+        android:pathData="M12,4 L36,4 A8,8 0 0,1 44,12 L44,36 A8,8 0 0,1 36,44 L12,44 A8,8 0 0,1 4,36 L4,12 A8,8 0 0,1 12,4 Z" />
+    <!-- Robot Antenna -->
+    <path
+        android:fillColor="#80CBC4"
+        android:pathData="M23,10 L25,10 L25,14 L23,14 Z" />
+    <path
+        android:fillColor="#80CBC4"
+        android:pathData="M24,7 A2,2 0 1,1 24,6.9 Z" />
+    <!-- Robot Face Screen -->
+    <path
+        android:fillColor="#004D40"
+        android:pathData="M12,14 L36,14 A4,4 0 0,1 40,18 L40,32 A4,4 0 0,1 36,36 L12,36 A4,4 0 0,1 8,32 L8,18 A4,4 0 0,1 12,14 Z" />
+    <!-- Robot Eyes (Glowing Cyan) -->
+    <path
+        android:fillColor="#4DD0E1"
+        android:pathData="M16,23 A3,3 0 1,1 16,22.9 Z" />
+    <path
+        android:fillColor="#4DD0E1"
+        android:pathData="M32,23 A3,3 0 1,1 32,22.9 Z" />
+    <!-- Smile -->
+    <path
+        android:strokeColor="#80CBC4"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M20,29 Q24,33 28,29" />
+</vector>

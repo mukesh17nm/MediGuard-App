@@ -1,0 +1,32 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp"
+    android:height="96dp"
+    android:viewportWidth="72"
+    android:viewportHeight="96">
+    <!-- Paper background -->
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M6,4 h50 l12,12 v74 c0,2.2 -1.8,4 -4,4 H6 c-2.2,0 -4,-1.8 -4,-4 V8 c0,-2.2 1.8,-4 4,-4 z" />
+    <!-- Folded corner -->
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M56,4 v12 h12 z" />
+    <!-- Rx Symbol -->
+    <!-- R letter -->
+    <path
+        android:fillColor="#64748B"
+        android:pathData="M14,18 h8 c3,0 5,1.5 5,4 c0,2 -1.5,3.5 -3.5,3.8 l4.5,6.2 h-3.2 l-4,-5.5 h-3.8 v5.5 h-3 z M17,21 v4 h4.5 c1.2,0 2,-0.8 2,-2 c0,-1.2 -0.8,-2 -2,-2 z" />
+    <!-- x stroke -->
+    <path
+        android:fillColor="#64748B"
+        android:pathData="M24.5,27.5 l5,5.5 h-2.5 l-3.5,-4 l1,-1.5 z M28.5,27.5 l-5,5.5 h2.5 l3.5,-4 l-1,-1.5 z" />
+    <!-- Content lines -->
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M14,40 h44 v2.5 H14 z
+                          M14,47 h44 v2.5 H14 z
+                          M14,54 h36 v2.5 H14 z
+                          M14,61 h40 v2.5 H14 z
+                          M14,68 h28 v2.5 H14 z
+                          M14,75 h20 v2.5 H14 z" />
+</vector>

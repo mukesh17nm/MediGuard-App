@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <!-- First checkmark -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#00695C"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M1.5,8.5 L5,12 L11.5,4" />
+    <!-- Second checkmark offset -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#00695C"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M6,8.5 L9.5,12 L15,4" />
+</vector>

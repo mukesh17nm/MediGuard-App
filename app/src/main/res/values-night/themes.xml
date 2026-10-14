@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MediGuard" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#4DB6AC</item>
+        <item name="colorOnPrimary">#003730</item>
+        <item name="colorPrimaryContainer">#004D40</item>
+        <item name="colorOnPrimaryContainer">#E0F2F1</item>
+
+        <item name="colorSecondary">#34D399</item>
+        <item name="colorOnSecondary">#064E3B</item>
+        <item name="colorSecondaryContainer">#065F46</item>
+        <item name="colorOnSecondaryContainer">#D1FAE5</item>
+
+        <item name="colorError">#F87171</item>
+
+        <item name="android:colorBackground">#121212</item>
+        <item name="colorOnBackground">#F3F4F6</item>
+
+        <item name="colorSurface">#1E1E1E</item>
+        <item name="colorOnSurface">#F9FAFB</item>
+        <item name="colorSurfaceVariant">#2D3748</item>
+        <item name="colorOnSurfaceVariant">#D1D5DB</item>
+        <item name="colorOutline">#4B5563</item>
+
+        <!-- Component styling overrides -->
+        <item name="materialCardViewStyle">@style/Widget.MediGuard.CardView</item>
+        <item name="bottomNavigationStyle">@style/Widget.MediGuard.BottomNavigationView</item>
+        <item name="materialButtonStyle">@style/Widget.MediGuard.Button</item>
+    </style>
+
+    <style name="Theme.MediGuard.Splash" parent="Theme.MediGuard">
+        <item name="android:windowBackground">#121212</item>
+    </style>
+
+    <style name="Widget.MediGuard.BottomNavigationView" parent="Widget.Material3.BottomNavigationView">
+        <item name="itemIconTint">@color/bottom_nav_color_selector_night</item>
+        <item name="itemTextColor">@color/bottom_nav_color_selector_night</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.MediGuard.BottomNavIndicator</item>
+        <item name="android:elevation">8dp</item>
+        <item name="android:background">?attr/colorSurface</item>
+    </style>
+</resources>

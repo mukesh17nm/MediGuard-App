@@ -1,0 +1,597 @@
+package com.mediguard.app.ui.medicine
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.chip.Chip
+import com.google.android.material.datepicker.MaterialDatePicker
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
+import com.mediguard.app.R
+import com.mediguard.app.ViewModelFactory
+import com.mediguard.app.data.local.entity.MedicineEntity
+import com.mediguard.app.data.remote.SupabaseService
+import com.mediguard.app.databinding.FragmentAddMedicineBinding
+import com.mediguard.app.ui.common.ImageCropDialogFragment
+import io.github.jan.supabase.gotrue.auth
+import kotlinx.coroutines.launch
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
+
+class AddMedicineFragment : Fragment() {
+    private var _binding: FragmentAddMedicineBinding? = null
+    private val binding get() = _binding!!
+
+    private val viewModel: MedicineViewModel by viewModels {
+        ViewModelFactory(requireActivity().application as com.mediguard.app.MediGuardApplication)
+    }
+
+    private val selectedReminderTimes = mutableListOf<String>()
+
+    private var selectedStartDate: Long? = null
+    private var selectedEndDate: Long? = null
+    private val dateFormatter = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
+
+    private var selectedTabletPhotoPath: String? = null
+    private var editingMedicineId: String? = null
+    private var editingMedicine: MedicineEntity? = null
+
+    private val photoPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let { handleSelectedTabletPhoto(it) }
+    }
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (!isGranted) {
+            binding.switchReminder.isChecked = false
+            showNotificationPermissionDeniedDialog()
+        } else {
+            Toast.makeText(requireContext(), "Reminder notifications enabled", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        _binding = FragmentAddMedicineBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        editingMedicineId = arguments?.getString("medicineId")
+
+        binding.toolbar.setNavigationOnClickListener {
+            findNavController().navigateUp()
+        }
+
+        // Setup reminder time picker and chips
+        renderReminderChips()
+
+        binding.btnAddReminderTime.setOnClickListener {
+            showTimePicker(null, title = "Add Reminder Time")
+        }
+
+        binding.switchReminder.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked) {
+                checkAndRequestNotificationPermission()
+            }
+        }
+
+        binding.btnMorning.setOnClickListener {
+            handleCategoryClick(TimeCategory.MORNING)
+        }
+
+        binding.btnAfternoon.setOnClickListener {
+            handleCategoryClick(TimeCategory.AFTERNOON)
+        }
+
+        binding.btnNight.setOnClickListener {
+            handleCategoryClick(TimeCategory.NIGHT)
+        }
+
+        // Setup date pickers
+        binding.etStartDate.setOnClickListener {
+            val picker = MaterialDatePicker.Builder.datePicker()
+                .setTitleText("Select Start Date")
+                .setSelection(selectedStartDate ?: MaterialDatePicker.todayInUtcMilliseconds())
+                .build()
+
+            picker.addOnPositiveButtonClickListener { selection ->
+                selectedStartDate = selection
+                binding.etStartDate.setText(dateFormatter.format(Date(selection)))
+                if (selectedEndDate != null && selectedEndDate!! < selection) {
+                    selectedEndDate = null
+                    binding.etEndDate.setText("")
+                }
+            }
+            picker.show(childFragmentManager, "START_DATE_PICKER")
+        }
+
+        binding.etEndDate.setOnClickListener {
+            val builder = MaterialDatePicker.Builder.datePicker()
+                .setTitleText("Select End Date")
+                .setSelection(selectedEndDate ?: (selectedStartDate ?: MaterialDatePicker.todayInUtcMilliseconds()))
+
+            val picker = builder.build()
+            picker.addOnPositiveButtonClickListener { selection ->
+                selectedEndDate = selection
+                binding.etEndDate.setText(dateFormatter.format(Date(selection)))
+            }
+            picker.show(childFragmentManager, "END_DATE_PICKER")
+        }
+
+        // Tablet Photo Picker
+        binding.cardTabletPhoto.setOnClickListener {
+            photoPickerLauncher.launch("image/*")
+        }
+
+        binding.btnRemoveTabletPhoto.setOnClickListener {
+            selectedTabletPhotoPath = null
+            binding.ivTabletPhotoPreview.visibility = View.GONE
+            binding.btnRemoveTabletPhoto.visibility = View.GONE
+            binding.layoutPhotoPlaceholder.visibility = View.VISIBLE
+        }
+
+        // If editing an existing medicine, load its data
+        if (editingMedicineId != null) {
+            setupEditMode(editingMedicineId!!)
+        }
+
+        // Save Medicine button
+        binding.btnSave.setOnClickListener {
+            saveMedicine()
+        }
+    }
+
+    private fun setupEditMode(medicineId: String) {
+        binding.toolbar.title = "Edit Medicine"
+        binding.btnSave.text = "Update Medicine"
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val medicine = viewModel.getMedicineById(medicineId) ?: return@launch
+            editingMedicine = medicine
+
+            binding.etMedicineName.setText(medicine.name)
+            binding.etDosage.setText(medicine.dose.ifEmpty { medicine.strength })
+            binding.switchReminder.isChecked = medicine.remindersEnabled
+
+            // Parse instructions and photo
+            var noteText = medicine.notes
+            if (medicine.instructions.startsWith("IMG:")) {
+                val parts = medicine.instructions.removePrefix("IMG:").split("|", limit = 2)
+                val photoPath = parts[0]
+                if (parts.size > 1 && noteText.isNullOrBlank()) {
+                    noteText = parts[1]
+                }
+                selectedTabletPhotoPath = photoPath
+                val file = File(photoPath)
+                if (file.exists()) {
+                    val bmp = BitmapFactory.decodeFile(file.absolutePath)
+                    if (bmp != null) {
+                        binding.ivTabletPhotoPreview.setImageBitmap(bmp)
+                        binding.ivTabletPhotoPreview.visibility = View.VISIBLE
+                        binding.btnRemoveTabletPhoto.visibility = View.VISIBLE
+                        binding.layoutPhotoPlaceholder.visibility = View.GONE
+                    }
+                }
+            }
+            binding.etNotes.setText(noteText)
+
+            // Dates
+            if (medicine.startDate > 0) {
+                selectedStartDate = medicine.startDate
+                binding.etStartDate.setText(dateFormatter.format(Date(medicine.startDate)))
+            }
+            medicine.endDate?.let { end ->
+                if (end > 0) {
+                    selectedEndDate = end
+                    binding.etEndDate.setText(dateFormatter.format(Date(end)))
+                }
+            }
+
+            // Schedules
+            val schedules = viewModel.getSchedulesForMedicine(medicineId)
+            if (schedules.isNotEmpty()) {
+                selectedReminderTimes.clear()
+                for (sched in schedules) {
+                    val normalized = normalizeTime12H(sched.timeOfDay)
+                    if (!selectedReminderTimes.contains(normalized)) {
+                        selectedReminderTimes.add(normalized)
+                    }
+                }
+                sortReminderTimes()
+                renderReminderChips()
+            }
+        }
+    }
+
+    private fun handleSelectedTabletPhoto(uri: Uri) {
+        val userId = SupabaseService.client.auth.currentSessionOrNull()?.user?.id ?: "guest"
+        val userMedDir = File(requireContext().filesDir, "users/$userId/medicines")
+        userMedDir.mkdirs()
+        val targetFile = File(userMedDir, "med_${System.currentTimeMillis()}.jpg")
+
+        childFragmentManager.setFragmentResultListener(
+            ImageCropDialogFragment.REQUEST_KEY_CROP,
+            viewLifecycleOwner
+        ) { _, bundle ->
+            val path = bundle.getString(ImageCropDialogFragment.BUNDLE_KEY_PATH)
+            if (!path.isNullOrBlank()) {
+                val file = File(path)
+                if (file.exists()) {
+                    selectedTabletPhotoPath = file.absolutePath
+                    val bmp = BitmapFactory.decodeFile(file.absolutePath)
+                    binding.ivTabletPhotoPreview.setImageBitmap(bmp)
+                    binding.ivTabletPhotoPreview.visibility = View.VISIBLE
+                    binding.btnRemoveTabletPhoto.visibility = View.VISIBLE
+                    binding.layoutPhotoPlaceholder.visibility = View.GONE
+                    Toast.makeText(requireContext(), "Tablet photo saved", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        val cropDialog = ImageCropDialogFragment.newInstance(
+            uri,
+            targetFile.absolutePath,
+            "Crop Medicine Photo",
+            isCircular = false
+        )
+        cropDialog.show(childFragmentManager, ImageCropDialogFragment.TAG)
+    }
+
+    enum class TimeCategory(
+        val title: String,
+        val defaultTime: String,
+        val minHour: Int,
+        val maxHour: Int
+    ) {
+        MORNING("Morning", "08:00 AM", 4, 11),
+        AFTERNOON("Afternoon", "01:00 PM", 12, 16),
+        NIGHT("Night", "08:00 PM", 17, 23);
+
+        fun matches(hour: Int): Boolean {
+            return if (this == NIGHT) {
+                hour >= 17 || hour < 4
+            } else {
+                hour in minHour..maxHour
+            }
+        }
+    }
+
+    private fun findTimeInCategory(category: TimeCategory): String? {
+        return selectedReminderTimes.firstOrNull { timeStr ->
+            val (h, _) = parseTime12H(timeStr)
+            category.matches(h)
+        }
+    }
+
+    private fun handleCategoryClick(category: TimeCategory) {
+        val existing = findTimeInCategory(category)
+        if (existing != null) {
+            val options = arrayOf("Edit ($existing)", "Remove ($existing)", "Add another time")
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("${category.title} Reminder")
+                .setItems(options) { _, which ->
+                    when (which) {
+                        0 -> showTimePicker(existing, title = "Edit ${category.title} Time")
+                        1 -> {
+                            selectedReminderTimes.remove(existing)
+                            renderReminderChips()
+                        }
+                        2 -> showTimePicker(null, title = "Add ${category.title} Time", defaultTime = category.defaultTime)
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        } else {
+            showTimePicker(null, title = "Set ${category.title} Time", defaultTime = category.defaultTime)
+        }
+    }
+
+    private fun checkAndRequestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val permission = Manifest.permission.POST_NOTIFICATIONS
+            when {
+                ContextCompat.checkSelfPermission(requireContext(), permission) == PackageManager.PERMISSION_GRANTED -> {
+                    // Already granted
+                }
+                shouldShowRequestPermissionRationale(permission) -> {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Enable Notifications")
+                        .setMessage("MediGuard needs notification permission to remind you when it's time to take your scheduled medications.")
+                        .setPositiveButton("Allow") { _, _ ->
+                            notificationPermissionLauncher.launch(permission)
+                        }
+                        .setNegativeButton("Not Now") { _, _ ->
+                            binding.switchReminder.isChecked = false
+                        }
+                        .show()
+                }
+                else -> {
+                    notificationPermissionLauncher.launch(permission)
+                }
+            }
+        }
+    }
+
+    private fun showNotificationPermissionDeniedDialog() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Notification Permission Required")
+            .setMessage("Reminders are disabled because notification permissions were not granted. You can enable them anytime in App Settings.")
+            .setPositiveButton("App Settings") { _, _ ->
+                try {
+                    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                        putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().packageName)
+                    }
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", requireContext().packageName, null)
+                    }
+                    startActivity(intent)
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showTimePicker(
+        existingTime: String? = null,
+        title: String? = null,
+        defaultTime: String? = null
+    ) {
+        val initialHour: Int
+        val initialMinute: Int
+        val baseTime = existingTime ?: defaultTime
+        if (baseTime != null) {
+            val parsed = parseTime12H(baseTime)
+            initialHour = parsed.first
+            initialMinute = parsed.second
+        } else {
+            val cal = Calendar.getInstance()
+            initialHour = cal.get(Calendar.HOUR_OF_DAY)
+            initialMinute = cal.get(Calendar.MINUTE)
+        }
+
+        val picker = MaterialTimePicker.Builder()
+            .setTimeFormat(TimeFormat.CLOCK_12H)
+            .setHour(initialHour)
+            .setMinute(initialMinute)
+            .setTitleText(title ?: if (existingTime != null) "Edit Reminder Time" else "Add Reminder Time")
+            .build()
+
+        picker.addOnPositiveButtonClickListener {
+            val hour = picker.hour
+            val minute = picker.minute
+            val isPm = hour >= 12
+            val hour12 = if (hour % 12 == 0) 12 else hour % 12
+            val formatted = String.format(Locale.US, "%02d:%02d %s", hour12, minute, if (isPm) "PM" else "AM")
+
+            if (existingTime != null) {
+                selectedReminderTimes.remove(existingTime)
+            }
+
+            if (selectedReminderTimes.contains(formatted)) {
+                Toast.makeText(requireContext(), "This reminder time is already added", Toast.LENGTH_SHORT).show()
+                if (existingTime != null) {
+                    selectedReminderTimes.add(existingTime)
+                }
+            } else {
+                selectedReminderTimes.add(formatted)
+                sortReminderTimes()
+                renderReminderChips()
+            }
+        }
+        picker.show(childFragmentManager, "REMINDER_TIME_PICKER")
+    }
+
+    private fun parseTime12H(timeStr: String): Pair<Int, Int> {
+        val trimmed = timeStr.trim().uppercase(Locale.US)
+        val match = Regex("""^(\d{1,2}):(\d{2})\s*(AM|PM)$""").matchEntire(trimmed)
+        if (match != null) {
+            var hour = match.groupValues[1].toIntOrNull() ?: 8
+            val minute = match.groupValues[2].toIntOrNull() ?: 0
+            val amPm = match.groupValues[3]
+            if (amPm == "PM" && hour < 12) hour += 12
+            if (amPm == "AM" && hour == 12) hour = 0
+            return Pair(hour, minute)
+        }
+        return Pair(8, 0)
+    }
+
+    private fun normalizeTime12H(raw: String): String {
+        val trimmed = raw.trim().uppercase(Locale.US)
+        when {
+            trimmed.contains("MORNING") -> return "08:00 AM"
+            trimmed.contains("AFTERNOON") -> return "01:00 PM"
+            trimmed.contains("NIGHT") -> return "08:00 PM"
+        }
+        val match = Regex("""^(\d{1,2}):(\d{2})\s*(AM|PM)$""").matchEntire(trimmed)
+        if (match != null) {
+            val hour = match.groupValues[1].toIntOrNull() ?: 8
+            val minute = match.groupValues[2].toIntOrNull() ?: 0
+            val amPm = match.groupValues[3]
+            return String.format(Locale.US, "%02d:%02d %s", hour, minute, amPm)
+        }
+        val match24 = Regex("""^(\d{1,2}):(\d{2})$""").matchEntire(trimmed)
+        if (match24 != null) {
+            val h24 = match24.groupValues[1].toIntOrNull() ?: 8
+            val minute = match24.groupValues[2].toIntOrNull() ?: 0
+            val isPm = h24 >= 12
+            val h12 = if (h24 % 12 == 0) 12 else h24 % 12
+            return String.format(Locale.US, "%02d:%02d %s", h12, minute, if (isPm) "PM" else "AM")
+        }
+        return raw
+    }
+
+    private fun sortReminderTimes() {
+        selectedReminderTimes.sortWith { a, b ->
+            val (hA, mA) = parseTime12H(a)
+            val (hB, mB) = parseTime12H(b)
+            (hA * 60 + mA).compareTo(hB * 60 + mB)
+        }
+    }
+
+    private fun renderReminderChips() {
+        binding.chipGroupReminderTimes.removeAllViews()
+        for (time in selectedReminderTimes) {
+            val chip = Chip(requireContext()).apply {
+                text = time
+                isCloseIconVisible = true
+                chipBackgroundColor = ColorStateList.valueOf(Color.parseColor("#E0F2F1"))
+                setTextColor(Color.parseColor("#004D40"))
+                closeIconTint = ColorStateList.valueOf(Color.parseColor("#004D40"))
+                chipStrokeWidth = 1f
+                chipStrokeColor = ColorStateList.valueOf(Color.parseColor("#80CBC4"))
+                setOnCloseIconClickListener {
+                    selectedReminderTimes.remove(time)
+                    renderReminderChips()
+                }
+                setOnClickListener {
+                    showTimePicker(time, title = "Edit Reminder Time")
+                }
+            }
+            binding.chipGroupReminderTimes.addView(chip)
+        }
+        updatePresetCards()
+    }
+
+    private fun updatePresetCards() {
+        val morningTime = findTimeInCategory(TimeCategory.MORNING)
+        val afternoonTime = findTimeInCategory(TimeCategory.AFTERNOON)
+        val nightTime = findTimeInCategory(TimeCategory.NIGHT)
+
+        binding.tvPresetMorningTime.text = morningTime ?: "8:00 AM"
+        binding.tvPresetAfternoonTime.text = afternoonTime ?: "1:00 PM"
+        binding.tvPresetNightTime.text = nightTime ?: "8:00 PM"
+
+        applyToggleCardStyle(binding.btnMorning, morningTime != null)
+        applyToggleCardStyle(binding.btnAfternoon, afternoonTime != null)
+        applyToggleCardStyle(binding.btnNight, nightTime != null)
+    }
+
+    private fun applyToggleCardStyle(card: MaterialCardView, isSelected: Boolean) {
+        val teal = ContextCompat.getColor(requireContext(), R.color.brand_teal)
+        val surface = ContextCompat.getColor(requireContext(), R.color.badge_neutral_bg)
+        val outline = ContextCompat.getColor(requireContext(), R.color.badge_neutral_text)
+        val onSurface = ContextCompat.getColor(requireContext(), R.color.md_theme_light_onSurface)
+
+        card.setCardBackgroundColor(if (isSelected) teal else surface)
+        card.strokeWidth = if (isSelected) 0 else 1
+        card.strokeColor = if (isSelected) teal else outline
+
+        val layout = card.getChildAt(0) as? ViewGroup
+        if (layout != null) {
+            val titleTv = layout.getChildAt(0) as? TextView
+            val timeTv = layout.getChildAt(1) as? TextView
+
+            titleTv?.setTextColor(if (isSelected) Color.WHITE else onSurface)
+            timeTv?.setTextColor(if (isSelected) Color.WHITE else teal)
+        }
+    }
+
+    private fun saveMedicine() {
+        val name = binding.etMedicineName.text?.toString()?.trim().orEmpty()
+        val dosage = binding.etDosage.text?.toString()?.trim().orEmpty()
+        val notes = binding.etNotes.text?.toString()?.trim().orEmpty()
+
+        if (name.isEmpty()) {
+            binding.etMedicineName.error = "Medicine name is required"
+            return
+        }
+
+        if (dosage.isEmpty()) {
+            binding.etDosage.error = "Dosage is required"
+            return
+        }
+
+        if (selectedReminderTimes.isEmpty()) {
+            Toast.makeText(requireContext(), "Please add at least one reminder time", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val frequencyText = "${selectedReminderTimes.size} times/day"
+        val currentUserId = SupabaseService.client.auth.currentSessionOrNull()?.user?.id ?: "guest"
+
+        val baseInstructions = if (notes.isNotEmpty()) notes else "Take with water"
+        val finalInstructions = if (selectedTabletPhotoPath != null) {
+            "IMG:${selectedTabletPhotoPath}|${baseInstructions}"
+        } else {
+            baseInstructions
+        }
+
+        val existing = editingMedicine
+        if (existing != null) {
+            val updatedMedicine = existing.copy(
+                name = name,
+                strength = dosage,
+                dose = dosage,
+                frequency = frequencyText,
+                startDate = selectedStartDate ?: existing.startDate,
+                endDate = selectedEndDate,
+                instructions = finalInstructions,
+                notes = notes,
+                remindersEnabled = binding.switchReminder.isChecked,
+                syncStatus = "PENDING_UPDATE",
+                updatedAt = System.currentTimeMillis()
+            )
+            viewModel.updateMedicine(updatedMedicine, selectedReminderTimes)
+            Toast.makeText(requireContext(), "Medicine updated successfully!", Toast.LENGTH_SHORT).show()
+        } else {
+            val medicine = MedicineEntity(
+                id = UUID.randomUUID().toString(),
+                userId = currentUserId,
+                name = name,
+                strength = dosage,
+                dose = dosage,
+                unit = "",
+                frequency = frequencyText,
+                startDate = selectedStartDate ?: System.currentTimeMillis(),
+                endDate = selectedEndDate,
+                instructions = finalInstructions,
+                notes = notes,
+                remindersEnabled = binding.switchReminder.isChecked,
+                status = "Active",
+                syncStatus = "PENDING_INSERT",
+                createdAt = System.currentTimeMillis(),
+                updatedAt = System.currentTimeMillis(),
+                deletedAt = null
+            )
+            viewModel.saveMedicine(medicine, selectedReminderTimes)
+            Toast.makeText(requireContext(), "Medicine saved successfully!", Toast.LENGTH_SHORT).show()
+        }
+        findNavController().navigateUp()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

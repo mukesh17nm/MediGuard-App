@@ -1,0 +1,316 @@
+package com.mediguard.app.ui.home
+
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.Toast
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.findNavController
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.mediguard.app.R
+import com.mediguard.app.ViewModelFactory
+import com.mediguard.app.data.local.AppDatabase
+import com.mediguard.app.data.remote.SupabaseService
+import com.mediguard.app.databinding.FragmentHomeBinding
+import io.github.jan.supabase.gotrue.auth
+import io.github.jan.supabase.storage.storage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+class HomeFragment : Fragment() {
+    private var _binding: FragmentHomeBinding? = null
+    private val binding get() = _binding!!
+
+    private val viewModel: HomeViewModel by viewModels {
+        ViewModelFactory(requireActivity().application as com.mediguard.app.MediGuardApplication)
+    }
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        _binding = FragmentHomeBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        setupClickListeners()
+        loadUserProfileAvatar()
+        observeViewModel()
+    }
+
+    private fun setupClickListeners() {
+        // Profile Avatar Click -> Open Complete Profile
+        binding.ivProfile.setOnClickListener {
+            findNavController().navigate(R.id.action_home_to_complete_profile)
+        }
+
+        // Notification Bell Click -> Open Reminders / Notification Summary
+        binding.ivNotification.setOnClickListener {
+            showNotificationBellDialog()
+        }
+
+        // Take Now Button
+        binding.btnTakeNow.setOnClickListener {
+            viewModel.takeCurrentDose()
+            Toast.makeText(requireContext(), "Dose marked as taken!", Toast.LENGTH_SHORT).show()
+        }
+
+        // Swipe to Refresh
+        binding.swipeRefreshLayout.setOnRefreshListener {
+            viewModel.refresh()
+            binding.swipeRefreshLayout.isRefreshing = false
+        }
+
+        // Next Dose "See all" -> Navigates to History
+        binding.tvSeeAllNextDose.setOnClickListener {
+            findNavController().navigate(R.id.nav_history)
+        }
+
+        // My Medicines "See all" -> Navigates to Medicines Screen
+        binding.tvSeeAllMedicines.setOnClickListener {
+            findNavController().navigate(R.id.nav_medicines)
+        }
+
+        // Quick Actions
+        binding.cardActionScan.setOnClickListener {
+            findNavController().navigate(R.id.nav_scanner)
+        }
+
+        binding.cardActionAdd.setOnClickListener {
+            findNavController().navigate(R.id.nav_add_medicine)
+        }
+
+        binding.cardActionAskAi.setOnClickListener {
+            findNavController().navigate(R.id.nav_talk)
+        }
+
+        binding.cardActionNearby.setOnClickListener {
+            launchNearbyPharmacyIntent()
+        }
+    }
+
+    private fun observeViewModel() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // User Name Greeting
+                launch {
+                    viewModel.userName.collect { name ->
+                        binding.tvGreeting.text = "Hi, $name \uD83D\uDC4B"
+                    }
+                }
+
+                // Action Error Notification
+                launch {
+                    viewModel.actionError.collect { errorMsg ->
+                        Toast.makeText(requireContext(), errorMsg, Toast.LENGTH_LONG).show()
+                    }
+                }
+
+                // Dynamic Adherence Stats
+                launch {
+                    viewModel.adherenceStats.collect { stats ->
+                        binding.tvTakenCount.text = stats.takenCount.toString()
+                        binding.tvPendingCount.text = stats.pendingCount.toString()
+                        binding.tvMissedCount.text = stats.missedCount.toString()
+                        binding.progressCircular.progress = stats.adherenceScore
+                        binding.tvAdherencePercent.text = "${stats.adherenceScore}%"
+
+                        binding.tvProgressStats.text = when {
+                            stats.totalScheduled == 0 -> "No doses scheduled today"
+                            stats.missedCount == 0 -> "Keep it up! ${stats.adherenceScore}% adherence"
+                            else -> "${stats.missedCount} missed dose • ${stats.adherenceScore}% adherence"
+                        }
+                    }
+                }
+
+                // Today's Next Dose Section
+                launch {
+                    viewModel.todayDoses.collect { doses ->
+                        if (doses.isNotEmpty()) {
+                            val nextDose = doses.firstOrNull { it.history.status != "Taken" }
+                            if (nextDose != null) {
+                                binding.tvMedName.text = nextDose.medicine.name
+                                val timeText = if (nextDose.medicine.dose.isNotBlank()) {
+                                    "${nextDose.medicine.dose} • ${nextDose.medicine.frequency}"
+                                } else {
+                                    nextDose.medicine.frequency
+                                }
+                                binding.tvMedTime.text = timeText
+                                binding.btnTakeNow.isEnabled = true
+                                binding.btnTakeNow.alpha = 1.0f
+
+                                // Display tablet photo if present
+                                val instructions = nextDose.medicine.instructions.orEmpty()
+                                var photoLoaded = false
+                                if (instructions.startsWith("IMG:")) {
+                                    val photoPath = instructions.substringAfter("IMG:").substringBefore("|")
+                                    val photoFile = File(photoPath)
+                                    if (photoFile.exists()) {
+                                        val bmp = BitmapFactory.decodeFile(photoFile.absolutePath)
+                                        if (bmp != null) {
+                                            binding.ivPillIcon.setImageBitmap(bmp)
+                                            binding.ivPillIcon.imageTintList = null
+                                            binding.ivPillIcon.scaleType = ImageView.ScaleType.CENTER_CROP
+                                            binding.ivPillIcon.layoutParams = FrameLayout.LayoutParams(
+                                                FrameLayout.LayoutParams.MATCH_PARENT,
+                                                FrameLayout.LayoutParams.MATCH_PARENT
+                                            )
+                                            photoLoaded = true
+                                        }
+                                    }
+                                }
+                                if (!photoLoaded) {
+                                    resetDefaultHomePillIcon()
+                                }
+                            } else {
+                                binding.tvMedName.text = "All caught up!"
+                                binding.tvMedTime.text = "All scheduled doses taken for today"
+                                binding.btnTakeNow.isEnabled = false
+                                binding.btnTakeNow.alpha = 0.5f
+                                resetDefaultHomePillIcon()
+                            }
+                        } else {
+                            binding.tvMedName.text = "No doses today"
+                            binding.tvMedTime.text = "Tap Add to set up reminders"
+                            binding.btnTakeNow.isEnabled = false
+                            binding.btnTakeNow.alpha = 0.5f
+                            resetDefaultHomePillIcon()
+                        }
+                    }
+                }
+
+                // First Active Medicine Preview Card
+                launch {
+                    viewModel.firstActiveMedicine.collect { med ->
+                        if (med != null) {
+                            binding.tvHomeMedName.text = med.name
+                            binding.tvHomeMedDosage.text = "${med.dose} · ${med.frequency}"
+                            binding.chipHomeMedStatus.text = med.status
+                            binding.cardHomeMedicine.setOnClickListener {
+                                findNavController().navigate(R.id.nav_medicines)
+                            }
+                        } else {
+                            binding.tvHomeMedName.text = "No medicines added"
+                            binding.tvHomeMedDosage.text = "Tap to add your first medicine"
+                            binding.chipHomeMedStatus.text = "Add"
+                            binding.cardHomeMedicine.setOnClickListener {
+                                findNavController().navigate(R.id.nav_add_medicine)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showNotificationBellDialog() {
+        val stats = viewModel.adherenceStats.value
+        val summaryMsg = if (stats.totalScheduled > 0) {
+            "Today's Overview:\n• Taken: ${stats.takenCount}\n• Pending: ${stats.pendingCount}\n• Missed: ${stats.missedCount}\n• Adherence: ${stats.adherenceScore}%\n\nNotifications are active for all scheduled reminders."
+        } else {
+            "No active medicine reminders scheduled for today.\n\nAdd medicines with reminder times to receive automated alerts."
+        }
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Medication Reminders & Alerts")
+            .setMessage(summaryMsg)
+            .setPositiveButton("Manage Medicines") { _, _ ->
+                findNavController().navigate(R.id.nav_medicines)
+            }
+            .setNeutralButton("View Notifications") { _, _ ->
+                findNavController().navigate(R.id.action_home_to_notifications)
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun launchNearbyPharmacyIntent() {
+        try {
+            val gmmIntentUri = Uri.parse("geo:0,0?q=pharmacy+near+me")
+            val mapIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri)
+            mapIntent.setPackage("com.google.android.apps.maps")
+            if (mapIntent.resolveActivity(requireActivity().packageManager) != null) {
+                startActivity(mapIntent)
+            } else {
+                val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/pharmacy+near+me"))
+                startActivity(browserIntent)
+            }
+        } catch (_: Exception) {
+            Toast.makeText(requireContext(), "Opening nearby pharmacy search...", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun resetDefaultHomePillIcon() {
+        binding.ivPillIcon.setImageResource(android.R.drawable.ic_menu_agenda)
+        binding.ivPillIcon.imageTintList = ColorStateList.valueOf(Color.parseColor("#4F46E5"))
+        binding.ivPillIcon.scaleType = ImageView.ScaleType.CENTER_INSIDE
+        val density = resources.displayMetrics.density
+        val size24dp = (24 * density).toInt()
+        val lp = FrameLayout.LayoutParams(size24dp, size24dp).apply {
+            gravity = Gravity.CENTER
+        }
+        binding.ivPillIcon.layoutParams = lp
+    }
+
+    private fun loadUserProfileAvatar() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val currentUserId = SupabaseService.client.auth.currentSessionOrNull()?.user?.id
+                if (currentUserId != null) {
+                    val db = AppDatabase.getDatabase(requireContext())
+                    val localUser = withContext(Dispatchers.IO) {
+                        db.userDao().getUserById(currentUserId)
+                    }
+                    val userAvatarFile = File(requireContext().filesDir, "users/$currentUserId/profile_avatar.jpg")
+                    var loadedBmp: android.graphics.Bitmap? = null
+                    val photoPath = localUser?.profilePhotoPath
+
+                    if (userAvatarFile.exists()) {
+                        loadedBmp = BitmapFactory.decodeFile(userAvatarFile.absolutePath)
+                    } else if (!photoPath.isNullOrBlank() && File(photoPath).exists()) {
+                        loadedBmp = BitmapFactory.decodeFile(photoPath)
+                    } else {
+                        withContext(Dispatchers.IO) {
+                            try {
+                                val storagePath = "$currentUserId/avatar.jpg"
+                                val bytes = SupabaseService.client.storage["prescriptions"].downloadAuthenticated(storagePath)
+                                userAvatarFile.parentFile?.mkdirs()
+                                userAvatarFile.writeBytes(bytes)
+                                loadedBmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                if (localUser != null) {
+                                    db.userDao().insertUser(localUser.copy(profilePhotoPath = userAvatarFile.absolutePath))
+                                }
+                            } catch (_: Exception) {}
+                        }
+                    }
+
+                    if (loadedBmp != null && _binding != null) {
+                        binding.ivProfile.setImageBitmap(loadedBmp)
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

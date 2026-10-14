@@ -1,0 +1,22 @@
+.gradle/
+build/
+app/build/
+.idea/
+local.properties
+
+*.jks
+*.keystore
+
+.env
+.env.*
+!.env.example
+
+crash_log*.txt
+logcat*.txt
+temp.txt
+**/build/
+
+# Downloaded Gradle distributions and caches
+gradle-*-bin.zip
+gradle-*-all.zip
+gradle-*/

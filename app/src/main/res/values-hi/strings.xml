@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MediGuard</string>
+    <string name="welcome_message">मेडीगार्ड में आपका स्वागत है</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">होम</string>
+    <string name="nav_medicines">दवाइयाँ</string>
+    <string name="nav_scanner">स्कैनर</string>
+    <string name="nav_history">इतिहास</string>
+    <string name="nav_more">अधिक</string>
+    <string name="nav_admin">व्यवस्थापक</string>
+    <string name="nav_talk">मेडीबॉट एआई</string>
+
+    <!-- Home Screen -->
+    <string name="home_greeting">नमस्ते</string>
+    <string name="home_today_progress">आज की प्रगति</string>
+    <string name="home_doses_completed">पूर्ण खुराक</string>
+    <string name="home_upcoming_doses">आने वाली खुराक</string>
+    <string name="home_no_doses_today">आज के लिए कोई खुराक निर्धारित नहीं है</string>
+    <string name="home_take_now">अभी लें</string>
+    <string name="home_status_taken">ले लिया</string>
+    <string name="home_status_pending">लंबित</string>
+    <string name="home_status_missed">छूटा हुआ</string>
+    <string name="home_status_skipped">छोड़ा गया</string>
+    <string name="home_adherence">दवा अनुपालन</string>
+
+    <!-- Medicines Screen -->
+    <string name="medicines_title">मेरी दवाइयाँ</string>
+    <string name="medicines_search_hint">दवाइयाँ खोजें…</string>
+    <string name="medicines_add_new">+ दवा जोड़ें</string>
+    <string name="medicines_active_tab">सक्रिय</string>
+    <string name="medicines_completed_tab">पूर्ण</string>
+    <string name="medicines_no_active">कोई सक्रिय दवा नहीं मिली</string>
+    <string name="medicines_no_completed">कोई पूर्ण दवा नहीं मिली</string>
+
+    <!-- Add / Edit Medicine -->
+    <string name="add_medicine_title">दवा जोड़ें</string>
+    <string name="edit_medicine_title">दवा संपादित करें</string>
+    <string name="medicine_name_label">दवा का नाम *</string>
+    <string name="medicine_dosage_label">खुराक / मात्रा *</string>
+    <string name="reminder_times_label">रिमाइंडर समय *</string>
+    <string name="reminder_times_subtitle">एक या अधिक समय सेट करें (12-घंटे AM/PM)</string>
+    <string name="add_reminder_time_btn">+ रिमाइंडर समय जोड़ें</string>
+    <string name="morning_preset">सुबह (8:00 AM)</string>
+    <string name="afternoon_preset">दोपहर (1:00 PM)</string>
+    <string name="night_preset">रात (8:00 PM)</string>
+    <string name="start_date_label">प्रारंभ तिथि (वैकल्पिक)</string>
+    <string name="end_date_label">समाप्ति तिथि (वैकल्पिक)</string>
+    <string name="set_reminder_label">रिमाइंडर सेट करें</string>
+    <string name="set_reminder_subtitle">निर्धारित समय पर सूचनाएं प्राप्त करें</string>
+    <string name="notes_label">नोट्स (वैकल्पिक)</string>
+    <string name="tablet_photo_label">गोली / दवा का फोटो (वैकल्पिक)</string>
+    <string name="save_medicine_btn">दवा सहेजें</string>
+    <string name="update_medicine_btn">दवा अपडेट करें</string>
+
+    <!-- History & Calendar -->
+    <string name="history_title">खुराक इतिहास</string>
+    <string name="history_adherence_summary">अनुपालन सारांश</string>
+    <string name="history_timeline_log">दैनिक टाइमलाइन लॉग</string>
+    <string name="history_no_doses">इस तिथि के लिए कोई खुराक रिकॉर्ड नहीं है</string>
+    <string name="history_legend_all_taken">सभी दवाइयाँ ली गईं</string>
+    <string name="history_legend_pending">लंबित</string>
+    <string name="history_legend_missed">छूटा हुआ</string>
+    <string name="history_legend_mixed">मिश्रित स्थिति</string>
+    <string name="history_legend_none">कोई खुराक नहीं</string>
+
+    <!-- More & Settings -->
+    <string name="more_title">अधिक</string>
+    <string name="more_profile">प्रोफ़ाइल और खाता</string>
+    <string name="more_notifications">सूचनाएं</string>
+    <string name="more_language">भाषा</string>
+    <string name="more_appearance">रूप-रंग / थीम</string>
+    <string name="more_feedback">प्रतिक्रिया और सहायता</string>
+    <string name="more_accessibility">पहुंच-योग्यता (Accessibility)</string>
+    <string name="more_privacy">गोपनीयता और सुरक्षा</string>
+    <string name="more_help">सहायता और समर्थन</string>
+    <string name="more_about">मेडीगार्ड के बारे में</string>
+    <string name="more_logout">लॉग आउट</string>
+
+    <!-- Feedback Dialog -->
+    <string name="feedback_dialog_title">प्रतिक्रिया भेजें</string>
+    <string name="feedback_category_label">श्रेणी</string>
+    <string name="feedback_subject_label">विषय</string>
+    <string name="feedback_message_label">संदेश (कम से कम 10 अक्षर)</string>
+    <string name="feedback_rating_label">रेटिंग (वैकल्पिक)</string>
+    <string name="feedback_submit_btn">प्रतिक्रिया सबमिट करें</string>
+    <string name="feedback_submitting">प्रतिक्रिया सबमिट की जा रही है…</string>
+    <string name="feedback_success">धन्यवाद! आपकी प्रतिक्रिया प्राप्त हो गई है।</string>
+    <string name="feedback_error">प्रतिक्रिया सबमिट करने में विफल। कृपया पुनः प्रयास करें।</string>
+    <string name="feedback_category_bug">बग रिपोर्ट</string>
+    <string name="feedback_category_feature">नई सुविधा का अनुरोध</string>
+    <string name="feedback_category_usability">उपयोगिता संबंधी सुझाव</string>
+    <string name="feedback_category_general">सामान्य प्रतिक्रिया</string>
+
+    <!-- Appearance & Language Dialogs -->
+    <string name="appearance_dialog_title">थीम चुनें</string>
+    <string name="theme_system">सिस्टम डिफ़ॉल्ट</string>
+    <string name="theme_light">लाइट मोड</string>
+    <string name="theme_dark">डार्क मोड</string>
+    <string name="language_dialog_title">भाषा चुनें</string>
+    <string name="lang_english">English</string>
+    <string name="lang_tamil">தமிழ் (Tamil)</string>
+    <string name="lang_hindi">हिंदी (Hindi)</string>
+
+    <!-- Admin Dashboard -->
+    <string name="admin_dashboard_title">एडमिन कंसोल</string>
+    <string name="admin_registered_users">पंजीकृत उपयोगकर्ता</string>
+    <string name="admin_feedback_inbox">प्रतिक्रिया इनबॉक्स</string>
+    <string name="admin_sync_status">सिस्टम स्थिति</string>
+    <string name="admin_role_badge">व्यवस्थापक</string>
+    <string name="admin_user_management">उपयोगकर्ता प्रबंधन</string>
+    <string name="admin_search_users">ईमेल या नाम से खोजें…</string>
+    <string name="admin_suspend_user">खाता निलंबित करें</string>
+    <string name="admin_unsuspend_user">निलंबन हटाएं</string>
+    <string name="admin_make_admin">व्यवस्थापक बनाएं</string>
+    <string name="admin_make_user">सामान्य उपयोगकर्ता बनाएं</string>
+    <string name="admin_status_pending">लंबित</string>
+    <string name="admin_status_reviewed">समीक्षित</string>
+    <string name="admin_status_resolved">समाधान हुआ</string>
+
+    <!-- Common Dialog Actions -->
+    <string name="dialog_cancel">रद्द करें</string>
+    <string name="dialog_save">सहेजें</string>
+    <string name="dialog_apply">लागू करें</string>
+    <string name="dialog_confirm">पुष्टि करें</string>
+    <string name="dialog_close">बंद करें</string>
+    <string name="dialog_ok">ठीक है</string>
+    <string name="dialog_delete">हटाएं</string>
+
+    <!-- Notification Actions -->
+    <string name="action_taken">ले ली</string>
+    <string name="action_snooze_10m">10 मिनट बाद याद दिलाएं</string>
+    <string name="action_missed">छूट गई</string>
+    <string name="action_skip">छोड़ें</string>
+    <string name="notification_dose_reminder">दवा अनुस्मारक</string>
+</resources>

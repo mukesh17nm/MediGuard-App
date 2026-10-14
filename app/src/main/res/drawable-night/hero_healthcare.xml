@@ -1,0 +1,56 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="260dp"
+    android:height="240dp"
+    android:viewportWidth="260"
+    android:viewportHeight="240">
+
+    <!-- Soft glow / background circle in dark mode -->
+    <path
+        android:fillColor="#0E2F2B"
+        android:pathData="M130,20 C185.23,20 230,64.77 230,120 C230,175.23 185.23,220 130,220 C74.77,220 30,175.23 30,120 C30,64.77 74.77,20 130,20 Z" />
+
+    <!-- Protective Healthcare Shield -->
+    <path
+        android:fillColor="#004D40"
+        android:pathData="M130,40 C170,40 195,50 195,50 C195,125 155,175 130,195 C105,175 65,125 65,50 C65,50 90,40 130,40 Z" />
+
+    <!-- Inner Shield Accent -->
+    <path
+        android:fillColor="#00695C"
+        android:pathData="M130,52 C162,52 182,60 182,60 C182,120 150,162 130,180 C110,162 78,120 78,60 C78,60 98,52 130,52 Z" />
+
+    <!-- Medical Cross on Shield -->
+    <path
+        android:fillColor="#E0F2F1"
+        android:pathData="M120,75 h20 v25 h25 v20 h-25 v25 h-20 v-25 h-25 v-20 h25 z" />
+
+    <!-- Heartbeat / Vital Pulse Line inside Cross -->
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M100,108 h12 l4,-8 l8,18 l8,-14 l5,4 h15 v3 h-17 l-5,-4 l-8,14 l-8,-18 l-4,8 h-10 z" />
+
+    <!-- Modern Stethoscope Arch & Bell -->
+    <path
+        android:fillColor="#2DD4BF"
+        android:pathData="M80,140 C65,160 70,195 95,205 C115,213 145,213 165,205 C190,195 195,160 180,140 C176,144 170,148 165,150 C180,170 172,192 155,200 C140,206 120,206 105,200 C88,192 80,170 95,150 C90,148 84,144 80,140 Z" />
+
+    <!-- Stethoscope Chestpiece / Bell -->
+    <path
+        android:fillColor="#004D40"
+        android:pathData="M130,202 m-10,0 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0" />
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M130,202 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+
+    <!-- Sparkles -->
+    <path
+        android:fillColor="#14B8A6"
+        android:pathData="M55,60 l3,6 l6,3 l-6,3 l-3,6 l-3,-6 l-6,-3 l6,-3 z" />
+    <path
+        android:fillColor="#14B8A6"
+        android:pathData="M205,75 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z" />
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M210,170 l3,5 l5,3 l-5,3 l-3,5 l-3,-5 l-5,-3 l5,-3 z" />
+
+</vector>

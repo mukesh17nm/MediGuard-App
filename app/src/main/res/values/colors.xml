@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary Theme Colors (Deep Teal from mockup) -->
+    <color name="md_theme_light_primary">#00695C</color>
+    <color name="md_theme_light_onPrimary">#FFFFFF</color>
+    <color name="md_theme_light_primaryContainer">#E0F2F1</color>
+    <color name="md_theme_light_onPrimaryContainer">#004D40</color>
+    
+    <!-- Secondary (Accent Green from mockup) -->
+    <color name="md_theme_light_secondary">#10B981</color>
+    <color name="md_theme_light_onSecondary">#FFFFFF</color>
+    <color name="md_theme_light_secondaryContainer">#D1FAE5</color>
+    <color name="md_theme_light_onSecondaryContainer">#065F46</color>
+
+    <!-- Backgrounds (Pure white & Soft Mint gradients) -->
+    <color name="md_theme_light_background">#FFFFFF</color>
+    <color name="md_theme_light_onBackground">#1F2937</color>
+    <color name="md_theme_light_surface">#FFFFFF</color>
+    <color name="md_theme_light_onSurface">#1F2937</color>
+    
+    <!-- Surface Variants (Cards / Inputs / Light backgrounds) -->
+    <color name="md_theme_light_surfaceVariant">#F3F4F6</color>
+    <color name="md_theme_light_onSurfaceVariant">#4B5563</color>
+    <color name="md_theme_light_outline">#D1D5DB</color>
+    <color name="md_theme_light_outlineVariant">#E5E7EB</color>
+    
+    <color name="md_theme_light_error">#BA1A1A</color>
+    <color name="md_theme_light_errorContainer">#FFDAD6</color>
+    <color name="md_theme_light_onErrorContainer">#410002</color>
+
+    <!-- Specific Mockup Colors -->
+    <color name="mockup_teal_dark">#0F766E</color>
+    <color name="mockup_teal_light">#CCFBF1</color>
+    <color name="mockup_blue_light">#E0E7FF</color>
+    <color name="mockup_purple_light">#F3E8FF</color>
+    <color name="mockup_green_light">#DCFCE7</color>
+    <color name="mockup_text_muted">#6B7280</color>
+    <color name="white">#FFFFFF</color>
+
+    <!-- Status Colors -->
+    <color name="status_success">#10B981</color>
+    <color name="status_warning">#F59E0B</color>
+    <color name="status_error">#EF4444</color>
+    <color name="status_info">#3B82F6</color>
+    <color name="status_missed">#F43F5E</color>
+
+    <!-- Legacy mappings for compatibility -->
+    <color name="brand_teal">#00897B</color>
+    <color name="primary_teal">@color/md_theme_light_primary</color>
+    <color name="primary_teal_light">@color/md_theme_light_primaryContainer</color>
+    <color name="primary_teal_dark">@color/md_theme_light_primary</color>
+    <color name="background_dark">#111827</color>
+    <color name="surface_dark">#1F2937</color>
+    <color name="text_primary_dark">#F9FAFB</color>
+    
+    <color name="accent_emerald">@color/md_theme_light_secondary</color>
+    <color name="background_light">@color/md_theme_light_background</color>
+    <color name="surface_light">@color/md_theme_light_surface</color>
+    <color name="text_primary_light">@color/md_theme_light_onSurface</color>
+    <color name="text_primary">@color/md_theme_light_onSurface</color>
+
+    <!-- Semantic Status Badge Colors (WCAG AA Compliant: Contrast > 4.5:1) -->
+    <color name="badge_success_bg">#DCFCE7</color>
+    <color name="badge_success_text">#065F46</color>
+    <color name="badge_error_bg">#FEE2E2</color>
+    <color name="badge_error_text">#991B1B</color>
+    <color name="badge_warning_bg">#FEF3C7</color>
+    <color name="badge_warning_text">#92400E</color>
+    <color name="badge_info_bg">#E0E7FF</color>
+    <color name="badge_info_text">#1E40AF</color>
+    <color name="badge_purple_bg">#F3E8FF</color>
+    <color name="badge_purple_text">#6B21A8</color>
+    <color name="badge_neutral_bg">#F3F4F6</color>
+    <color name="badge_neutral_text">#374151</color>
+</resources>

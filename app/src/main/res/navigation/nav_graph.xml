@@ -1,0 +1,370 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/nav_welcome">
+
+    <fragment
+        android:id="@+id/nav_welcome"
+        android:name="com.mediguard.app.ui.auth.WelcomeFragment"
+        android:label="Welcome"
+        tools:layout="@layout/fragment_welcome">
+        <action
+            android:id="@+id/action_welcome_to_login"
+            app:destination="@id/nav_login" />
+        <action
+            android:id="@+id/action_welcome_to_register"
+            app:destination="@id/nav_register" />
+        <action
+            android:id="@+id/action_welcome_to_admin"
+            app:destination="@id/nav_admin_dashboard" />
+        <action
+            android:id="@+id/action_welcome_to_suspended"
+            app:destination="@id/nav_account_suspended" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_login"
+        android:name="com.mediguard.app.ui.auth.LoginFragment"
+        android:label="Login"
+        tools:layout="@layout/fragment_login">
+        <action
+            android:id="@+id/action_login_to_home"
+            app:destination="@id/nav_home"
+            app:popUpTo="@id/nav_welcome"
+            app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_login_to_otp"
+            app:destination="@id/nav_otp" />
+        <action
+            android:id="@+id/action_login_to_complete_profile"
+            app:destination="@id/nav_complete_profile"
+            app:popUpTo="@id/nav_welcome"
+            app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_login_to_admin"
+            app:destination="@id/nav_admin_dashboard"
+            app:popUpTo="@id/nav_welcome"
+            app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_login_to_suspended"
+            app:destination="@id/nav_account_suspended"
+            app:popUpTo="@id/nav_welcome"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_register"
+        android:name="com.mediguard.app.ui.auth.RegisterFragment"
+        android:label="Register"
+        tools:layout="@layout/fragment_register">
+        <action
+            android:id="@+id/action_register_to_home"
+            app:destination="@id/nav_home"
+            app:popUpTo="@id/nav_welcome"
+            app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_register_to_otp"
+            app:destination="@id/nav_otp" />
+        <action
+            android:id="@+id/action_register_to_complete_profile"
+            app:destination="@id/nav_complete_profile"
+            app:popUpTo="@id/nav_welcome"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_otp"
+        android:name="com.mediguard.app.ui.auth.OtpFragment"
+        android:label="OTP Verification"
+        tools:layout="@layout/fragment_otp">
+        <action
+            android:id="@+id/action_otp_to_home"
+            app:destination="@id/nav_home"
+            app:popUpTo="@id/nav_welcome"
+            app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_otp_to_complete_profile"
+            app:destination="@id/nav_complete_profile"
+            app:popUpTo="@id/nav_welcome"
+            app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_otp_to_admin"
+            app:destination="@id/nav_admin_dashboard"
+            app:popUpTo="@id/nav_welcome"
+            app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_otp_to_suspended"
+            app:destination="@id/nav_account_suspended"
+            app:popUpTo="@id/nav_welcome"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_home"
+        android:name="com.mediguard.app.ui.home.HomeFragment"
+        android:label="Home"
+        tools:layout="@layout/fragment_home">
+        <deepLink app:uri="mediguard://home" />
+        <action
+            android:id="@+id/action_home_to_complete_profile"
+            app:destination="@id/nav_complete_profile" />
+        <action
+            android:id="@+id/action_home_to_medicines"
+            app:destination="@id/nav_medicines" />
+        <action
+            android:id="@+id/action_home_to_add_medicine"
+            app:destination="@id/nav_add_medicine" />
+        <action
+            android:id="@+id/action_home_to_scanner"
+            app:destination="@id/nav_scanner" />
+        <action
+            android:id="@+id/action_home_to_talk"
+            app:destination="@id/nav_talk" />
+        <action
+            android:id="@+id/action_home_to_history"
+            app:destination="@id/nav_history" />
+        <action
+            android:id="@+id/action_home_to_notifications"
+            app:destination="@id/nav_notifications" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_medicines"
+        android:name="com.mediguard.app.ui.medicine.MedicinesFragment"
+        android:label="Medicines"
+        tools:layout="@layout/fragment_medicines">
+        <deepLink app:uri="mediguard://medicines" />
+        <action
+            android:id="@+id/action_medicines_to_addMedicine"
+            app:destination="@id/nav_add_medicine" />
+        <action
+            android:id="@+id/action_medicines_to_scanner"
+            app:destination="@id/nav_scanner" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_add_medicine"
+        android:name="com.mediguard.app.ui.medicine.AddMedicineFragment"
+        android:label="Add Medicine"
+        tools:layout="@layout/fragment_add_medicine">
+        <deepLink app:uri="mediguard://add_medicine" />
+        <argument
+            android:name="medicineId"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_scanner"
+        android:name="com.mediguard.app.ui.medicine.PrescriptionScannerFragment"
+        android:label="Scan Prescription"
+        tools:layout="@layout/fragment_prescription_scanner">
+        <action
+            android:id="@+id/action_scanner_to_review"
+            app:destination="@id/nav_review" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_review"
+        android:name="com.mediguard.app.ui.medicine.PrescriptionReviewFragment"
+        android:label="Review Prescription"
+        tools:layout="@layout/fragment_prescription_review" />
+
+    <fragment
+        android:id="@+id/nav_history"
+        android:name="com.mediguard.app.ui.history.HistoryFragment"
+        android:label="History"
+        tools:layout="@layout/fragment_history" />
+
+    <fragment
+        android:id="@+id/nav_talk"
+        android:name="com.mediguard.app.ui.chat.ChatFragment"
+        android:label="Talk"
+        tools:layout="@layout/fragment_chat">
+        <deepLink app:uri="mediguard://talk" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_more"
+        android:name="com.mediguard.app.ui.more.MoreFragment"
+        android:label="More"
+        tools:layout="@layout/fragment_more">
+        <action
+            android:id="@+id/action_more_to_editProfile"
+            app:destination="@id/nav_edit_profile" />
+        <action
+            android:id="@+id/action_more_to_complete_profile"
+            app:destination="@id/nav_complete_profile" />
+        <action
+            android:id="@+id/action_more_to_welcome"
+            app:destination="@id/nav_welcome"
+            app:popUpTo="@id/nav_graph"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_complete_profile"
+        android:name="com.mediguard.app.ui.auth.CompleteProfileFragment"
+        android:label="Complete Profile"
+        tools:layout="@layout/fragment_complete_profile">
+        <deepLink app:uri="mediguard://complete_profile" />
+        <action
+            android:id="@+id/action_complete_profile_to_home"
+            app:destination="@id/nav_home"
+            app:popUpTo="@id/nav_welcome"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_edit_profile"
+        android:name="com.mediguard.app.ui.more.EditProfileFragment"
+        android:label="Edit Profile"
+        tools:layout="@layout/fragment_edit_profile" />
+
+    <fragment
+        android:id="@+id/nav_admin_dashboard"
+        android:name="com.mediguard.app.ui.admin.AdminDashboardFragment"
+        android:label="Admin Dashboard"
+        tools:layout="@layout/fragment_admin_dashboard">
+        <action
+            android:id="@+id/action_admin_dashboard_to_users"
+            app:destination="@id/nav_admin_users" />
+        <action
+            android:id="@+id/action_admin_dashboard_to_feedback"
+            app:destination="@id/nav_admin_feedback" />
+        <action
+            android:id="@+id/action_admin_dashboard_to_reports"
+            app:destination="@id/nav_admin_reports" />
+        <action
+            android:id="@+id/action_admin_dashboard_to_send_notification"
+            app:destination="@id/nav_admin_send_notification" />
+        <action
+            android:id="@+id/action_admin_dashboard_to_notifications"
+            app:destination="@id/nav_notifications" />
+        <action
+            android:id="@+id/action_admin_to_welcome"
+            app:destination="@id/nav_welcome"
+            app:popUpTo="@id/nav_graph"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_admin_users"
+        android:name="com.mediguard.app.ui.admin.AdminUsersFragment"
+        android:label="Users Management"
+        tools:layout="@layout/fragment_admin_users">
+        <action
+            android:id="@+id/action_admin_users_to_dashboard"
+            app:destination="@id/nav_admin_dashboard" />
+        <action
+            android:id="@+id/action_admin_users_to_details"
+            app:destination="@id/nav_admin_user_details" />
+        <action
+            android:id="@+id/action_admin_users_to_feedback"
+            app:destination="@id/nav_admin_feedback" />
+        <action
+            android:id="@+id/action_admin_users_to_reports"
+            app:destination="@id/nav_admin_reports" />
+        <action
+            android:id="@+id/action_admin_users_to_send_notification"
+            app:destination="@id/nav_admin_send_notification" />
+        <action
+            android:id="@+id/action_admin_users_to_notifications"
+            app:destination="@id/nav_notifications" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_admin_user_details"
+        android:name="com.mediguard.app.ui.admin.AdminUserDetailsFragment"
+        android:label="User Details"
+        tools:layout="@layout/fragment_admin_user_details">
+        <argument
+            android:name="userId"
+            app:argType="string" />
+        <action
+            android:id="@+id/action_admin_user_details_to_reports"
+            app:destination="@id/nav_admin_reports" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_admin_feedback"
+        android:name="com.mediguard.app.ui.admin.AdminFeedbackFragment"
+        android:label="User Feedback"
+        tools:layout="@layout/fragment_admin_feedback">
+        <action
+            android:id="@+id/action_admin_feedback_to_dashboard"
+            app:destination="@id/nav_admin_dashboard" />
+        <action
+            android:id="@+id/action_admin_feedback_to_users"
+            app:destination="@id/nav_admin_users" />
+        <action
+            android:id="@+id/action_admin_feedback_to_reports"
+            app:destination="@id/nav_admin_reports" />
+        <action
+            android:id="@+id/action_admin_feedback_to_send_notification"
+            app:destination="@id/nav_admin_send_notification" />
+        <action
+            android:id="@+id/action_admin_feedback_to_notifications"
+            app:destination="@id/nav_notifications" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_admin_reports"
+        android:name="com.mediguard.app.ui.admin.AdminReportsFragment"
+        android:label="Reports and Activity"
+        tools:layout="@layout/fragment_admin_reports">
+        <argument
+            android:name="filterUserId"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+        <argument
+            android:name="filterUserName"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+        <action
+            android:id="@+id/action_admin_reports_to_dashboard"
+            app:destination="@id/nav_admin_dashboard" />
+        <action
+            android:id="@+id/action_admin_reports_to_users"
+            app:destination="@id/nav_admin_users" />
+        <action
+            android:id="@+id/action_admin_reports_to_feedback"
+            app:destination="@id/nav_admin_feedback" />
+        <action
+            android:id="@+id/action_admin_reports_to_send_notification"
+            app:destination="@id/nav_admin_send_notification" />
+        <action
+            android:id="@+id/action_admin_reports_to_notifications"
+            app:destination="@id/nav_notifications" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_admin_send_notification"
+        android:name="com.mediguard.app.ui.admin.AdminSendNotificationFragment"
+        android:label="Send Broadcast"
+        tools:layout="@layout/fragment_admin_send_notification" />
+
+    <fragment
+        android:id="@+id/nav_notifications"
+        android:name="com.mediguard.app.ui.admin.NotificationsFragment"
+        android:label="Notifications"
+        tools:layout="@layout/fragment_notifications" />
+
+    <fragment
+        android:id="@+id/nav_account_suspended"
+        android:name="com.mediguard.app.ui.auth.AccountSuspendedFragment"
+        android:label="Account Suspended"
+        tools:layout="@layout/fragment_account_suspended">
+        <action
+            android:id="@+id/action_suspended_to_welcome"
+            app:destination="@id/nav_welcome"
+            app:popUpTo="@id/nav_graph"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+</navigation>

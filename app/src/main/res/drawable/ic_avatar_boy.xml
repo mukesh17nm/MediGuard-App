@@ -1,0 +1,68 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Background Circle -->
+    <path
+        android:fillColor="#E0F7FA"
+        android:pathData="M48,0A48,48 0,1 1,48,96A48,48 0,1 1,48,0Z" />
+    <!-- Shoulders / Shirt -->
+    <path
+        android:fillColor="#00695C"
+        android:pathData="M24,84 C24,68 34,60 48,60 C62,60 72,68 72,84 L72,96 L24,96 Z" />
+    <!-- Collar -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42,60 L48,68 L54,60 Z" />
+    <!-- Neck -->
+    <path
+        android:fillColor="#FFCC80"
+        android:pathData="M43,52 L53,52 L53,62 L43,62 Z" />
+    <!-- Head / Face -->
+    <path
+        android:fillColor="#FFE0B2"
+        android:pathData="M32,32 C32,22 40,16 48,16 C56,16 64,22 64,32 C64,44 56,54 48,54 C40,54 32,44 32,32 Z" />
+    <!-- Ears -->
+    <path
+        android:fillColor="#FFCC80"
+        android:pathData="M30,34 C28,34 28,40 30,40 Z" />
+    <path
+        android:fillColor="#FFCC80"
+        android:pathData="M66,34 C68,34 68,40 66,40 Z" />
+    <!-- Hair -->
+    <path
+        android:fillColor="#FB8C00"
+        android:pathData="M32,28 C32,18 40,14 48,14 C56,14 64,18 64,28 C64,24 60,20 54,20 C48,20 44,24 40,22 C36,20 33,24 32,28 Z" />
+    <!-- Glasses Frames -->
+    <path
+        android:strokeColor="#37474F"
+        android:strokeWidth="2"
+        android:fillColor="#00000000"
+        android:pathData="M36,34 A5,5 0 1,0 46,34 A5,5 0 1,0 36,34 Z" />
+    <path
+        android:strokeColor="#37474F"
+        android:strokeWidth="2"
+        android:fillColor="#00000000"
+        android:pathData="M50,34 A5,5 0 1,0 60,34 A5,5 0 1,0 50,34 Z" />
+    <!-- Glasses Bridge -->
+    <path
+        android:strokeColor="#37474F"
+        android:strokeWidth="2"
+        android:fillColor="#00000000"
+        android:pathData="M46,34 L50,34" />
+    <!-- Eyes -->
+    <path
+        android:fillColor="#263238"
+        android:pathData="M41,34 A1.5,1.5 0 1,1 41,33.9 Z" />
+    <path
+        android:fillColor="#263238"
+        android:pathData="M55,34 A1.5,1.5 0 1,1 55,33.9 Z" />
+    <!-- Smile -->
+    <path
+        android:strokeColor="#D84315"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M44,44 Q48,48 52,44" />
+</vector>

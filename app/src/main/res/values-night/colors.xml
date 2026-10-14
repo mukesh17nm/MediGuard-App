@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Semantic Status Badge Colors for Dark Surfaces (WCAG AA Compliant) -->
+    <color name="badge_success_bg">#064E3B</color>
+    <color name="badge_success_text">#A7F3D0</color>
+    <color name="badge_error_bg">#7F1D1D</color>
+    <color name="badge_error_text">#FECACA</color>
+    <color name="badge_warning_bg">#78350F</color>
+    <color name="badge_warning_text">#FDE68A</color>
+    <color name="badge_info_bg">#1E3A8A</color>
+    <color name="badge_info_text">#BFDBFE</color>
+    <color name="badge_purple_bg">#581C87</color>
+    <color name="badge_purple_text">#E9D5FF</color>
+    <color name="badge_neutral_bg">#374151</color>
+    <color name="badge_neutral_text">#E5E7EB</color>
+    <color name="brand_teal">#2DD4BF</color>
+    <color name="text_primary">#F9FAFB</color>
+</resources>

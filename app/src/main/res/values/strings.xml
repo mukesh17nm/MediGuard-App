@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MediGuard</string>
+    <string name="welcome_message">Welcome to MediGuard</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_medicines">Medicines</string>
+    <string name="nav_scanner">Scanner</string>
+    <string name="nav_history">History</string>
+    <string name="nav_more">More</string>
+    <string name="nav_admin">Admin</string>
+    <string name="nav_talk">MediBot AI</string>
+
+    <!-- Home Screen -->
+    <string name="home_greeting">Good day</string>
+    <string name="home_today_progress">Today\'s Progress</string>
+    <string name="home_doses_completed">Doses Completed</string>
+    <string name="home_upcoming_doses">Upcoming Doses</string>
+    <string name="home_no_doses_today">No doses scheduled for today</string>
+    <string name="home_take_now">Take Now</string>
+    <string name="home_status_taken">Taken</string>
+    <string name="home_status_pending">Pending</string>
+    <string name="home_status_missed">Missed</string>
+    <string name="home_status_skipped">Skipped</string>
+    <string name="home_adherence">Adherence</string>
+
+    <!-- Medicines Screen -->
+    <string name="medicines_title">My Medications</string>
+    <string name="medicines_search_hint">Search medications…</string>
+    <string name="medicines_add_new">+ Add Medicine</string>
+    <string name="medicines_active_tab">Active</string>
+    <string name="medicines_completed_tab">Completed</string>
+    <string name="medicines_no_active">No active medications found</string>
+    <string name="medicines_no_completed">No completed medications</string>
+
+    <!-- Add / Edit Medicine -->
+    <string name="add_medicine_title">Add Medicine</string>
+    <string name="edit_medicine_title">Edit Medicine</string>
+    <string name="medicine_name_label">Medicine Name *</string>
+    <string name="medicine_dosage_label">Dosage / Strength *</string>
+    <string name="reminder_times_label">Reminder Times *</string>
+    <string name="reminder_times_subtitle">Set one or more reminder times (12-hour AM/PM)</string>
+    <string name="add_reminder_time_btn">+ Add Reminder Time</string>
+    <string name="morning_preset">Morning (8 AM)</string>
+    <string name="afternoon_preset">Afternoon (1 PM)</string>
+    <string name="night_preset">Night (8 PM)</string>
+    <string name="start_date_label">Start Date (Optional)</string>
+    <string name="end_date_label">End Date (Optional)</string>
+    <string name="set_reminder_label">Set Reminder</string>
+    <string name="set_reminder_subtitle">Get a notification at selected times</string>
+    <string name="notes_label">Notes (Optional)</string>
+    <string name="tablet_photo_label">Tablet / Medicine Photo (Optional)</string>
+    <string name="save_medicine_btn">Save Medicine</string>
+    <string name="update_medicine_btn">Update Medicine</string>
+
+    <!-- History & Calendar -->
+    <string name="history_title">Dose History</string>
+    <string name="history_adherence_summary">Adherence Summary</string>
+    <string name="history_timeline_log">Daily Timeline Log</string>
+    <string name="history_no_doses">No dose records for this date</string>
+    <string name="history_legend_all_taken">All Taken</string>
+    <string name="history_legend_pending">Pending</string>
+    <string name="history_legend_missed">Missed</string>
+    <string name="history_legend_mixed">Mixed</string>
+    <string name="history_legend_none">No Doses</string>
+
+    <!-- More & Settings -->
+    <string name="more_title">More</string>
+    <string name="more_profile">Profile &amp; Account</string>
+    <string name="more_notifications">Notifications</string>
+    <string name="more_language">Language</string>
+    <string name="more_appearance">Appearance</string>
+    <string name="more_feedback">Feedback &amp; Support</string>
+    <string name="more_accessibility">Accessibility</string>
+    <string name="more_privacy">Privacy &amp; Security</string>
+    <string name="more_help">Help &amp; Support</string>
+    <string name="more_about">About MediGuard</string>
+    <string name="more_logout">Logout</string>
+
+    <!-- Feedback Dialog -->
+    <string name="feedback_dialog_title">Send Feedback</string>
+    <string name="feedback_category_label">Category</string>
+    <string name="feedback_subject_label">Subject</string>
+    <string name="feedback_message_label">Message (min 10 characters)</string>
+    <string name="feedback_rating_label">Rating (Optional)</string>
+    <string name="feedback_submit_btn">Submit Feedback</string>
+    <string name="feedback_submitting">Submitting feedback…</string>
+    <string name="feedback_success">Thank you! Your feedback has been received.</string>
+    <string name="feedback_error">Failed to submit feedback. Please try again.</string>
+    <string name="feedback_category_bug">Bug Report</string>
+    <string name="feedback_category_feature">Feature Request</string>
+    <string name="feedback_category_usability">Usability</string>
+    <string name="feedback_category_general">General Feedback</string>
+
+    <!-- Appearance & Language Dialogs -->
+    <string name="appearance_dialog_title">Choose Appearance</string>
+    <string name="theme_system">System Default</string>
+    <string name="theme_light">Light Mode</string>
+    <string name="theme_dark">Dark Mode</string>
+    <string name="language_dialog_title">Choose Language</string>
+    <string name="lang_english">English</string>
+    <string name="lang_tamil">தமிழ் (Tamil)</string>
+    <string name="lang_hindi">हिंदी (Hindi)</string>
+
+    <!-- Admin Dashboard -->
+    <string name="admin_dashboard_title">Admin Console</string>
+    <string name="admin_registered_users">Registered Users</string>
+    <string name="admin_feedback_inbox">Feedback Inbox</string>
+    <string name="admin_sync_status">System Health</string>
+    <string name="admin_role_badge">ADMINISTRATOR</string>
+    <string name="admin_user_management">User Management</string>
+    <string name="admin_search_users">Search users by email or name…</string>
+    <string name="admin_suspend_user">Suspend Account</string>
+    <string name="admin_unsuspend_user">Unsuspend Account</string>
+    <string name="admin_make_admin">Promote to Admin</string>
+    <string name="admin_make_user">Demote to User</string>
+    <string name="admin_status_pending">Pending</string>
+    <string name="admin_status_reviewed">Reviewed</string>
+    <string name="admin_status_resolved">Resolved</string>
+
+    <!-- Common Dialog Actions -->
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_save">Save</string>
+    <string name="dialog_apply">Apply</string>
+    <string name="dialog_confirm">Confirm</string>
+    <string name="dialog_close">Close</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_delete">Delete</string>
+
+    <!-- Notification Actions -->
+    <string name="action_taken">Taken</string>
+    <string name="action_snooze_10m">Snooze 10m</string>
+    <string name="action_missed">Missed</string>
+    <string name="action_skip">Skip</string>
+    <string name="notification_dose_reminder">Medication Reminder</string>
+</resources>

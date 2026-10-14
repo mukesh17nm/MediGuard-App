@@ -1,0 +1,41 @@
+package com.mediguard.app.data.local.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.mediguard.app.data.local.entity.DocumentEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface DocumentDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertDocument(document: DocumentEntity)
+
+    @Query("SELECT * FROM documents WHERE userId = :userId AND deletedAt IS NULL")
+    fun getAllDocuments(userId: String): Flow<List<DocumentEntity>>
+
+    @Query("SELECT * FROM documents WHERE syncStatus != 'SYNCED' AND userId = :userId")
+    suspend fun getUnsyncedDocuments(userId: String): List<DocumentEntity>
+
+    @Query("SELECT COUNT(*) FROM documents WHERE syncStatus != 'SYNCED' AND userId = :userId")
+    suspend fun getUnsyncedCount(userId: String): Int
+
+    @Query("SELECT * FROM documents WHERE id = :documentId AND userId = :userId LIMIT 1")
+    suspend fun getDocumentById(documentId: String, userId: String): DocumentEntity?
+
+    @Query("SELECT * FROM documents WHERE id = :documentId LIMIT 1")
+    suspend fun getDocumentByIdAny(documentId: String): DocumentEntity?
+
+    @Query("DELETE FROM documents WHERE id = :documentId AND userId = :userId")
+    suspend fun hardDeleteDocument(documentId: String, userId: String)
+
+    @Query("DELETE FROM documents WHERE id = :documentId")
+    suspend fun hardDeleteDocumentById(documentId: String)
+
+    @Query("UPDATE documents SET userId = :targetUserId, syncStatus = 'PENDING_INSERT', updatedAt = :timestamp WHERE userId = :guestUserId")
+    suspend fun claimGuestDocuments(guestUserId: String, targetUserId: String, timestamp: Long = System.currentTimeMillis()): Int
+
+    @Query("SELECT COUNT(*) FROM documents WHERE userId = :guestUserId AND deletedAt IS NULL")
+    suspend fun getGuestDocumentsCount(guestUserId: String): Int
+}
