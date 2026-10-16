@@ -119,4 +119,7 @@ dependencies {
 
     // SwipeRefreshLayout
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+
+    // ML Kit Text Recognition (Latin)
+    implementation("com.google.mlkit:text-recognition:16.0.0")
 }

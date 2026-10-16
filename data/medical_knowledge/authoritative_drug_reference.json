@@ -1,0 +1,322 @@
+[
+  {
+    "drug_name": "Metformin Hydrochloride",
+    "brand_names": ["Glucophage", "Fortamet", "Glumetza"],
+    "clinical_section": "DOSAGE_AND_ADMINISTRATION",
+    "content": "Metformin hydrochloride tablets should be taken in divided doses with meals. The usual starting dose of metformin hydrochloride tablets is 500 mg twice a day or 850 mg once a day, given with meals. Dosage increases should be made in increments of 500 mg weekly or 850 mg every 2 weeks, up to a total of 2000 mg per day, given in divided doses. Administer with food to reduce gastrointestinal side effects such as nausea and diarrhea.",
+    "source_title": "FDA DailyMed - Metformin Hydrochloride Tablet",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a00e57ff-7c09-45bc-8a4e-f82329f604ec",
+    "publication_date": "2024-04-15",
+    "source_identifier": "dailymed-metformin-dosage-001"
+  },
+  {
+    "drug_name": "Metformin Hydrochloride",
+    "brand_names": ["Glucophage", "Fortamet", "Glumetza"],
+    "clinical_section": "MISSED_DOSE",
+    "content": "Take the missed dose as soon as you remember it, with food. However, if it is almost time for your next regular dose, skip the missed dose and continue your regular dosing schedule. Do not take a double dose to make up for a missed one, as this increases the risk of hypoglycemia and gastrointestinal distress.",
+    "source_title": "MedlinePlus Drug Information - Metformin",
+    "source_url": "https://medlineplus.gov/druginfo/meds/a696005.html",
+    "publication_date": "2024-03-01",
+    "source_identifier": "medlineplus-metformin-missed-002"
+  },
+  {
+    "drug_name": "Metformin Hydrochloride",
+    "brand_names": ["Glucophage", "Fortamet", "Glumetza"],
+    "clinical_section": "WARNINGS_AND_PRECAUTIONS",
+    "content": "BOXED WARNING: LACTIC ACIDOSIS. Postmarketing cases of metformin-associated lactic acidosis have resulted in death, hypothermia, hypotension, and resistant bradyarrhythmias. Symptoms include malaise, myalgias, respiratory distress, somnolence, and abdominal pain. Risk factors include renal impairment, concomitant use of certain drugs (e.g., carbonic anhydrase inhibitors), age 65 or older, having a radiological study with contrast, surgery, hypoxic states, and excessive alcohol intake.",
+    "source_title": "FDA DailyMed - Metformin Hydrochloride Boxed Warning",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a00e57ff-7c09-45bc-8a4e-f82329f604ec",
+    "publication_date": "2024-04-15",
+    "source_identifier": "dailymed-metformin-boxed-003"
+  },
+  {
+    "drug_name": "Metformin Hydrochloride",
+    "brand_names": ["Glucophage", "Fortamet", "Glumetza"],
+    "clinical_section": "DRUG_INTERACTIONS",
+    "content": "Alcohol is known to potentiate the effect of metformin on lactate metabolism. Patients should be warned against excessive alcohol intake, acute or chronic, while taking metformin hydrochloride. Concomitant use with iodinated contrast agents can cause acute renal failure; metformin must be temporarily discontinued at the time of or prior to iodinated radiocontrast procedures.",
+    "source_title": "FDA DailyMed - Metformin Interactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a00e57ff-7c09-45bc-8a4e-f82329f604ec",
+    "publication_date": "2024-04-15",
+    "source_identifier": "dailymed-metformin-interactions-004"
+  },
+  {
+    "drug_name": "Amoxicillin",
+    "brand_names": ["Amoxil", "Moxatag", "Trimox"],
+    "clinical_section": "DOSAGE_AND_ADMINISTRATION",
+    "content": "Amoxicillin may be given without regard to meals; however, taking with meals may reduce potential gastrointestinal upset. Standard adult dosing for mild-to-moderate infections is 250 mg to 500 mg every 8 hours, or 500 mg to 875 mg every 12 hours. It is essential to complete the entire prescribed course of therapy, even if symptoms subside within a few days, to reduce the development of drug-resistant bacteria.",
+    "source_title": "FDA DailyMed - Amoxicillin Capsule",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b8377755-9831-487c-a7a2-f87c80526e0e",
+    "publication_date": "2023-11-20",
+    "source_identifier": "dailymed-amoxicillin-dosage-005"
+  },
+  {
+    "drug_name": "Amoxicillin",
+    "brand_names": ["Amoxil", "Moxatag", "Trimox"],
+    "clinical_section": "CONTRAINDICATIONS",
+    "content": "Amoxicillin is contraindicated in patients with a history of serious hypersensitivity reactions (e.g., anaphylaxis, Stevens-Johnson syndrome, toxic epidermal necrolysis) to amoxicillin or other beta-lactam antibacterial drugs (e.g., penicillins, cephalosporins).",
+    "source_title": "FDA DailyMed - Amoxicillin Contraindications",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b8377755-9831-487c-a7a2-f87c80526e0e",
+    "publication_date": "2023-11-20",
+    "source_identifier": "dailymed-amoxicillin-contra-006"
+  },
+  {
+    "drug_name": "Amoxicillin",
+    "brand_names": ["Amoxil", "Moxatag", "Trimox"],
+    "clinical_section": "MISSED_DOSE",
+    "content": "Take the missed dose as soon as you remember. If it is almost time for the next scheduled dose, skip the missed dose and resume your regular dosing schedule. Do not take extra medicine or double up doses to make up for a missed dose.",
+    "source_title": "MedlinePlus Drug Information - Amoxicillin",
+    "source_url": "https://medlineplus.gov/druginfo/meds/a685001.html",
+    "publication_date": "2023-08-15",
+    "source_identifier": "medlineplus-amoxicillin-missed-007"
+  },
+  {
+    "drug_name": "Atorvastatin Calcium",
+    "brand_names": ["Lipitor"],
+    "clinical_section": "DOSAGE_AND_ADMINISTRATION",
+    "content": "The recommended starting dose of atorvastatin is 10 mg or 20 mg once daily. Atorvastatin may be administered as a single dose at any time of day, with or without food. Dosage range is 10 mg to 80 mg once daily based on target lipid levels.",
+    "source_title": "FDA DailyMed - Atorvastatin Calcium Tablet",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=295e8659-1ab0-424a-a03a-3c589b8893d5",
+    "publication_date": "2023-09-12",
+    "source_identifier": "dailymed-atorvastatin-dosage-008"
+  },
+  {
+    "drug_name": "Atorvastatin Calcium",
+    "brand_names": ["Lipitor"],
+    "clinical_section": "DRUG_INTERACTIONS",
+    "content": "Grapefruit juice contains one or more components that inhibit CYP3A4 and can increase plasma concentrations of atorvastatin. Avoid consumption of large quantities (greater than 1.2 liters daily) of grapefruit juice during treatment with atorvastatin to prevent rhabdomyolysis and myopathy.",
+    "source_title": "FDA DailyMed - Atorvastatin Drug Interactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=295e8659-1ab0-424a-a03a-3c589b8893d5",
+    "publication_date": "2023-09-12",
+    "source_identifier": "dailymed-atorvastatin-interactions-009"
+  },
+  {
+    "drug_name": "Atorvastatin Calcium",
+    "brand_names": ["Lipitor"],
+    "clinical_section": "WARNINGS_AND_PRECAUTIONS",
+    "content": "Myopathy and Rhabdomyolysis: Rare cases of rhabdomyolysis with acute renal failure secondary to myoglobinuria have been reported with atorvastatin. Tell patients to report promptly unexplained muscle pain, tenderness, or weakness, particularly if accompanied by malaise or fever.",
+    "source_title": "FDA DailyMed - Atorvastatin Warnings",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=295e8659-1ab0-424a-a03a-3c589b8893d5",
+    "publication_date": "2023-09-12",
+    "source_identifier": "dailymed-atorvastatin-warnings-010"
+  },
+  {
+    "drug_name": "Lisinopril",
+    "brand_names": ["Prinivil", "Zestril", "Qbrelis"],
+    "clinical_section": "WARNINGS_AND_PRECAUTIONS",
+    "content": "BOXED WARNING: FETAL TOXICITY. When pregnancy is detected, discontinue lisinopril as soon as possible. Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus. In addition, head and neck angioedema (swelling of face, lips, tongue, or difficulty swallowing/breathing) can occur at any time during treatment and requires immediate emergency discontinuation.",
+    "source_title": "FDA DailyMed - Lisinopril Boxed Warning",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=516eb43d-0453-4889-acb4-bb5013b5c329",
+    "publication_date": "2023-10-05",
+    "source_identifier": "dailymed-lisinopril-boxed-011"
+  },
+  {
+    "drug_name": "Lisinopril",
+    "brand_names": ["Prinivil", "Zestril"],
+    "clinical_section": "DRUG_INTERACTIONS",
+    "content": "Potassium supplements, potassium-sparing diuretics, and potassium-containing salt substitutes can cause significant hyperkalemia when co-administered with lisinopril. Serum potassium levels should be closely monitored.",
+    "source_title": "FDA DailyMed - Lisinopril Drug Interactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=516eb43d-0453-4889-acb4-bb5013b5c329",
+    "publication_date": "2023-10-05",
+    "source_identifier": "dailymed-lisinopril-interactions-012"
+  },
+  {
+    "drug_name": "Omeprazole",
+    "brand_names": ["Prilosec"],
+    "clinical_section": "DOSAGE_AND_ADMINISTRATION",
+    "content": "Omeprazole delayed-release capsules should be taken before eating, ideally 30 to 60 minutes before breakfast. Capsules should be swallowed whole with liquid and should not be chewed, crushed, or opened.",
+    "source_title": "FDA DailyMed - Omeprazole Delayed-Release Capsule",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b8387ea1-7992-4217-acba-0c1598144fd7",
+    "publication_date": "2024-01-18",
+    "source_identifier": "dailymed-omeprazole-dosage-013"
+  },
+  {
+    "drug_name": "Omeprazole",
+    "brand_names": ["Prilosec"],
+    "clinical_section": "DRUG_INTERACTIONS",
+    "content": "Concomitant use of omeprazole and clopidogrel reduces the pharmacological activity of clopidogrel by inhibiting CYP2C19. Avoid co-administration of omeprazole with clopidogrel. Omeprazole also decreases the absorption of drugs that depend on gastric acidity, including ketoconazole, iron salts, and mycophenolate mofetil.",
+    "source_title": "FDA DailyMed - Omeprazole Drug Interactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b8387ea1-7992-4217-acba-0c1598144fd7",
+    "publication_date": "2024-01-18",
+    "source_identifier": "dailymed-omeprazole-interactions-014"
+  },
+  {
+    "drug_name": "Omeprazole",
+    "brand_names": ["Prilosec"],
+    "clinical_section": "MISSED_DOSE",
+    "content": "If you miss a dose of omeprazole, take it as soon as you remember before a meal. However, if it is almost time for your next scheduled dose, skip the missed dose and resume your usual schedule. Do not take two doses at the same time to compensate for a missed dose.",
+    "source_title": "MedlinePlus Drug Information - Omeprazole",
+    "source_url": "https://medlineplus.gov/druginfo/meds/a693050.html",
+    "publication_date": "2023-11-01",
+    "source_identifier": "medlineplus-omeprazole-missed-015"
+  },
+  {
+    "drug_name": "Ibuprofen",
+    "brand_names": ["Advil", "Motrin"],
+    "clinical_section": "WARNINGS_AND_PRECAUTIONS",
+    "content": "BOXED WARNING: CARDIOVASCULAR THROMBOTIC EVENTS AND GASTROINTESTINAL BLEEDING. Nonsteroidal anti-inflammatory drugs (NSAIDs) cause an increased risk of serious cardiovascular thrombotic events, including myocardial infarction and stroke, which can be fatal. NSAIDs also cause an increased risk of serious gastrointestinal adverse events including bleeding, ulceration, and perforation of the stomach or intestines. Take with food or milk to reduce stomach upset.",
+    "source_title": "FDA DailyMed - Ibuprofen Tablet",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6b7d512a-48d6-419b-ab00-e7f093a2072d",
+    "publication_date": "2023-07-22",
+    "source_identifier": "dailymed-ibuprofen-boxed-016"
+  },
+  {
+    "drug_name": "Ibuprofen",
+    "brand_names": ["Advil", "Motrin"],
+    "clinical_section": "CONTRAINDICATIONS",
+    "content": "Ibuprofen is contraindicated in the setting of coronary artery bypass graft (CABG) surgery, and in patients with known hypersensitivity (e.g., asthma, urticaria, or allergic-type reactions) to aspirin or other NSAIDs. Severe, rarely fatal, anaphylactic-like reactions have been reported in such patients.",
+    "source_title": "FDA DailyMed - Ibuprofen Contraindications",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6b7d512a-48d6-419b-ab00-e7f093a2072d",
+    "publication_date": "2023-07-22",
+    "source_identifier": "dailymed-ibuprofen-contra-017"
+  },
+  {
+    "drug_name": "Acetaminophen",
+    "brand_names": ["Tylenol", "Panadol", "Paracetamol"],
+    "clinical_section": "DOSAGE_AND_ADMINISTRATION",
+    "content": "Do not exceed the maximum daily dose of 4,000 mg (4 grams) of acetaminophen in a 24-hour period. In patients with hepatic impairment, chronic alcohol abuse, or malnutrition, the maximum daily dose should be reduced to 2,000 mg to 3,000 mg per day. Check all prescription and over-the-counter products for acetaminophen content to prevent severe accidental liver injury.",
+    "source_title": "FDA DailyMed - Acetaminophen Tablet",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1f6d54cf-6e84-4860-91fb-5526cfcb20a4",
+    "publication_date": "2024-02-10",
+    "source_identifier": "dailymed-acetaminophen-dosage-018"
+  },
+  {
+    "drug_name": "Acetaminophen",
+    "brand_names": ["Tylenol", "Panadol"],
+    "clinical_section": "WARNINGS_AND_PRECAUTIONS",
+    "content": "BOXED WARNING: HEPATOTOXICITY. Acetaminophen has been associated with cases of acute liver failure, at times resulting in liver transplant and death. Most of the cases of liver injury are associated with the use of acetaminophen at doses that exceed 4,000 milligrams per day, and often involve more than one acetaminophen-containing product.",
+    "source_title": "FDA DailyMed - Acetaminophen Liver Warning",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1f6d54cf-6e84-4860-91fb-5526cfcb20a4",
+    "publication_date": "2024-02-10",
+    "source_identifier": "dailymed-acetaminophen-boxed-019"
+  },
+  {
+    "drug_name": "Levothyroxine Sodium",
+    "brand_names": ["Synthroid", "Levoxyl", "Tirosint"],
+    "clinical_section": "DOSAGE_AND_ADMINISTRATION",
+    "content": "Administer levothyroxine sodium as a single daily dose, on an empty stomach, one-half to one hour before breakfast with a full glass of water. Calcium supplements, iron tablets, antacids containing aluminum or magnesium, and soybean products reduce absorption and should be separated by at least 4 hours.",
+    "source_title": "FDA DailyMed - Levothyroxine Sodium Tablet",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=02f1a300-3486-4f40-b6f7-b8f4f224907a",
+    "publication_date": "2023-12-01",
+    "source_identifier": "dailymed-levothyroxine-dosage-020"
+  },
+  {
+    "drug_name": "Levothyroxine Sodium",
+    "brand_names": ["Synthroid", "Levoxyl"],
+    "clinical_section": "DRUG_INTERACTIONS",
+    "content": "Many drugs affect thyroid hormone pharmacokinetics and metabolism. Co-administration with calcium carbonate, ferrous sulfate, cholestyramine, or proton pump inhibitors markedly reduces gastrointestinal absorption. Separate levothyroxine administration by 4 hours from calcium and iron supplements.",
+    "source_title": "FDA DailyMed - Levothyroxine Interactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=02f1a300-3486-4f40-b6f7-b8f4f224907a",
+    "publication_date": "2023-12-01",
+    "source_identifier": "dailymed-levothyroxine-interactions-021"
+  },
+  {
+    "drug_name": "Amlodipine Besylate",
+    "brand_names": ["Norvasc"],
+    "clinical_section": "ADVERSE_REACTIONS",
+    "content": "The most common adverse reactions reported in clinical trials are peripheral edema (dose-related, most frequently swelling in ankles/feet), dizziness, flushing, and palpitation. If swelling becomes severe or is accompanied by sudden shortness of breath, consult your physician promptly.",
+    "source_title": "FDA DailyMed - Amlodipine Besylate Tablet",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a00e00f1-4df2-4217-bf23-f8a129f604ee",
+    "publication_date": "2023-08-30",
+    "source_identifier": "dailymed-amlodipine-adverse-022"
+  },
+  {
+    "drug_name": "Amlodipine Besylate",
+    "brand_names": ["Norvasc"],
+    "clinical_section": "DOSAGE_AND_ADMINISTRATION",
+    "content": "The usual initial antihypertensive oral dose of amlodipine besylate tablets is 5 mg once daily, and the maximum dose is 10 mg once daily. Small, fragile, or elderly patients, or patients with hepatic insufficiency may be started on 2.5 mg once daily. May be taken with or without food.",
+    "source_title": "FDA DailyMed - Amlodipine Dosage",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a00e00f1-4df2-4217-bf23-f8a129f604ee",
+    "publication_date": "2023-08-30",
+    "source_identifier": "dailymed-amlodipine-dosage-023"
+  },
+  {
+    "drug_name": "Azithromycin",
+    "brand_names": ["Zithromax", "Z-Pak"],
+    "clinical_section": "WARNINGS_AND_PRECAUTIONS",
+    "content": "QT Prolongation and Cardiac Arrhythmias: Azithromycin has been associated with prolongation of the QT interval and cases of torsades de pointes. Patients at increased risk include elderly patients, patients with known QT prolongation, hypokalemia, hypomagnesemia, or bradycardia, and those taking proarrhythmic drugs.",
+    "source_title": "FDA DailyMed - Azithromycin Tablet",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=bb378877-1234-45bc-a7a2-f87c80526e0e",
+    "publication_date": "2024-01-05",
+    "source_identifier": "dailymed-azithromycin-warnings-024"
+  },
+  {
+    "drug_name": "Losartan Potassium",
+    "brand_names": ["Cozaar"],
+    "clinical_section": "WARNINGS_AND_PRECAUTIONS",
+    "content": "BOXED WARNING: FETAL TOXICITY. When pregnancy is detected, discontinue losartan potassium as soon as possible. Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus. Periodic monitoring of serum potassium and renal function is advised, especially in patients with renal impairment.",
+    "source_title": "FDA DailyMed - Losartan Potassium Tablet",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=07b1c3e4-8fd8-4d57-9d7a-115f5a894b98",
+    "publication_date": "2023-11-10",
+    "source_identifier": "dailymed-losartan-boxed-025"
+  },
+  {
+    "drug_name": "Losartan Potassium",
+    "brand_names": ["Cozaar"],
+    "clinical_section": "DRUG_INTERACTIONS",
+    "content": "Concomitant use of potassium-sparing diuretics (e.g., spironolactone, triamterene, amiloride), potassium supplements, or salt substitutes containing potassium may lead to increases in serum potassium. In patients who are elderly, volume-depleted, or with compromised renal function, co-administration with NSAIDs may result in deterioration of renal function.",
+    "source_title": "FDA DailyMed - Losartan Interactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=07b1c3e4-8fd8-4d57-9d7a-115f5a894b98",
+    "publication_date": "2023-11-10",
+    "source_identifier": "dailymed-losartan-interactions-026"
+  },
+  {
+    "drug_name": "Gabapentin",
+    "brand_names": ["Neurontin", "Gralise"],
+    "clinical_section": "WARNINGS_AND_PRECAUTIONS",
+    "content": "Antiepileptic drugs (AEDs), including gabapentin, increase the risk of suicidal thoughts or behavior in patients taking these drugs for any indication. Patients treated with gabapentin should be monitored for the emergence or worsening of depression, suicidal thoughts or behavior, and/or any unusual changes in mood or behavior. Do not abruptly discontinue gabapentin as it may increase seizure frequency.",
+    "source_title": "FDA DailyMed - Gabapentin Capsule",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1f2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+    "publication_date": "2023-10-14",
+    "source_identifier": "dailymed-gabapentin-warnings-027"
+  },
+  {
+    "drug_name": "Gabapentin",
+    "brand_names": ["Neurontin"],
+    "clinical_section": "MISSED_DOSE",
+    "content": "If you forget to take a dose of gabapentin, take it as soon as you remember. However, if it is almost time for your next dose, skip the forgotten dose and continue with your normal schedule. Never take two doses at once. If you take gabapentin 3 times a day to control seizures, do not allow more than 12 hours between doses.",
+    "source_title": "MedlinePlus Drug Information - Gabapentin",
+    "source_url": "https://medlineplus.gov/druginfo/meds/a694007.html",
+    "publication_date": "2023-09-01",
+    "source_identifier": "medlineplus-gabapentin-missed-028"
+  },
+  {
+    "drug_name": "Sertraline Hydrochloride",
+    "brand_names": ["Zoloft"],
+    "clinical_section": "WARNINGS_AND_PRECAUTIONS",
+    "content": "BOXED WARNING: SUICIDAL THOUGHTS AND BEHAVIORS. Antidepressants increased the risk of suicidal thoughts and behaviors in pediatric and young adult patients in short-term studies. Closely monitor all antidepressant-treated patients for clinical worsening and emergence of suicidal thoughts and behaviors. Sertraline is not approved for use in pediatric patients with major depressive disorder.",
+    "source_title": "FDA DailyMed - Sertraline Hydrochloride Tablet",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9f8e7d6c-5b4a-3a21-10fe-dcba98765432",
+    "publication_date": "2024-03-20",
+    "source_identifier": "dailymed-sertraline-boxed-029"
+  },
+  {
+    "drug_name": "Sertraline Hydrochloride",
+    "brand_names": ["Zoloft"],
+    "clinical_section": "DRUG_INTERACTIONS",
+    "content": "Serotonin Syndrome: The development of a potentially life-threatening serotonin syndrome has been reported with SNRIs and SSRIs, including sertraline, alone but particularly with concomitant use of other serotonergic drugs (including triptans, tricyclic antidepressants, fentanyl, lithium, tramadol, and St. John's Wort) and with drugs that impair metabolism of serotonin (in particular, MAOIs).",
+    "source_title": "FDA DailyMed - Sertraline Drug Interactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9f8e7d6c-5b4a-3a21-10fe-dcba98765432",
+    "publication_date": "2024-03-20",
+    "source_identifier": "dailymed-sertraline-interactions-030"
+  },
+  {
+    "drug_name": "Ciprofloxacin",
+    "brand_names": ["Cipro"],
+    "clinical_section": "WARNINGS_AND_PRECAUTIONS",
+    "content": "BOXED WARNING: TENDINITIS, TENDON RUPTURE, PERIPHERAL NEUROPATHY, CNS EFFECTS, AND EXACERBATION OF MYASTHENIA GRAVIS. Fluoroquinolones, including ciprofloxacin, have been associated with disabling and potentially irreversible serious adverse reactions including tendinitis and tendon rupture (most commonly Achilles tendon), peripheral neuropathy, and central nervous system effects. Discontinue immediately at the first sign of tendon pain or inflammation.",
+    "source_title": "FDA DailyMed - Ciprofloxacin Tablet",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a1b2c3d4-e5f6-7a8b-9c0d-e1f2a3b4c5d6",
+    "publication_date": "2023-10-25",
+    "source_identifier": "dailymed-ciprofloxacin-boxed-031"
+  },
+  {
+    "drug_name": "Ciprofloxacin",
+    "brand_names": ["Cipro"],
+    "clinical_section": "DRUG_INTERACTIONS",
+    "content": "Concurrent administration of ciprofloxacin with multivalent cation-containing products such as antacids containing magnesium or aluminum, sucralfate, didanosine, iron supplements, and dairy products or calcium-fortified juices causes significant decrease in ciprofloxacin absorption. Administer ciprofloxacin at least 2 hours before or 6 hours after these preparations.",
+    "source_title": "FDA DailyMed - Ciprofloxacin Interactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a1b2c3d4-e5f6-7a8b-9c0d-e1f2a3b4c5d6",
+    "publication_date": "2023-10-25",
+    "source_identifier": "dailymed-ciprofloxacin-interactions-032"
+  }
+]

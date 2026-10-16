@@ -26,6 +26,10 @@ class ChatAdapter : ListAdapter<MessageEntity, ChatAdapter.ViewHolder>(DiffCallb
         val tvUserTime: TextView = view.findViewById(R.id.tvUserTime)
         val tvAssistantTime: TextView = view.findViewById(R.id.tvAssistantTime)
 
+        init {
+            tvAssistantText.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+        }
+
         fun bind(msg: MessageEntity) {
             val formattedTime = timeFormat.format(Date(msg.timestamp))
             if (msg.isFromUser) {

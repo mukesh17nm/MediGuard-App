@@ -4,14 +4,18 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
+import android.os.ParcelFileDescriptor
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -22,13 +26,17 @@ import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mediguard.app.R
 import com.mediguard.app.ViewModelFactory
-import io.github.jan.supabase.gotrue.auth
+import com.mediguard.app.data.remote.SupabaseService
 import com.mediguard.app.databinding.FragmentPrescriptionScannerBinding
+import com.mediguard.app.domain.ocr.PrescriptionOcrEngine
+import io.github.jan.supabase.gotrue.auth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
 
 class PrescriptionScannerFragment : Fragment() {
@@ -44,6 +52,15 @@ class PrescriptionScannerFragment : Fragment() {
     private var selectedSource = SourceType.CAMERA
     private var hasPrescriptionLoaded = false
 
+    // State to avoid duplicate uploads and to manage active document
+    private var currentDocumentFile: File? = null
+    private var currentDocumentUri: Uri? = null
+    private var currentMimeType: String = "image/jpeg"
+    private var currentFileName: String? = null
+    private var uploadedObjectPath: String? = null
+    private var isUploading = false
+    private var cameraTempFile: File? = null
+
     private enum class SourceType {
         CAMERA, GALLERY, PDF
     }
@@ -52,13 +69,27 @@ class PrescriptionScannerFragment : Fragment() {
         ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
         if (isGranted) {
-            takePicturePreviewLauncher.launch(null)
+            launchCameraCapture()
         } else {
             Toast.makeText(
                 requireContext(),
                 "Camera permission is required to capture prescriptions",
                 Toast.LENGTH_LONG
             ).show()
+        }
+    }
+
+    // High-resolution camera capture launcher using FileProvider
+    private val takePictureLauncher = registerForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success: Boolean ->
+        if (success && cameraTempFile != null && cameraTempFile!!.exists()) {
+            handleCapturedFile(cameraTempFile!!, "image/jpeg")
+        } else {
+            // If failed or cancelled, try preview fallback
+            if (success) {
+                Toast.makeText(requireContext(), "Camera capture incomplete", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -124,7 +155,7 @@ class PrescriptionScannerFragment : Fragment() {
                     Manifest.permission.CAMERA
                 ) == PackageManager.PERMISSION_GRANTED
             ) {
-                takePicturePreviewLauncher.launch(null)
+                launchCameraCapture()
             } else {
                 requestCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
             }
@@ -141,13 +172,29 @@ class PrescriptionScannerFragment : Fragment() {
         }
     }
 
+    private fun launchCameraCapture() {
+        try {
+            val cachePrescriptionDir = File(requireContext().cacheDir, "prescriptions").apply { mkdirs() }
+            val file = File(cachePrescriptionDir, "camera_${System.currentTimeMillis()}.jpg")
+            cameraTempFile = file
+            val contentUri = FileProvider.getUriForFile(
+                requireContext(),
+                "${requireContext().packageName}.fileprovider",
+                file
+            )
+            takePictureLauncher.launch(contentUri)
+        } catch (_: Exception) {
+            // Fallback to preview contract if FileProvider setup fails
+            takePicturePreviewLauncher.launch(null)
+        }
+    }
+
     private fun highlightSourceCard(source: SourceType) {
         selectedSource = source
 
         val tealColor = ContextCompat.getColor(requireContext(), R.color.brand_teal)
         val selectedBg = ContextCompat.getColor(requireContext(), R.color.md_theme_light_primaryContainer)
 
-        // Helper to reset a card
         fun resetCard(card: MaterialCardView, iconView: android.widget.ImageView, titleView: android.widget.TextView, subView: android.widget.TextView) {
             card.strokeWidth = 1
             card.strokeColor = ContextCompat.getColor(requireContext(), R.color.md_theme_light_outlineVariant)
@@ -157,7 +204,6 @@ class PrescriptionScannerFragment : Fragment() {
             subView.setTextColor(ContextCompat.getColor(requireContext(), R.color.mockup_text_muted))
         }
 
-        // Helper to activate a card
         fun activateCard(card: MaterialCardView, iconView: android.widget.ImageView, titleView: android.widget.TextView, subView: android.widget.TextView) {
             card.strokeWidth = 3
             card.strokeColor = tealColor
@@ -191,26 +237,36 @@ class PrescriptionScannerFragment : Fragment() {
     private fun setupRecentCards() {
         recentAdapter = RecentPrescriptionAdapter { doc ->
             hasPrescriptionLoaded = true
-            val file = java.io.File(doc.objectPath)
-            if (file.exists() && doc.mimeType.startsWith("image")) {
-                val bmp = android.graphics.BitmapFactory.decodeFile(file.absolutePath)
-                if (bmp != null) {
-                    binding.ivCapturedPreview.setImageBitmap(bmp)
+            currentFileName = doc.fileName
+            currentMimeType = doc.mimeType
+            uploadedObjectPath = doc.objectPath
+
+            val file = File(doc.objectPath)
+            if (file.exists()) {
+                currentDocumentFile = file
+                currentDocumentUri = Uri.fromFile(file)
+                if (doc.mimeType.startsWith("image")) {
+                    val bmp = BitmapFactory.decodeFile(file.absolutePath)
+                    if (bmp != null) {
+                        binding.ivCapturedPreview.setImageBitmap(bmp)
+                    } else {
+                        binding.ivCapturedPreview.setImageResource(R.drawable.ic_prescription_doc)
+                    }
                 } else {
-                    binding.ivCapturedPreview.setImageResource(R.drawable.ic_prescription_doc)
+                    renderPdfPreviewFromFile(file)
                 }
             } else {
                 binding.ivCapturedPreview.setImageResource(R.drawable.ic_prescription_doc)
             }
             binding.ivCapturedPreview.visibility = View.VISIBLE
             binding.layoutViewfinderOverlay.visibility = View.GONE
-            Toast.makeText(requireContext(), "Loaded ${doc.fileName}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), "Selected ${doc.fileName}", Toast.LENGTH_SHORT).show()
         }
         binding.rvRecentPrescriptions.adapter = recentAdapter
 
-        val userId = com.mediguard.app.data.remote.SupabaseService.client.auth.currentSessionOrNull()?.user?.id ?: "guest"
+        val userId = SupabaseService.client.auth.currentSessionOrNull()?.user?.id ?: "guest"
         viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 documentViewModel.getRecentDocuments(userId).collect { docs ->
                     if (docs.isEmpty()) {
                         binding.rvRecentPrescriptions.visibility = View.GONE
@@ -231,9 +287,7 @@ class PrescriptionScannerFragment : Fragment() {
 
     private fun setupNextButton() {
         binding.btnNextReview.setOnClickListener {
-            if (hasPrescriptionLoaded) {
-                findNavController().navigate(R.id.action_scanner_to_review)
-            } else {
+            if (!hasPrescriptionLoaded || (currentDocumentFile == null && currentDocumentUri == null)) {
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle("No Prescription Selected")
                     .setMessage("Please take a photo, select an image from your gallery, or upload a PDF to continue.")
@@ -244,8 +298,89 @@ class PrescriptionScannerFragment : Fragment() {
                         binding.cardGallery.performClick()
                     }
                     .show()
+                return@setOnClickListener
+            }
+
+            runOcrAndNavigate()
+        }
+    }
+
+    private fun runOcrAndNavigate() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            binding.layoutScanLoading.visibility = View.VISIBLE
+            binding.tvLoadingMessage.text = "Reading prescription text with OCR..."
+
+            val ocrResult = withContext(Dispatchers.IO) {
+                when {
+                    currentDocumentUri != null -> {
+                        PrescriptionOcrEngine.processDocument(
+                            requireContext(),
+                            currentDocumentUri!!,
+                            currentMimeType
+                        )
+                    }
+                    currentDocumentFile != null -> {
+                        PrescriptionOcrEngine.processDocument(
+                            requireContext(),
+                            Uri.fromFile(currentDocumentFile!!),
+                            currentMimeType
+                        )
+                    }
+                    else -> PrescriptionOcrEngine.OcrResult.Empty()
+                }
+            }
+
+            binding.layoutScanLoading.visibility = View.GONE
+
+            when (ocrResult) {
+                is PrescriptionOcrEngine.OcrResult.Success -> {
+                    val bundle = Bundle().apply {
+                        putString("ocrText", ocrResult.text)
+                        putString("documentPath", uploadedObjectPath)
+                        putString("fileName", currentFileName)
+                    }
+                    findNavController().navigate(R.id.action_scanner_to_review, bundle)
+                }
+                is PrescriptionOcrEngine.OcrResult.Empty -> {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("No Text Detected")
+                        .setMessage("We could not detect clear printed text on this document.\n\nPlease check the lighting, ensure the prescription is not blurry, or try uploading another clear image or PDF.")
+                        .setPositiveButton("Try Again") { _, _ ->
+                            runOcrAndNavigate()
+                        }
+                        .setNegativeButton("Choose Another", null)
+                        .show()
+                }
+                is PrescriptionOcrEngine.OcrResult.Error -> {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Scanning Error")
+                        .setMessage(ocrResult.message)
+                        .setPositiveButton("Retry") { _, _ ->
+                            runOcrAndNavigate()
+                        }
+                        .setNegativeButton("Dismiss", null)
+                        .show()
+                }
             }
         }
+    }
+
+    private fun handleCapturedFile(file: File, mimeType: String) {
+        currentDocumentFile = file
+        currentDocumentUri = Uri.fromFile(file)
+        currentMimeType = mimeType
+        currentFileName = file.name
+        hasPrescriptionLoaded = true
+        uploadedObjectPath = null
+
+        val bmp = BitmapFactory.decodeFile(file.absolutePath)
+        if (bmp != null) {
+            binding.ivCapturedPreview.setImageBitmap(bmp)
+            binding.ivCapturedPreview.visibility = View.VISIBLE
+            binding.layoutViewfinderOverlay.visibility = View.GONE
+        }
+
+        uploadDocumentToStorage(file.name, file.inputStream())
     }
 
     private fun handleCapturedBitmap(bitmap: Bitmap) {
@@ -253,47 +388,110 @@ class PrescriptionScannerFragment : Fragment() {
         binding.ivCapturedPreview.visibility = View.VISIBLE
         binding.layoutViewfinderOverlay.visibility = View.GONE
         hasPrescriptionLoaded = true
+        uploadedObjectPath = null
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val stream = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 90, stream)
-            val inputStream = ByteArrayInputStream(stream.toByteArray())
-            val fileName = "prescription_${UUID.randomUUID()}.jpg"
+            val cachePrescriptionDir = File(requireContext().cacheDir, "prescriptions").apply { mkdirs() }
+            val file = File(cachePrescriptionDir, "prescription_${UUID.randomUUID()}.jpg")
+            val stream = FileOutputStream(file)
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 92, stream)
+            stream.flush()
+            stream.close()
+
+            currentDocumentFile = file
+            currentDocumentUri = Uri.fromFile(file)
+            currentMimeType = "image/jpeg"
+            currentFileName = file.name
+
+            val uploadStream = ByteArrayInputStream(file.readBytes())
             withContext(Dispatchers.Main) {
-                documentViewModel.uploadPrescription(fileName, inputStream)
+                uploadDocumentToStorage(file.name, uploadStream)
             }
         }
     }
 
     private fun handleFileSelection(uri: Uri) {
         val resolver = requireContext().contentResolver
-        val inputStream = resolver.openInputStream(uri)
+        val mimeType = resolver.getType(uri) ?: if (uri.toString().endsWith(".pdf")) "application/pdf" else "image/jpeg"
+        val extension = if (mimeType.contains("pdf")) "pdf" else "jpg"
+        val fileName = "prescription_${UUID.randomUUID()}.$extension"
 
-        if (inputStream != null) {
-            val extension = resolver.getType(uri)?.split("/")?.lastOrNull() ?: "bin"
-            val fileName = "prescription_${UUID.randomUUID()}.$extension"
+        currentMimeType = mimeType
+        currentFileName = fileName
+        uploadedObjectPath = null
 
-            if (extension.contains("image", ignoreCase = true) || extension in listOf("jpg", "jpeg", "png", "webp")) {
-                try {
-                    val previewStream = resolver.openInputStream(uri)
-                    val bmp = BitmapFactory.decodeStream(previewStream)
-                    if (bmp != null) {
-                        binding.ivCapturedPreview.setImageBitmap(bmp)
-                        binding.ivCapturedPreview.visibility = View.VISIBLE
-                        binding.layoutViewfinderOverlay.visibility = View.GONE
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            val cachePrescriptionDir = File(requireContext().cacheDir, "prescriptions").apply { mkdirs() }
+            val localCachedFile = File(cachePrescriptionDir, fileName)
+
+            try {
+                resolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(localCachedFile).use { output ->
+                        input.copyTo(output)
                     }
-                } catch (_: Exception) {}
-            } else {
-                binding.ivCapturedPreview.setImageResource(R.drawable.ic_pdf_rounded)
+                }
+
+                currentDocumentFile = localCachedFile
+                currentDocumentUri = Uri.fromFile(localCachedFile)
+                hasPrescriptionLoaded = true
+
+                withContext(Dispatchers.Main) {
+                    if (mimeType.contains("pdf")) {
+                        renderPdfPreviewFromFile(localCachedFile)
+                    } else {
+                        val bmp = BitmapFactory.decodeFile(localCachedFile.absolutePath)
+                        if (bmp != null) {
+                            binding.ivCapturedPreview.setImageBitmap(bmp)
+                            binding.ivCapturedPreview.visibility = View.VISIBLE
+                            binding.layoutViewfinderOverlay.visibility = View.GONE
+                        }
+                    }
+
+                    uploadDocumentToStorage(fileName, localCachedFile.inputStream())
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(requireContext(), "Failed to read file: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun renderPdfPreviewFromFile(pdfFile: File) {
+        var pfd: ParcelFileDescriptor? = null
+        var renderer: PdfRenderer? = null
+        try {
+            pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
+            renderer = PdfRenderer(pfd)
+            if (renderer.pageCount > 0) {
+                val page = renderer.openPage(0)
+                val width = page.width
+                val height = page.height
+                val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                bmp.eraseColor(Color.WHITE)
+                page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                page.close()
+
+                binding.ivCapturedPreview.setImageBitmap(bmp)
                 binding.ivCapturedPreview.visibility = View.VISIBLE
                 binding.layoutViewfinderOverlay.visibility = View.GONE
+                return
             }
-
-            hasPrescriptionLoaded = true
-            documentViewModel.uploadPrescription(fileName, inputStream)
-        } else {
-            Toast.makeText(requireContext(), "Unable to open selected file", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            // Fallback to pdf icon
+        } finally {
+            try { renderer?.close() } catch (_: Exception) {}
+            try { pfd?.close() } catch (_: Exception) {}
         }
+        binding.ivCapturedPreview.setImageResource(R.drawable.ic_pdf_rounded)
+        binding.ivCapturedPreview.visibility = View.VISIBLE
+        binding.layoutViewfinderOverlay.visibility = View.GONE
+    }
+
+    private fun uploadDocumentToStorage(fileName: String, inputStream: java.io.InputStream) {
+        if (isUploading) return
+        isUploading = true
+        documentViewModel.uploadPrescription(fileName, inputStream)
     }
 
     private fun observeViewModel() {
@@ -302,26 +500,22 @@ class PrescriptionScannerFragment : Fragment() {
                 documentViewModel.uploadState.collect { state ->
                     when (state) {
                         is UploadState.Idle -> {
-                            binding.layoutScanLoading.visibility = View.GONE
+                            isUploading = false
                         }
                         is UploadState.Uploading -> {
-                            binding.layoutScanLoading.visibility = View.VISIBLE
-                            binding.tvLoadingMessage.text = "Uploading prescription to secure storage..."
+                            isUploading = true
                         }
                         is UploadState.Success -> {
-                            binding.layoutScanLoading.visibility = View.GONE
-                            Toast.makeText(
-                                requireContext(),
-                                "Prescription saved to cloud storage successfully!",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            isUploading = false
+                            uploadedObjectPath = state.path
                         }
                         is UploadState.Error -> {
-                            binding.layoutScanLoading.visibility = View.GONE
+                            isUploading = false
+                            // Non-fatal for local OCR, but inform user
                             Toast.makeText(
                                 requireContext(),
-                                "Upload error: ${state.message}",
-                                Toast.LENGTH_LONG
+                                "Cloud backup note: ${state.message}",
+                                Toast.LENGTH_SHORT
                             ).show()
                         }
                     }

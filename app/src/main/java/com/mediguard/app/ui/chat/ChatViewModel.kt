@@ -18,7 +18,8 @@ import kotlinx.coroutines.launch
 
 class ChatViewModel(
     private val messageDao: MessageDao,
-    private val authRepository: com.mediguard.app.domain.repository.AuthRepository
+    private val authRepository: com.mediguard.app.domain.repository.AuthRepository,
+    private val medicalRagService: com.mediguard.app.data.remote.MedicalRagService = com.mediguard.app.data.remote.MedicalRagService()
 ) : ViewModel() {
 
     private val _userId = MutableStateFlow<String?>(null)
@@ -42,7 +43,7 @@ class ChatViewModel(
             if (count == 0) {
                 val welcomeMsg = MessageEntity(
                     userId = uid,
-                    content = "Hello! I'm your MediGuard Assistant. I'm here to help track your medication schedule, answer health queries, and ensure you never miss a dose.",
+                    content = "Hello! I'm your MediGuard Clinical Assistant. I'm here to help track your medication schedule, answer health queries grounded in FDA DailyMed and MedlinePlus literature, and ensure you never miss a dose.",
                     isFromUser = false,
                     timestamp = System.currentTimeMillis()
                 )
@@ -75,23 +76,20 @@ class ChatViewModel(
                 messageDao.insertMessage(userMsg)
                 syncMessageToRemote(userMsg)
 
-                delay(800)
-                val lower = displayContent.lowercase()
-                val replyText = when {
-                    !attachmentName.isNullOrBlank() ->
-                        "I've received your document '$attachmentName'. Please note that document summaries and guidance are for informational reference only. Always confirm medication dosages and interactions with your prescribing doctor or pharmacist."
-                    lower.contains("hello") || lower.contains("hi") || lower.contains("hey") ->
-                        "Hello! I am your MediGuard health assistant. I can help track your medications, check pill schedules, and answer dosage questions. How can I help you today?"
-                    lower.contains("schedule") || lower.contains("pill") || lower.contains("today") || lower.contains("dose") ->
-                        "You can view and log today's doses directly on your Home screen. Remember to take each dose with a full glass of water and tap 'Take Now' to keep your adherence score high!"
-                    lower.contains("miss") || lower.contains("forgot") ->
-                        "If you missed a dose, take it as soon as you remember. If it is close to your next scheduled dose, skip the missed one. Never double up doses without consulting your doctor."
-                    lower.contains("side effect") || lower.contains("allergy") || lower.contains("reaction") ->
-                        "If you experience severe reactions like difficulty breathing, rash, or dizziness, seek emergency medical care immediately. For mild symptoms, discuss with your prescribing physician."
-                    lower.contains("thank") ->
-                        "You're very welcome! Stay healthy and remember to take your medications on time. I'm always here if you have more questions."
-                    else ->
-                        "Thank you for sharing. For specific health concerns, always consult your physician. Is there a reminder or medication in MediGuard you'd like help managing?"
+                val replyText = if (!attachmentName.isNullOrBlank() && trimmed.isBlank()) {
+                    "I've received your document '$attachmentName'. Please note that document summaries and guidance are for informational reference only. Always confirm medication dosages and interactions with your prescribing doctor or pharmacist."
+                } else {
+                    val query = if (!attachmentName.isNullOrBlank()) "$trimmed (referring to $attachmentName)" else trimmed
+                    val sessionToken = runCatching {
+                        SupabaseService.client.auth.currentSessionOrNull()?.accessToken
+                    }.getOrNull()
+
+                    val ragResult = medicalRagService.queryMedicalChat(query, sessionToken)
+                    if (ragResult.isSuccess) {
+                        medicalRagService.formatMessageWithSources(ragResult.getOrThrow())
+                    } else {
+                        medicalRagService.getOfflineFallbackResponse(query)
+                    }
                 }
 
                 val aiMsg = MessageEntity(
@@ -102,6 +100,15 @@ class ChatViewModel(
                 )
                 messageDao.insertMessage(aiMsg)
                 syncMessageToRemote(aiMsg)
+            } catch (e: Exception) {
+                val uid = authRepository.getEffectiveUserId()
+                val errorMsg = MessageEntity(
+                    userId = uid,
+                    content = medicalRagService.getOfflineFallbackResponse(trimmed),
+                    isFromUser = false,
+                    timestamp = System.currentTimeMillis()
+                )
+                messageDao.insertMessage(errorMsg)
             } finally {
                 _isSending.value = false
             }
