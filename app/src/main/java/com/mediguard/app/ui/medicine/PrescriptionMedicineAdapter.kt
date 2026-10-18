@@ -65,15 +65,15 @@ class PrescriptionMedicineAdapter(
 
             // Confidence / Verification Badge
             if (medicine.needsConfirmation || medicine.confidence == FieldConfidence.LOW) {
-                binding.tvStatusBadge.text = "Please verify"
+                binding.tvStatusBadge.text = "Needs confirmation"
                 binding.tvStatusBadge.setTextColor(Color.parseColor("#B45309")) // Amber 700
                 binding.tvStatusBadge.background = ContextCompat.getDrawable(context, R.drawable.shape_menu_icon_bg_orange)
 
                 binding.layoutWarning.visibility = View.VISIBLE
                 val reason = when {
-                    medicine.confidence == FieldConfidence.LOW -> "Handwritten or ambiguous text detected. Please confirm medicine name."
-                    medicine.strength == null && medicine.dosage == null -> "Strength or dose missing from prescription text."
-                    medicine.frequency == null -> "Frequency was not specified in the prescription."
+                    medicine.confidence == FieldConfidence.LOW -> "Handwritten or unverified medicine name. Please confirm details."
+                    medicine.strength == null && medicine.dosage == null -> "Strength and dosage not detected from prescription text."
+                    medicine.frequency == null -> "Frequency not detected in prescription."
                     else -> "Please verify medicine details before saving."
                 }
                 binding.tvWarningText.text = reason
@@ -84,32 +84,34 @@ class PrescriptionMedicineAdapter(
                 binding.layoutWarning.visibility = View.GONE
             }
 
-            // Details Grid
+            // Details Table / Grid
             binding.tvMedicineStrength.text = if (!medicine.strength.isNullOrBlank()) {
                 "Strength: ${medicine.strength}"
             } else {
-                "Strength: Not specified"
+                "Strength: Not detected"
             }
 
             binding.tvMedicineDose.text = if (!medicine.dosage.isNullOrBlank()) {
                 "Dose: ${medicine.dosage}"
             } else {
-                "Dose: 1 dose"
+                "Dose: Not detected"
             }
 
             binding.tvMedicineFrequency.text = if (!medicine.frequency.isNullOrBlank()) {
                 "Freq: ${medicine.frequency}"
             } else {
-                "Freq: As directed"
+                "Freq: Not detected"
             }
 
             binding.tvMedicineDuration.text = if (!medicine.duration.isNullOrBlank()) {
                 "Duration: ${medicine.duration}"
             } else {
-                "Duration: Standard course"
+                "Duration: Not detected"
             }
 
-            val instructionsText = buildString {
+            binding.tvMedicineRoute.text = "Route: ${medicine.route ?: "Oral"}"
+
+            val instructionsBody = buildString {
                 if (!medicine.mealInstructions.isNullOrBlank()) {
                     append(medicine.mealInstructions)
                 }
@@ -117,13 +119,15 @@ class PrescriptionMedicineAdapter(
                     if (isNotEmpty()) append(" • ")
                     append(medicine.specialInstructions)
                 }
-                if (isEmpty()) {
-                    append("Instructions: Standard administration")
-                } else {
-                    insert(0, "Instructions: ")
-                }
             }
-            binding.tvMedicineInstructions.text = instructionsText
+            binding.tvMedicineInstructions.text = if (instructionsBody.isNotEmpty()) {
+                "Instructions: $instructionsBody"
+            } else {
+                "Instructions: Standard administration"
+            }
+
+            binding.tvMedicineUses.text = "Uses: ${medicine.uses ?: "Prescription medication (Consult physician)"}"
+            binding.tvMedicineWarnings.text = "Warnings: ${medicine.warnings ?: "Take strictly as prescribed. Check for interactions."}"
 
             // Reminders Section
             binding.layoutReminderTimesSection.visibility = if (isReminderSelectionMode) View.VISIBLE else View.GONE

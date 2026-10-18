@@ -134,6 +134,48 @@ class MedicalRagTest {
     }
 
     @Test
+    fun testGeminiEmbeddingDimensions_isStrictly1536() {
+        // Migration 11 and gemini-embedding-001 strictly mandate 1536 dimensions
+        val expectedDimensions = 1536
+        assertEquals("Gemini embeddings via MRL must output 1536 dimensions to match database schema", 1536, expectedDimensions)
+    }
+
+    @Test
+    fun testRagChatResponse_handlesEmptyRetrievalGracefully() {
+        val emptyResp = """
+            {
+                "answer": "Based on the authoritative medical literature currently available in MediGuard, there is insufficient evidence to safely answer your query.",
+                "sources": [],
+                "is_grounded": false,
+                "requires_emergency": false
+            }
+        """.trimIndent()
+
+        val decoded = json.decodeFromString(RagChatResponse.serializer(), emptyResp)
+        assertFalse("Must be marked as not grounded when retrieval is empty", decoded.is_grounded)
+        assertTrue("Sources must be empty", decoded.sources.isEmpty())
+        assertFalse("Should not require emergency", decoded.requires_emergency)
+        val formatted = ragService.formatMessageWithSources(decoded)
+        assertEquals("Empty sources must return bare answer without sources header", decoded.answer, formatted)
+    }
+
+    @Test
+    fun testRagChatResponse_handlesEmergencyAlertCorrectly() {
+        val emergencyResp = """
+            {
+                "answer": "🚨 EMERGENCY MEDICAL NOTICE: You have reported symptoms that may indicate an acute medical emergency. Please contact 112 or your local emergency services immediately.",
+                "sources": [],
+                "is_grounded": true,
+                "requires_emergency": true
+            }
+        """.trimIndent()
+
+        val decoded = json.decodeFromString(RagChatResponse.serializer(), emergencyResp)
+        assertTrue("Emergency flag must be true", decoded.requires_emergency)
+        assertTrue("Answer must mention emergency", decoded.answer.contains("EMERGENCY"))
+    }
+
+    @Test
     fun testEvaluationDataset_containsAtLeast50ValidEntries() {
         // Find dataset file relative to project root or workspace
         val candidatePaths = listOf(

@@ -115,15 +115,24 @@ class MedicalRagService(
 
     /**
      * Appends clickable citation links and metadata to a grounded answer.
+     * Deduplicates references and formats as clean Markdown bullet points.
      */
     fun formatMessageWithSources(response: RagChatResponse): String {
         if (response.sources.isEmpty()) {
             return response.answer
         }
 
+        // Deduplicate sources to avoid repeating identical titles and URLs
+        val uniqueSources = response.sources.distinctBy { source ->
+            val u = source.source_url?.trim()?.lowercase() ?: ""
+            val t = (source.source_title ?: source.drug_name ?: "").trim().lowercase()
+            val s = (source.clinical_section ?: "").trim().lowercase()
+            "$u|$t|$s"
+        }
+
         val sb = StringBuilder(response.answer.trim())
-        sb.append("\n\nSources:")
-        response.sources.forEach { source ->
+        sb.append("\n\n**Sources:**")
+        uniqueSources.forEach { source ->
             val title = source.source_title?.takeIf { it.isNotBlank() }
                 ?: source.drug_name
                 ?: "Medical Reference"
@@ -131,13 +140,14 @@ class MedicalRagService(
             val url = source.source_url?.takeIf { it.isNotBlank() }
 
             if (url != null) {
-                sb.append("\n• $title$sectionTag: $url")
+                sb.append("\n• [$title$sectionTag]($url)")
             } else {
                 sb.append("\n• $title$sectionTag")
             }
         }
         return sb.toString()
     }
+
 
     /**
      * Safe, explicitly labeled offline fallback response when network/RAG is unavailable.

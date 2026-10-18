@@ -43,7 +43,12 @@ class ChatViewModel(
             if (count == 0) {
                 val welcomeMsg = MessageEntity(
                     userId = uid,
-                    content = "Hello! I'm your MediGuard Clinical Assistant. I'm here to help track your medication schedule, answer health queries grounded in FDA DailyMed and MedlinePlus literature, and ensure you never miss a dose.",
+                    content = "Hello! 👋 I'm your **MediGuard Assistant**.\n\n" +
+                              "I'm here to help you:\n" +
+                              "• **Track medications & doses** — keep your adherence on schedule\n" +
+                              "• **Look up drug information** — warnings, uses, and precautions from **FDA DailyMed**\n" +
+                              "• **Check food & alcohol interactions** — stay safe with your prescriptions\n\n" +
+                              "How can I assist you with your health today?",
                     isFromUser = false,
                     timestamp = System.currentTimeMillis()
                 )
@@ -121,7 +126,12 @@ class ChatViewModel(
             messageDao.deleteAllMessages(uid)
             val welcomeMsg = MessageEntity(
                 userId = uid,
-                content = "Hello! I'm your MediGuard Assistant. I'm here to help track your medication schedule, answer health queries, and ensure you never miss a dose.",
+                content = "Hello! 👋 I'm your **MediGuard Assistant**.\n\n" +
+                          "I'm here to help you:\n" +
+                          "• **Track medications & doses** — keep your adherence on schedule\n" +
+                          "• **Look up drug information** — warnings, uses, and precautions from **FDA DailyMed**\n" +
+                          "• **Check food & alcohol interactions** — stay safe with your prescriptions\n\n" +
+                          "How can I assist you with your health today?",
                 isFromUser = false,
                 timestamp = System.currentTimeMillis()
             )

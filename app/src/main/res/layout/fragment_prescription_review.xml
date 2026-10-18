@@ -264,6 +264,16 @@
                                 tools:text="Date: 15/10/2026" />
                         </LinearLayout>
 
+                        <!-- Diagnosis -->
+                        <TextView
+                            android:id="@+id/tvPrescriptionDiagnosis"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textSize="12sp"
+                            android:textColor="@color/md_theme_light_onPrimaryContainer"
+                            tools:text="Diagnosis: Type 2 Diabetes" />
+
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -489,7 +499,7 @@
                                 android:layout_height="48dp"
                                 android:layout_weight="1"
                                 android:layout_marginEnd="6dp"
-                                android:text="No, Keep in Summary"
+                                android:text="No, Save Without Reminders"
                                 android:textColor="@color/brand_teal"
                                 app:strokeColor="@color/brand_teal"
                                 app:strokeWidth="1dp"

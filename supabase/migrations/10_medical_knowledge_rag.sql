@@ -29,8 +29,10 @@ CREATE TABLE IF NOT EXISTS public.medical_knowledge_chunks (
     publication_date TEXT,
     ingested_at TIMESTAMPTZ DEFAULT now(),
     source_identifier TEXT NOT NULL,
+    embedding_model TEXT DEFAULT 'text-embedding-3-small',
     metadata JSONB DEFAULT '{}'::jsonb,
-    embedding vector(1536) NOT NULL
+    embedding vector(1536) NOT NULL,
+    CONSTRAINT uq_medical_chunks_source_id UNIQUE (source_identifier)
 );
 
 -- 3. Create indices for metadata and fast clinical filtering
@@ -40,8 +42,39 @@ ON public.medical_knowledge_chunks (lower(drug_name));
 CREATE INDEX IF NOT EXISTS idx_medical_chunks_section 
 ON public.medical_knowledge_chunks (clinical_section);
 
-CREATE INDEX IF NOT EXISTS idx_medical_chunks_source_id 
-ON public.medical_knowledge_chunks (source_identifier);
+-- Ensure UNIQUE constraint exists if table was previously created without it.
+-- Scoped strictly to public.medical_knowledge_chunks with duplicate detection (no silent data loss).
+DO $$
+DECLARE
+    v_dup_count INT;
+    v_sample_dups TEXT;
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 
+        FROM information_schema.table_constraints 
+        WHERE table_schema = 'public' 
+          AND table_name = 'medical_knowledge_chunks' 
+          AND constraint_name = 'uq_medical_chunks_source_id'
+    ) THEN
+        -- Check if duplicates exist before attempting to enforce constraint
+        SELECT COUNT(*), string_agg(source_identifier, ', ')
+        INTO v_dup_count, v_sample_dups
+        FROM (
+            SELECT source_identifier
+            FROM public.medical_knowledge_chunks
+            GROUP BY source_identifier
+            HAVING COUNT(*) > 1
+            LIMIT 5
+        ) dups;
+
+        IF v_dup_count > 0 THEN
+            RAISE EXCEPTION 'Cannot enforce UNIQUE constraint on public.medical_knowledge_chunks(source_identifier): found % duplicate source_identifier group(s) (e.g. %). Existing records must not be silently deleted. Please reconcile duplicate passages before applying this migration.', v_dup_count, v_sample_dups;
+        END IF;
+
+        ALTER TABLE public.medical_knowledge_chunks 
+        ADD CONSTRAINT uq_medical_chunks_source_id UNIQUE (source_identifier);
+    END IF;
+END $$;
 
 -- 4. Create HNSW index for sub-10ms vector cosine similarity retrieval
 CREATE INDEX IF NOT EXISTS idx_medical_knowledge_hnsw 
@@ -121,6 +154,10 @@ BEGIN
 END;
 $$;
 
--- Grant execution permission on the search function to authenticated users and service_role
+-- Explicitly revoke default execution privileges from PUBLIC and anon (least-privilege enforcement)
+REVOKE EXECUTE ON FUNCTION public.match_medical_knowledge(vector(1536), float, int) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.match_medical_knowledge(vector(1536), float, int) FROM anon;
+
+-- Grant execution permission on the search function strictly to authenticated users and service_role
 GRANT EXECUTE ON FUNCTION public.match_medical_knowledge(vector(1536), float, int) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.match_medical_knowledge(vector(1536), float, int) TO service_role;

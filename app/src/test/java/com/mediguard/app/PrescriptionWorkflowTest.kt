@@ -260,4 +260,63 @@ class PrescriptionWorkflowTest {
         assertFalse(medicineForAuthUser.userId == guestUserId)
         assertEquals("PENDING_INSERT", medicineForAuthUser.syncStatus)
     }
+
+    @Test
+    fun testFullPrescriptionReportWorkflow_withSummaryTableAndGrounding() {
+        val ocrText = """
+            City General Hospital
+            Dr. Sunita Rao, MD
+            Date: 25/10/2026
+            Patient Name: Rahul Verma
+            Age: 52
+            Sex: Male
+            Address: 742 Evergreen Terrace
+            Occupation: Teacher
+            Diagnosis & Treatment: Essential Hypertension and Acid Peptic Disease
+            
+            Rx:
+            1. Tab Amlodipine 5mg 1 tab OD x 30 days
+            2. Cap Omeprazole 20mg 1 cap OD x 14 days Before meals
+            3. Tab RandomMysteryHerb 100mg 1 tab BD
+        """.trimIndent()
+
+        val summary = PrescriptionParser.parsePrescriptionText(ocrText)
+
+        // 1. Complete summary metadata
+        assertEquals("City General Hospital", summary.doctorOrClinic)
+        assertEquals("Rahul Verma", summary.patientName)
+        assertEquals("25/10/2026", summary.prescriptionDate)
+        assertEquals("Essential Hypertension and Acid Peptic Disease", summary.diagnosis)
+
+        // 2. Structured table lines
+        assertEquals(3, summary.medicines.size)
+
+        // Med 1: Amlodipine
+        val med1 = summary.medicines[0]
+        assertEquals("Amlodipine", med1.medicineName)
+        assertEquals("5 mg", med1.strength)
+        assertEquals("1 tablet", med1.dosage)
+        assertEquals("Oral", med1.route)
+        assertTrue(med1.frequency?.contains("Once daily") == true)
+        assertEquals("30 days", med1.duration)
+        assertTrue(med1.uses?.contains("Hypertension") == true)
+        assertTrue(med1.warnings?.contains("peripheral edema") == true || med1.warnings?.contains("blood pressure") == true)
+        assertFalse("Known medicine with full details is verified", med1.needsConfirmation)
+
+        // Med 2: Omeprazole
+        val med2 = summary.medicines[1]
+        assertEquals("Omeprazole", med2.medicineName)
+        assertEquals("20 mg", med2.strength)
+        assertEquals("1 capsule", med2.dosage)
+        assertEquals("Before meals", med2.mealInstructions)
+        assertTrue(med2.uses?.contains("GERD") == true || med2.uses?.contains("reflux") == true)
+        assertFalse(med2.needsConfirmation)
+
+        // Med 3: Unknown / unverified herb
+        val med3 = summary.medicines[2]
+        assertEquals("RandomMysteryHerb", med3.medicineName)
+        assertEquals("100 mg", med3.strength)
+        assertTrue("Unknown medicine must be flagged for confirmation", med3.needsConfirmation)
+        assertEquals(FieldConfidence.LOW, med3.confidence)
+    }
 }

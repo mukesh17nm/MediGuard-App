@@ -32,7 +32,7 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="18dp"
                 app:cardBackgroundColor="#FFFFFF"
                 app:cardElevation="1dp"
                 app:strokeWidth="1dp"
@@ -43,13 +43,13 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Hello! I am your MediGuard Assistant. How can I help you today?"
-                    android:paddingHorizontal="14dp"
-                    android:paddingVertical="10dp"
-                    android:textColor="#1A1A2E"
-                    android:textSize="14sp"
-                    android:lineSpacingExtra="2dp"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="12dp"
+                    android:textColor="#1E293B"
+                    android:textSize="14.5sp"
+                    android:lineSpacingExtra="3.5dp"
                     android:fontFamily="sans-serif"
-                    android:autoLink="web"
+                    android:autoLink="none"
                     android:linksClickable="true"
                     android:textColorLink="#2563EB" />
             </com.google.android.material.card.MaterialCardView>

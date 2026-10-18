@@ -10,6 +10,9 @@ local.properties
 .env
 .env.*
 !.env.example
+supabase/.temp/
+.ingest_checkpoint.json
+*.checkpoint.json
 
 crash_log*.txt
 logcat*.txt

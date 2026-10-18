@@ -243,8 +243,14 @@ class ChatFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     viewModel.allMessages.collect { messages ->
+                        val layoutManager = binding.rvChat.layoutManager as? LinearLayoutManager
+                        val lastVisible = layoutManager?.findLastVisibleItemPosition() ?: -1
+                        val totalItems = adapter.itemCount
+                        val isNearBottom = totalItems == 0 || lastVisible >= totalItems - 3
+                        val isUserMessage = messages.lastOrNull()?.isFromUser == true
+
                         adapter.submitList(messages) {
-                            if (messages.isNotEmpty()) {
+                            if (messages.isNotEmpty() && (isNearBottom || isUserMessage)) {
                                 binding.rvChat.smoothScrollToPosition(messages.size - 1)
                             }
                         }

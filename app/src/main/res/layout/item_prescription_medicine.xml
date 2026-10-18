@@ -181,15 +181,51 @@
                     tools:text="Duration: 5 days" />
             </LinearLayout>
 
-            <!-- Row 3: Instructions & Dates -->
+            <!-- Row 3: Route & Instructions -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvMedicineRoute"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textSize="12sp"
+                    android:textColor="?attr/colorOnSurface"
+                    tools:text="Route: Oral" />
+
+                <TextView
+                    android:id="@+id/tvMedicineInstructions"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textSize="12sp"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    tools:text="Instructions: After meals" />
+            </LinearLayout>
+
+            <!-- Row 4: Clinical Uses (Grounded in Medical Knowledge) -->
             <TextView
-                android:id="@+id/tvMedicineInstructions"
+                android:id="@+id/tvMedicineUses"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:textSize="12sp"
+                android:textColor="?attr/colorOnSurface"
+                tools:text="Uses: Type 2 diabetes mellitus management, glycemic control" />
+
+            <!-- Row 5: Key Warnings / Precautions -->
+            <TextView
+                android:id="@+id/tvMedicineWarnings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textSize="11sp"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                tools:text="Instructions: After meals" />
+                tools:text="Warnings: Take with meals. Avoid excessive alcohol." />
         </LinearLayout>
 
         <!-- Reminder Times Scheduling Section (Active in Step 3 / when reminders enabled) -->

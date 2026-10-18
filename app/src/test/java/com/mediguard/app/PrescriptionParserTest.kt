@@ -141,4 +141,72 @@ class PrescriptionParserTest {
             assertTrue(summary.medicines.isEmpty())
         }
     }
+
+    @Test
+    fun parsePrescription_doesNotClassifyFormLabelsAsMedicines() {
+        val ocrWithFormLabels = """
+            City Care Hospital
+            Dr. Ananya Roy, MBBS, MD
+            Date: 12/11/2026
+            Patient Name: Vikram Patel
+            Age: 45 Yrs
+            Sex: Male
+            Address: 124 Park Lane, Healthcare City
+            Occupation: Software Engineer
+            Diagnosis & Treatment: Type 2 Diabetes Mellitus
+            
+            Rx:
+            1. Tab Metformin 500mg 1 tablet BD x 30 days After meals
+            2. Tab Atorvastatin 20mg 1 tablet HS x 30 days At bedtime
+        """.trimIndent()
+
+        val summary = PrescriptionParser.parsePrescriptionText(ocrWithFormLabels)
+
+        assertEquals("City Care Hospital", summary.doctorOrClinic)
+        assertEquals("Vikram Patel", summary.patientName)
+        assertEquals("12/11/2026", summary.prescriptionDate)
+        assertEquals("Type 2 Diabetes Mellitus", summary.diagnosis)
+        assertEquals(2, summary.medicines.size)
+
+        val medNames = summary.medicines.map { it.medicineName.lowercase() }
+        assertFalse("Should not classify ADDRESS as medicine", medNames.any { it.contains("address") })
+        assertFalse("Should not classify SEX as medicine", medNames.any { it.contains("sex") })
+        assertFalse("Should not classify CLINIC as medicine", medNames.any { it.contains("clinic") })
+        assertFalse("Should not classify DATE as medicine", medNames.any { it.contains("date") })
+        assertFalse("Should not classify AGE as medicine", medNames.any { it.contains("age") })
+        assertFalse("Should not classify OCCUPATION as medicine", medNames.any { it.contains("occupation") })
+        assertFalse("Should not classify DIAGNOSIS as medicine", medNames.any { it.contains("diagnosis") })
+        assertFalse("Should not classify TREATMENT as medicine", medNames.any { it.contains("treatment") })
+
+        assertEquals("Metformin", summary.medicines[0].medicineName)
+        assertEquals("500 mg", summary.medicines[0].strength)
+        assertEquals("1 tablet", summary.medicines[0].dosage)
+        assertNotNull("Uses must be grounded from knowledge base", summary.medicines[0].uses)
+        assertNotNull("Warnings must be grounded from knowledge base", summary.medicines[0].warnings)
+
+        assertEquals("Atorvastatin", summary.medicines[1].medicineName)
+        assertEquals("20 mg", summary.medicines[1].strength)
+        assertEquals("1 tablet", summary.medicines[1].dosage)
+        assertNotNull(summary.medicines[1].uses)
+        assertNotNull(summary.medicines[1].warnings)
+    }
+
+    @Test
+    fun parsePrescription_numberedFormHeaders_strictlyRejectedFromMedicines() {
+        val numberedFormLines = """
+            1. Address: Flat 402, Green Heights
+            2. Sex: Female
+            3. Age: 32
+            4. Clinic: MedStar Outpatient Department
+            5. Diagnosis & Treatment: Acute Bronchitis
+            6. Tab Azithromycin 500mg 1 tab OD x 3 days
+        """.trimIndent()
+
+        val summary = PrescriptionParser.parsePrescriptionText(numberedFormLines)
+        assertEquals(1, summary.medicines.size)
+        assertEquals("Azithromycin", summary.medicines[0].medicineName)
+        assertEquals("500 mg", summary.medicines[0].strength)
+        assertEquals("1 tablet", summary.medicines[0].dosage)
+        assertEquals("Acute Bronchitis", summary.diagnosis)
+    }
 }

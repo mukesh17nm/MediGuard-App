@@ -22,6 +22,7 @@ import com.mediguard.app.data.local.entity.MedicineEntity
 import com.mediguard.app.data.remote.SupabaseService
 import com.mediguard.app.databinding.DialogEditPrescriptionMedicineBinding
 import com.mediguard.app.databinding.FragmentPrescriptionReviewBinding
+import com.mediguard.app.domain.medical.PrescriptionDrugKnowledge
 import com.mediguard.app.domain.model.ExtractedMedicine
 import com.mediguard.app.domain.model.FieldConfidence
 import com.mediguard.app.domain.model.PrescriptionSummary
@@ -122,6 +123,7 @@ class PrescriptionReviewFragment : Fragment() {
                 return@setOnClickListener
             }
             reparseText(editedText)
+            Toast.makeText(requireContext(), "Prescription re-parsed successfully", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -207,19 +209,25 @@ class PrescriptionReviewFragment : Fragment() {
         binding.tvClinicDoctor.text = if (!summary.doctorOrClinic.isNullOrBlank()) {
             "Doctor / Clinic: ${summary.doctorOrClinic}"
         } else {
-            "Doctor / Clinic: Not detected (Prescription scan)"
+            "Doctor / Clinic: Not detected"
         }
 
         binding.tvPatientName.text = if (!summary.patientName.isNullOrBlank()) {
             "Patient: ${summary.patientName}"
         } else {
-            "Patient: As prescribed"
+            "Patient: Not detected"
         }
 
         binding.tvPrescriptionDate.text = if (!summary.prescriptionDate.isNullOrBlank()) {
             "Date: ${summary.prescriptionDate}"
         } else {
-            "Date: Current visit"
+            "Date: Not detected"
+        }
+
+        binding.tvPrescriptionDiagnosis.text = if (!summary.diagnosis.isNullOrBlank()) {
+            "Diagnosis: ${summary.diagnosis}"
+        } else {
+            "Diagnosis: Not detected"
         }
 
         updateMedicinesUi()
@@ -372,6 +380,7 @@ class PrescriptionReviewFragment : Fragment() {
         dialogBinding.etDosage.setText(medicine.dosage.orEmpty())
         dialogBinding.etFrequency.setText(medicine.frequency.orEmpty())
         dialogBinding.etDuration.setText(medicine.duration.orEmpty())
+        dialogBinding.etRoute.setText(medicine.route.orEmpty())
         dialogBinding.etInstructions.setText(medicine.mealInstructions ?: medicine.specialInstructions.orEmpty())
         dialogBinding.tvSourceTextSnippet.text = "Source: ${medicine.sourceText.ifBlank { "Manually entered" }}"
 
@@ -395,7 +404,15 @@ class PrescriptionReviewFragment : Fragment() {
             medicine.dosage = dialogBinding.etDosage.text?.toString()?.trim()?.ifEmpty { null }
             medicine.frequency = dialogBinding.etFrequency.text?.toString()?.trim()?.ifEmpty { null }
             medicine.duration = dialogBinding.etDuration.text?.toString()?.trim()?.ifEmpty { null }
+            medicine.route = dialogBinding.etRoute.text?.toString()?.trim()?.ifEmpty { null } ?: (medicine.route ?: "Oral")
             medicine.mealInstructions = dialogBinding.etInstructions.text?.toString()?.trim()?.ifEmpty { null }
+
+            // Re-ground clinical uses and warnings if available in knowledge base
+            val clinicalInfo = PrescriptionDrugKnowledge.findDrugInfo(newName)
+            if (clinicalInfo != null) {
+                medicine.uses = clinicalInfo.uses
+                medicine.warnings = clinicalInfo.warnings
+            }
 
             // Since user explicitly edited and verified this medicine:
             medicine.needsConfirmation = false
@@ -429,19 +446,26 @@ class PrescriptionReviewFragment : Fragment() {
                 return@setOnClickListener
             }
 
+            val clinicalInfo = PrescriptionDrugKnowledge.findDrugInfo(name)
+            val uses = clinicalInfo?.uses ?: PrescriptionDrugKnowledge.getFallbackUses()
+            val warnings = clinicalInfo?.warnings ?: PrescriptionDrugKnowledge.getFallbackWarnings()
+            val routeStr = dialogBinding.etRoute.text?.toString()?.trim()?.ifEmpty { null } ?: (clinicalInfo?.defaultRoute ?: "Oral")
+
             val newMed = ExtractedMedicine(
                 id = UUID.randomUUID().toString(),
                 medicineName = name,
                 strength = dialogBinding.etStrength.text?.toString()?.trim()?.ifEmpty { null },
                 dosage = dialogBinding.etDosage.text?.toString()?.trim()?.ifEmpty { null },
                 dosageUnit = null,
-                route = "Oral",
+                route = routeStr,
                 frequency = dialogBinding.etFrequency.text?.toString()?.trim()?.ifEmpty { null },
                 duration = dialogBinding.etDuration.text?.toString()?.trim()?.ifEmpty { null },
                 startDate = System.currentTimeMillis(),
                 endDate = null,
                 mealInstructions = dialogBinding.etInstructions.text?.toString()?.trim()?.ifEmpty { null },
                 specialInstructions = null,
+                uses = uses,
+                warnings = warnings,
                 reminderTimes = mutableListOf(),
                 confidence = FieldConfidence.HIGH,
                 sourceText = "Manual Entry",
@@ -511,6 +535,10 @@ class PrescriptionReviewFragment : Fragment() {
             val frequencyStr = med.frequency ?: (if (med.reminderTimes.isNotEmpty()) "${med.reminderTimes.size} times/day" else "As directed")
             val instructionsStr = med.mealInstructions ?: (med.specialInstructions ?: "Take as prescribed")
 
+            val diagnosisPart = if (!currentSummary?.diagnosis.isNullOrBlank()) " | Diagnosis: ${currentSummary?.diagnosis}" else ""
+            val usesPart = if (!med.uses.isNullOrBlank()) " | Uses: ${med.uses}" else ""
+            val notesStr = "Prescription Scan: ${currentSummary?.doctorOrClinic ?: "Verified"}$diagnosisPart$usesPart"
+
             val medicineEntity = MedicineEntity(
                 id = UUID.randomUUID().toString(),
                 userId = currentUserId,
@@ -522,7 +550,7 @@ class PrescriptionReviewFragment : Fragment() {
                 startDate = med.startDate ?: System.currentTimeMillis(),
                 endDate = med.endDate,
                 instructions = instructionsStr,
-                notes = "Prescription Scan: ${currentSummary?.doctorOrClinic ?: "Verified"}",
+                notes = notesStr,
                 remindersEnabled = includeReminders && med.reminderTimes.isNotEmpty(),
                 status = "Active",
                 syncStatus = "PENDING_INSERT",

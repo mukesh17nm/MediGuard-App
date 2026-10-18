@@ -21,6 +21,8 @@ data class ExtractedMedicine(
     var endDate: Long? = null,
     var mealInstructions: String? = null,
     var specialInstructions: String? = null,
+    var uses: String? = null,
+    var warnings: String? = null,
     var reminderTimes: MutableList<String> = mutableListOf(),
     var confidence: FieldConfidence = FieldConfidence.HIGH,
     var sourceText: String = "",
@@ -33,6 +35,7 @@ data class PrescriptionSummary(
     val patientName: String? = null,
     val prescriptionDate: String? = null,
     val prescriptionDateMs: Long? = null,
+    val diagnosis: String? = null,
     val rawOcrText: String = "",
     val medicines: List<ExtractedMedicine> = emptyList(),
     val warnings: List<String> = emptyList()
