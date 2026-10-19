@@ -7,6 +7,7 @@
     android:background="#F8FAFC">
 
     <!-- Top App Bar -->
+    <!-- Top App Bar with integrated MediGuard status -->
     <LinearLayout
         android:id="@+id/chatToolbar"
         android:layout_width="match_parent"
@@ -29,16 +30,55 @@
             android:contentDescription="Back"
             android:padding="10dp" />
 
-        <TextView
+        <ImageView
+            android:id="@+id/ivToolbarAvatar"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:src="@drawable/ic_mediguard_robot"
+            android:layout_marginStart="4dp"
+            android:contentDescription="MediGuard AI" />
+
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="MediGuard Talk"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:textColor="#1A1A2E"
-            android:fontFamily="sans-serif-medium"
-            android:layout_marginStart="4dp" />
+            android:orientation="vertical"
+            android:layout_marginStart="10dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="MediGuard Talk"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="#1A1A2E"
+                android:fontFamily="sans-serif-medium" />
+
+            <LinearLayout
+                android:id="@+id/layoutAssistantStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="1dp">
+
+                <View
+                    android:id="@+id/viewStatusDot"
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:background="@drawable/bg_circle_green"
+                    android:layout_marginEnd="5dp" />
+
+                <TextView
+                    android:id="@+id/tvAssistantStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Online"
+                    android:textSize="11.5sp"
+                    android:textColor="#15803D"
+                    android:fontFamily="sans-serif-medium" />
+            </LinearLayout>
+        </LinearLayout>
 
         <ImageButton
             android:id="@+id/btnSearch"
@@ -62,134 +102,7 @@
 
     </LinearLayout>
 
-    <!-- Assistant Status Card -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/assistantCard"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="12dp"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="1dp"
-        app:strokeColor="#E2E8F0"
-        app:cardBackgroundColor="#FFFFFF"
-        app:layout_constraintTop_toBottomOf="@id/chatToolbar">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="12dp"
-            android:gravity="center_vertical">
-
-            <ImageView
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:src="@drawable/ic_mediguard_robot"
-                android:contentDescription="MediGuard AI" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:layout_marginStart="12dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="MediGuard AI"
-                    android:textSize="15sp"
-                    android:textStyle="bold"
-                    android:textColor="#1A1A2E"
-                    android:fontFamily="sans-serif-medium" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Your health assistant"
-                    android:textSize="12sp"
-                    android:textColor="#757575"
-                    android:fontFamily="sans-serif"
-                    android:layout_marginTop="1dp" />
-            </LinearLayout>
-
-            <!-- Status Indicator -->
-            <LinearLayout
-                android:id="@+id/layoutAssistantStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:background="@drawable/bg_pill_green"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="4dp">
-
-                <View
-                    android:id="@+id/viewStatusDot"
-                    android:layout_width="7dp"
-                    android:layout_height="7dp"
-                    android:background="@drawable/bg_circle_green"
-                    android:layout_marginEnd="5dp" />
-
-                <TextView
-                    android:id="@+id/tvAssistantStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Online"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:textColor="#15803D"
-                    android:fontFamily="sans-serif-medium" />
-            </LinearLayout>
-
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-    <!-- Medical Disclaimer Banner -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/disclaimerCard"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="8dp"
-        app:cardCornerRadius="12dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="1dp"
-        app:strokeColor="#FDE68A"
-        app:cardBackgroundColor="#FFFBEB"
-        app:layout_constraintTop_toBottomOf="@id/assistantCard">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="10dp"
-            android:gravity="center_vertical">
-
-            <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:src="@android:drawable/ic_dialog_alert"
-                app:tint="#D97706"
-                android:layout_marginEnd="10dp"
-                android:contentDescription="Disclaimer Warning" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="This information is for general guidance only and does not replace professional medical advice."
-                android:textSize="11.5sp"
-                android:textColor="#92400E"
-                android:lineSpacingExtra="2dp"
-                android:fontFamily="sans-serif" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-    <!-- Chat Messages RecyclerView -->
+    <!-- Chat Messages RecyclerView (Maximizes conversation space) -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvChat"
         android:layout_width="match_parent"
@@ -198,7 +111,7 @@
         android:paddingTop="8dp"
         android:paddingBottom="12dp"
         android:clipToPadding="false"
-        app:layout_constraintTop_toBottomOf="@id/disclaimerCard"
+        app:layout_constraintTop_toBottomOf="@id/chatToolbar"
         app:layout_constraintBottom_toTopOf="@id/layoutAttachmentPreview"
         tools:listitem="@layout/item_chat_message" />
 
@@ -271,11 +184,12 @@
         <!-- Input Pill -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="0dp"
-            android:layout_height="46dp"
+            android:layout_height="wrap_content"
+            android:minHeight="44dp"
             android:layout_weight="1"
             android:layout_marginStart="6dp"
             android:layout_marginEnd="8dp"
-            app:cardCornerRadius="23dp"
+            app:cardCornerRadius="22dp"
             app:cardElevation="0dp"
             app:strokeWidth="1dp"
             app:strokeColor="#E2E8F0"
@@ -284,15 +198,17 @@
             <EditText
                 android:id="@+id/etMessage"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
                 android:background="@null"
-                android:hint="Type a message..."
+                android:hint="Ask MediGuard..."
                 android:textColorHint="#94A3B8"
                 android:textColor="#1A1A2E"
                 android:textSize="14sp"
                 android:paddingHorizontal="16dp"
+                android:paddingVertical="10dp"
                 android:inputType="textCapSentences|textMultiLine"
-                android:maxLines="3"
+                android:maxLines="4"
                 android:fontFamily="sans-serif" />
         </com.google.android.material.card.MaterialCardView>
 

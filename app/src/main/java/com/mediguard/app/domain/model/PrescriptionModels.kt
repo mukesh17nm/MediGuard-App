@@ -38,5 +38,14 @@ data class PrescriptionSummary(
     val diagnosis: String? = null,
     val rawOcrText: String = "",
     val medicines: List<ExtractedMedicine> = emptyList(),
-    val warnings: List<String> = emptyList()
+    val warnings: List<String> = emptyList(),
+    val ipNo: String? = null,
+    val department: String? = null,
+    val sex: String? = null,
+    val age: String? = null,
+    val surgeryOrProcedure: String? = null,
+    val admissionDate: String? = null,
+    val dischargeDate: String? = null,
+    val followUp: String? = null,
+    val diagnosisMeaning: String? = null
 ) : Serializable

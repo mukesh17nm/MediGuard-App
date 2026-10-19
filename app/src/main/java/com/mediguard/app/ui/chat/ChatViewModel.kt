@@ -91,7 +91,7 @@ class ChatViewModel(
 
                     val ragResult = medicalRagService.queryMedicalChat(query, sessionToken)
                     if (ragResult.isSuccess) {
-                        medicalRagService.formatMessageWithSources(ragResult.getOrThrow())
+                        ragResult.getOrThrow().answer.trim()
                     } else {
                         medicalRagService.getOfflineFallbackResponse(query)
                     }

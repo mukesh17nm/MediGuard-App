@@ -56,7 +56,7 @@ object PrescriptionDrugKnowledge {
         ),
         DrugClinicalInfo(
             genericName = "Pantoprazole",
-            brandNames = listOf("Protonix", "Pantocid", "Pan 40", "Pantodac"),
+            brandNames = listOf("Protonix", "Pantocid", "Pan 40", "Pantodac", "Pantel", "Pantel 40", "Pantop"),
             uses = "Gastroesophageal reflux disease (GERD), acid peptic disorders, Zollinger-Ellison syndrome, erosive gastritis.",
             warnings = "Take 30 minutes before breakfast. Prolonged use requires monitoring for hypomagnesemia and fracture risk.",
             defaultRoute = "Oral"
@@ -112,8 +112,8 @@ object PrescriptionDrugKnowledge {
         ),
         DrugClinicalInfo(
             genericName = "Paracetamol",
-            brandNames = listOf("Acetaminophen", "Tylenol", "Dolo", "Dolo 650", "Crocin", "Calpol", "Panadol"),
-            uses = "Mild-to-moderate pain relief (headache, body ache, toothache) and antipyretic (fever reduction).",
+            brandNames = listOf("Acetaminophen", "Tylenol", "Dolo", "Dolo 650", "Crocin", "Calpol", "Panadol", "Para", "Para 500", "P-500", "P 500"),
+            uses = "Mild-to-moderate pain relief (headache, post-surgical pain, body ache) and antipyretic (fever reduction).",
             warnings = "Maximum 4000mg per 24 hours. Hepatotoxicity (severe liver injury) risk with excessive dose or chronic alcohol consumption.",
             defaultRoute = "Oral"
         ),
@@ -207,6 +207,34 @@ object PrescriptionDrugKnowledge {
             uses = "Glycemic control in patients with diabetes mellitus (Type 1 and Type 2).",
             warnings = "High risk of hypoglycemia (low blood sugar). Rotate injection sites to prevent lipodystrophy. Never share injection pens.",
             defaultRoute = "Subcutaneous"
+        ),
+        DrugClinicalInfo(
+            genericName = "Cefoperazone and Sulbactam",
+            brandNames = listOf("Cefoperazone + Sulbactam", "Cefoperazone", "Sulbactam", "Sulbacef", "Magnex", "Cefactum"),
+            uses = "Broad-spectrum cephalosporin antibiotic + beta-lactamase inhibitor for post-operative surgical prophylaxis, ENT infections, and serious bacterial coverage.",
+            warnings = "Contraindicated in cephalosporin or penicillin allergy. Monitor for bleeding complications and liver/renal function.",
+            defaultRoute = "Injectable (IV/IM)"
+        ),
+        DrugClinicalInfo(
+            genericName = "Amikacin",
+            brandNames = listOf("Amikin", "Mikacin", "Amitax"),
+            uses = "Aminoglycoside antibiotic for severe gram-negative bacterial infections and post-surgical bacterial management.",
+            warnings = "Boxed warning: Nephrotoxicity (kidney damage) and ototoxicity (hearing loss/tinnitus). Ensure adequate hydration and monitor renal function.",
+            defaultRoute = "Injectable (IV/IM)"
+        ),
+        DrugClinicalInfo(
+            genericName = "Trypsin and Chymotrypsin",
+            brandNames = listOf("Chymoral", "Chymoral Forte", "Chymoheal", "Trypsin", "Chymotrypsin"),
+            uses = "Proteolytic enzymes used to reduce post-operative inflammation, surgical swelling, and tissue edema, promoting faster recovery.",
+            warnings = "Take on an empty stomach at least 30 minutes before meals. Contraindicated in severe liver/kidney damage and bleeding disorders.",
+            defaultRoute = "Oral"
+        ),
+        DrugClinicalInfo(
+            genericName = "Montelukast and Levocetirizine",
+            brandNames = listOf("Montair LC", "Montek LC", "Monticope", "Telekast L", "Levocetirizine"),
+            uses = "Dual-action leukotriene receptor antagonist and antihistamine for allergic rhinitis, upper respiratory inflammation, and post-nasal symptoms.",
+            warnings = "May cause mild drowsiness or headache. Take preferably in the evening. Monitor for neuropsychiatric changes.",
+            defaultRoute = "Oral"
         )
     )
 
@@ -256,4 +284,35 @@ object PrescriptionDrugKnowledge {
      */
     fun getFallbackWarnings(): String =
         "Take strictly as prescribed. Check for allergies, adverse effects, or interactions with other medications."
+
+    /**
+     * Translates medical diagnoses and surgical procedures into clear, patient-friendly explanations.
+     */
+    fun getDiagnosisExplanation(diagnosis: String?, surgery: String?): String? {
+        val parts = mutableListOf<String>()
+        val diagLower = diagnosis?.lowercase(Locale.ROOT).orEmpty()
+        val surgLower = surgery?.lowercase(Locale.ROOT).orEmpty()
+
+        if (diagLower.contains("otitis") || diagLower.contains("csom") || diagLower.contains("ear")) {
+            parts.add("Chronic Otitis Media: Long-standing inflammation or infection of the middle ear and mastoid bone, often associated with eardrum perforation and ear discharge.")
+        } else if (diagLower.contains("tonsil")) {
+            parts.add("Tonsillitis: Inflammation of the pharyngeal tonsils, commonly presenting with sore throat, difficulty swallowing, and fever.")
+        } else if (diagLower.contains("diabetes")) {
+            parts.add("Type 2 Diabetes: A chronic metabolic condition where the body does not use insulin effectively, requiring medication and lifestyle modifications.")
+        } else if (diagLower.contains("hypertension") || diagLower.contains("bp")) {
+            parts.add("Hypertension: Elevated arterial blood pressure that requires steady medication adherence to prevent cardiovascular complications.")
+        } else if (diagLower.contains("bronchitis")) {
+            parts.add("Bronchitis: Inflammation of the bronchial airways causing cough, mucus production, and chest discomfort.")
+        }
+
+        if (surgLower.contains("mastoidectomy") || surgLower.contains("tympanoplasty")) {
+            parts.add("Cortical Mastoidectomy + Tympanoplasty: Surgical clearing of infected mastoid air cells behind the ear combined with reconstruction and repair of the eardrum to restore hearing and prevent recurrent infection.")
+        } else if (surgLower.contains("tonsillectomy")) {
+            parts.add("Tonsillectomy: Surgical removal of infected or hypertrophied tonsils.")
+        } else if (surgLower.contains("appendectomy")) {
+            parts.add("Appendectomy: Surgical removal of an inflamed or infected appendix.")
+        }
+
+        return if (parts.isNotEmpty()) parts.joinToString("\n\n") else null
+    }
 }

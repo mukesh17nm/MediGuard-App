@@ -35,12 +35,12 @@ class MarkdownRendererTest {
     fun test3_LongMedicineWarningWithBulletsAndBold() {
         val input = """
             ### Warnings & Precautions: Metformin
-            
+
             ⚠️ **BOXED WARNING — LACTIC ACIDOSIS:**
             • **Rare but fatal** buildup of lactic acid in the bloodstream
             • **Risk factors:** Severe kidney impairment, excessive alcohol intake, congestive heart failure
             • **Symptoms:** Muscle pain, severe malaise, respiratory distress, hypothermia
-            
+
             Always take with meals to reduce stomach upset.
         """.trimIndent()
 
@@ -134,12 +134,12 @@ class MarkdownRendererTest {
     fun test10_LongResponseWithTableOnMobileScreen() {
         val input = """
             ### Medication Comparison
-            
+
             | Feature | Metformin | Amoxicillin |
             | :--- | :--- | :--- |
             | Class | Biguanide Antidiabetic | Penicillin Antibiotic |
             | Food | Take with meals | With or without meals |
-            
+
             Always check your prescription label for specific instructions.
         """.trimIndent()
 
@@ -151,5 +151,49 @@ class MarkdownRendererTest {
         assertTrue(text.contains("Biguanide Antidiabetic"))
         assertTrue(text.contains("Penicillin Antibiotic"))
         assertFalse(text.contains("| :--- |"))
+    }
+
+    @Test
+    fun test11_HideSourcesParameterStripsSourcesBlockAndUrls() {
+        val inputWithSources = """
+            **Amoxicillin** is an antibiotic commonly prescribed for ear and throat infections.
+
+            **Sources:**
+            • [FDA DailyMed - Amoxicillin Oral Suspension](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=12345)
+            • [MedlinePlus Drug Information](https://medlineplus.gov/druginfo/meds/a682011.html)
+        """.trimIndent()
+
+        // When hideSources = true, the sources section is cleanly removed
+        val output = MarkdownRenderer.render(inputWithSources, hideSources = true)
+        val text = output.toString()
+
+        assertTrue("Contains medicine guidance", text.contains("Amoxicillin is an antibiotic"))
+        assertFalse("Sources heading stripped", text.contains("Sources"))
+        assertFalse("FDA DailyMed link stripped", text.contains("FDA DailyMed"))
+        assertFalse("URLs stripped", text.contains("https://"))
+    }
+
+    @Test
+    fun test12_HeadingsWithoutSpaceRenderCleanly() {
+        val input = """
+            ###Important Dosage Guidelines
+            Take one tablet every morning.
+        """.trimIndent()
+
+        val output = MarkdownRenderer.render(input)
+        val text = output.toString()
+
+        assertFalse("Heading hash stripped", text.contains("###"))
+        assertTrue("Heading text preserved", text.contains("Important Dosage Guidelines"))
+    }
+
+    @Test
+    fun test13_NestedBracketsInLinksParsedCorrectly() {
+        val input = "[FDA DailyMed [WARNINGS]](https://dailymed.nlm.nih.gov/warnings)"
+        val output = MarkdownRenderer.render(input)
+        val text = output.toString()
+
+        assertTrue("Label preserved", text.contains("FDA DailyMed [WARNINGS]"))
+        assertFalse("URL markup stripped", text.contains("](https://"))
     }
 }

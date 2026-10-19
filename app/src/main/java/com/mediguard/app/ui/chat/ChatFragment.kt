@@ -94,6 +94,23 @@ class ChatFragment : Fragment() {
             }
         }
 
+        // Auto-scroll chat to latest message on layout resize (keyboard appearance) or focus
+        binding.rvChat.addOnLayoutChangeListener { _, _, _, _, bottom, _, _, _, oldBottom ->
+            if (bottom < oldBottom && adapter.itemCount > 0) {
+                binding.rvChat.post {
+                    binding.rvChat.smoothScrollToPosition(adapter.itemCount - 1)
+                }
+            }
+        }
+
+        binding.etMessage.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus && adapter.itemCount > 0) {
+                binding.rvChat.postDelayed({
+                    binding.rvChat.smoothScrollToPosition(adapter.itemCount - 1)
+                }, 150)
+            }
+        }
+
         setupNetworkMonitoring()
         observeViewModel()
     }
@@ -138,12 +155,10 @@ class ChatFragment : Fragment() {
             binding.tvAssistantStatus.text = "Online"
             binding.tvAssistantStatus.setTextColor(Color.parseColor("#15803D"))
             binding.viewStatusDot.setBackgroundResource(com.mediguard.app.R.drawable.bg_circle_green)
-            binding.layoutAssistantStatus.setBackgroundResource(com.mediguard.app.R.drawable.bg_pill_green)
         } else {
             binding.tvAssistantStatus.text = "Offline (Local)"
             binding.tvAssistantStatus.setTextColor(Color.parseColor("#B45309"))
             binding.viewStatusDot.setBackgroundColor(Color.parseColor("#F59E0B"))
-            binding.layoutAssistantStatus.setBackgroundColor(Color.parseColor("#FEF3C7"))
         }
     }
 

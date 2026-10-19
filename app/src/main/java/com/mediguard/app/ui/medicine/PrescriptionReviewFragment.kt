@@ -205,29 +205,96 @@ class PrescriptionReviewFragment : Fragment() {
         currentMedicines.clear()
         currentMedicines.addAll(summary.medicines)
 
-        // Summary details
+        // Summary Header & Title
+        val isDischargeSlip = !summary.surgeryOrProcedure.isNullOrBlank() ||
+                !summary.ipNo.isNullOrBlank() ||
+                !summary.dischargeDate.isNullOrBlank()
+
+        binding.tvSummaryCardHeader.text = if (isDischargeSlip) "Discharge Report" else "Prescription Report"
+
+        // Doctor / Clinic / Hospital
         binding.tvClinicDoctor.text = if (!summary.doctorOrClinic.isNullOrBlank()) {
-            "Doctor / Clinic: ${summary.doctorOrClinic}"
+            summary.doctorOrClinic
         } else {
-            "Doctor / Clinic: Not detected"
+            "Hospital / Clinic: Not detected"
         }
 
+        // Department / Ward
+        if (!summary.department.isNullOrBlank()) {
+            binding.tvDepartment.visibility = View.VISIBLE
+            binding.tvDepartment.text = summary.department
+        } else {
+            binding.tvDepartment.visibility = View.GONE
+        }
+
+        // Patient Name
         binding.tvPatientName.text = if (!summary.patientName.isNullOrBlank()) {
             "Patient: ${summary.patientName}"
         } else {
             "Patient: Not detected"
         }
 
-        binding.tvPrescriptionDate.text = if (!summary.prescriptionDate.isNullOrBlank()) {
-            "Date: ${summary.prescriptionDate}"
+        // Age & Sex
+        val ageSexParts = listOfNotNull(
+            summary.sex,
+            summary.age?.let { if (it.contains("yr", ignoreCase = true)) it else "$it yrs" }
+        )
+        if (ageSexParts.isNotEmpty()) {
+            binding.tvPatientAgeSex.visibility = View.VISIBLE
+            binding.tvPatientAgeSex.text = ageSexParts.joinToString(" • ")
         } else {
-            "Date: Not detected"
+            binding.tvPatientAgeSex.visibility = View.GONE
         }
 
+        // IP No
+        if (!summary.ipNo.isNullOrBlank()) {
+            binding.tvIpNo.visibility = View.VISIBLE
+            binding.tvIpNo.text = "IP No: ${summary.ipNo}"
+        } else {
+            binding.tvIpNo.visibility = View.GONE
+        }
+
+        // Dates
+        binding.tvPrescriptionDate.text = when {
+            !summary.admissionDate.isNullOrBlank() && !summary.dischargeDate.isNullOrBlank() ->
+                "Admission: ${summary.admissionDate}  •  Discharge: ${summary.dischargeDate}"
+            !summary.dischargeDate.isNullOrBlank() ->
+                "Discharge Date: ${summary.dischargeDate}"
+            !summary.prescriptionDate.isNullOrBlank() ->
+                "Date: ${summary.prescriptionDate}"
+            else ->
+                "Date: Not detected"
+        }
+
+        // Diagnosis
         binding.tvPrescriptionDiagnosis.text = if (!summary.diagnosis.isNullOrBlank()) {
             "Diagnosis: ${summary.diagnosis}"
         } else {
             "Diagnosis: Not detected"
+        }
+
+        // Surgery / Procedure
+        if (!summary.surgeryOrProcedure.isNullOrBlank()) {
+            binding.tvSurgeryProcedure.visibility = View.VISIBLE
+            binding.tvSurgeryProcedure.text = "Treatment Given: ${summary.surgeryOrProcedure}"
+        } else {
+            binding.tvSurgeryProcedure.visibility = View.GONE
+        }
+
+        // Follow-up / Suture Removal
+        if (!summary.followUp.isNullOrBlank()) {
+            binding.tvFollowUp.visibility = View.VISIBLE
+            binding.tvFollowUp.text = "Follow-up: ${summary.followUp}"
+        } else {
+            binding.tvFollowUp.visibility = View.GONE
+        }
+
+        // Diagnosis Meaning Card
+        if (!summary.diagnosisMeaning.isNullOrBlank()) {
+            binding.cardDiagnosisMeaning.visibility = View.VISIBLE
+            binding.tvDiagnosisMeaning.text = summary.diagnosisMeaning
+        } else {
+            binding.cardDiagnosisMeaning.visibility = View.GONE
         }
 
         updateMedicinesUi()

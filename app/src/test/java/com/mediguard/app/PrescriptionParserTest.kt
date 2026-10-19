@@ -209,4 +209,114 @@ class PrescriptionParserTest {
         assertEquals("1 tablet", summary.medicines[0].dosage)
         assertEquals("Acute Bronchitis", summary.diagnosis)
     }
+
+    @Test
+    fun parsePrescription_hospitalDischargeSlip_extractsAllStructuredFieldsAndMedicines() {
+        val dischargeSlipOcr = """
+            GOVERNMENT OF PUDUCHERRY
+            GENERAL HOSPITAL, KARAIKAL
+            DEPARTMENT OF OTO-RHINO-LARYNGOLOGY (ENT)
+            DISCHARGE SLIP
+            I.P. NO. 7799
+            WARD AND UNIT: ENT
+            NAME: Mukesh
+            AGE: 21
+            SEX: M
+            DATE OF ADMISSION: 12.02.2024
+            DATE OF DISCHARGE: 16.02.2024
+            DIAGNOSIS: (R) Chronic Otitis Media
+            TREATMENT GIVEN: Cortical Mastoidectomy + Tympanoplasty
+            ADVICE:
+            1. Inj. Cefoperazone + Sulbactam 1.5g BD x 3 days
+            2. Inj. Amikacin 500mg OD x 3 days
+            3. T. Para 500 TDS x 5 days
+            4. T. Pantel 40 OD (before food) x 5 days
+            5. T. Chymoral Forte TDS x 5 days
+            6. T. Montair LC OD (night) x 5 days
+            7. Suture removal on Friday
+        """.trimIndent()
+
+        val summary = PrescriptionParser.parsePrescriptionText(dischargeSlipOcr)
+
+        // Metadata verification
+        assertNotNull(summary.doctorOrClinic)
+        assertTrue(summary.doctorOrClinic!!.contains("GENERAL HOSPITAL, KARAIKAL") || summary.doctorOrClinic!!.contains("GOVERNMENT OF PUDUCHERRY"))
+        assertNotNull(summary.department)
+        assertTrue(summary.department!!.contains("OTO-RHINO-LARYNGOLOGY") || summary.department!!.contains("ENT"))
+        assertEquals("Mukesh", summary.patientName)
+        assertEquals("7799", summary.ipNo)
+        assertEquals("21", summary.age)
+        assertEquals("Male", summary.sex)
+        assertEquals("12.02.2024", summary.admissionDate)
+        assertEquals("16.02.2024", summary.dischargeDate)
+        assertEquals("(R) Chronic Otitis Media", summary.diagnosis)
+        assertNotNull(summary.surgeryOrProcedure)
+        assertTrue(summary.surgeryOrProcedure!!.contains("Cortical Mastoidectomy"))
+        assertNotNull(summary.followUp)
+        assertTrue(summary.followUp!!.contains("Suture removal"))
+        assertNotNull(summary.diagnosisMeaning)
+        assertTrue(summary.diagnosisMeaning!!.contains("Chronic Otitis Media"))
+        assertTrue(summary.diagnosisMeaning!!.contains("Mastoidectomy"))
+
+        // Medicine list verification
+        assertEquals(6, summary.medicines.size)
+
+        // Suture removal MUST NOT be in medicines
+        val medNames = summary.medicines.map { it.medicineName.lowercase() }
+        assertFalse("Suture removal must not be a medicine", medNames.any { it.contains("suture") })
+        assertFalse("Treatment given must not be a medicine", medNames.any { it.contains("treatment") })
+        assertFalse("Advice must not be a medicine", medNames.any { it.contains("advice") })
+
+        // Med 1: Inj. Cefoperazone + Sulbactam 1.5g
+        val med1 = summary.medicines[0]
+        assertTrue(med1.medicineName.contains("Cefoperazone", ignoreCase = true))
+        assertEquals("1.5 g", med1.strength)
+        assertEquals("Injectable (IV/IM)", med1.route)
+        assertTrue(med1.frequency?.contains("BD") == true)
+        assertEquals("3 days", med1.duration)
+        assertNotNull(med1.uses)
+        assertTrue(med1.uses!!.contains("antibiotic", ignoreCase = true))
+
+        // Med 2: Inj. Amikacin 500mg
+        val med2 = summary.medicines[1]
+        assertTrue(med2.medicineName.contains("Amikacin", ignoreCase = true))
+        assertEquals("500 mg", med2.strength)
+        assertEquals("Injectable (IV/IM)", med2.route)
+        assertTrue(med2.frequency?.contains("OD") == true)
+        assertEquals("3 days", med2.duration)
+        assertNotNull(med2.warnings)
+
+        // Med 3: T. Para 500
+        val med3 = summary.medicines[2]
+        assertTrue(med3.medicineName.contains("Para", ignoreCase = true))
+        assertEquals("500 mg", med3.strength)
+        assertEquals("Oral", med3.route)
+        assertTrue(med3.frequency?.contains("TDS") == true)
+        assertEquals("5 days", med3.duration)
+        assertNotNull(med3.uses)
+        assertTrue(med3.uses!!.contains("pain", ignoreCase = true) || med3.uses!!.contains("fever", ignoreCase = true))
+
+        // Med 4: T. Pantel 40
+        val med4 = summary.medicines[3]
+        assertTrue(med4.medicineName.contains("Pantel", ignoreCase = true))
+        assertEquals("40 mg", med4.strength)
+        assertEquals("Before meals", med4.mealInstructions)
+        assertTrue(med4.frequency?.contains("OD") == true)
+        assertEquals("5 days", med4.duration)
+
+        // Med 5: T. Chymoral Forte
+        val med5 = summary.medicines[4]
+        assertTrue(med5.medicineName.contains("Chymoral", ignoreCase = true))
+        assertTrue(med5.frequency?.contains("TDS") == true)
+        assertEquals("5 days", med5.duration)
+        assertNotNull(med5.uses)
+        assertTrue(med5.uses!!.contains("inflammation", ignoreCase = true) || med5.uses!!.contains("swelling", ignoreCase = true))
+
+        // Med 6: T. Montair LC
+        val med6 = summary.medicines[5]
+        assertTrue(med6.medicineName.contains("Montair", ignoreCase = true))
+        assertTrue(med6.frequency?.contains("OD") == true)
+        assertEquals("5 days", med6.duration)
+        assertNotNull(med6.uses)
+    }
 }

@@ -23,3 +23,6 @@ temp.txt
 gradle-*-bin.zip
 gradle-*-all.zip
 gradle-*/
+*.py[cod]
+/gradle-8.7/
+__pycache__/

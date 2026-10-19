@@ -65,7 +65,7 @@ object MarkdownRenderer {
     }
 
     // Regex patterns for inline styling
-    private val LINK_PATTERN = Pattern.compile("\\[([^\\]]+)\\]\\((https?://[^\\s\\)]+)\\)")
+    private val LINK_PATTERN = Pattern.compile("\\[((?:[^\\[\\]]|\\[[^\\[\\]]*\\])+)\\]\\((https?://[^\\s\\)]+)\\)")
     private val RAW_URL_PATTERN = Pattern.compile("(?<!\\()(https?://[a-zA-Z0-9\\-._~:/?#\\[\\]@!$&'()*+,;=%]+)")
     private val BOLD_ITALIC_PATTERN = Pattern.compile("(\\*{3}|_{3})(.*?)\\1")
     private val BOLD_PATTERN = Pattern.compile("(\\*{2}|_{2})(.*?)\\1")
@@ -74,24 +74,35 @@ object MarkdownRenderer {
     private val STRIKETHROUGH_PATTERN = Pattern.compile("~~(.*?)~~")
 
     /**
-     * Renders Markdown text into an Android CharSequence with rich styling and clickable links.
+     * Strips the trailing Sources block and raw reference citations from chat assistant text.
      */
-    fun render(rawText: String?): CharSequence {
+    fun stripSourcesBlock(raw: String): String {
+        val pattern = Pattern.compile("(?i)(?:\\r?\\n){1,2}(?:\\*{1,2}|_{1,2})?\\s*sources?(?:\\s*&\\s*[a-zA-Z]+)?\\s*:?(?:\\*{1,2}|_{1,2})?[\\s\\S]*$")
+        return pattern.matcher(raw).replaceFirst("").trimEnd()
+    }
+
+    /**
+     * Renders Markdown text into an Android CharSequence with rich styling and clickable links.
+     * @param hideSources If true, strips long sources sections and citation blocks for compact chat bubbles.
+     */
+    fun render(rawText: String?, hideSources: Boolean = false): CharSequence {
         if (rawText.isNullOrBlank()) {
             return ""
         }
 
+        val cacheKey = if (hideSources) "hide_$rawText" else rawText
         synchronized(cache) {
-            val cached = cache[rawText]
+            val cached = cache[cacheKey]
             if (cached != null) {
                 return cached
             }
         }
 
-        val parsed = parseMarkdown(rawText)
+        val textToParse = if (hideSources) stripSourcesBlock(rawText) else rawText
+        val parsed = parseMarkdown(textToParse)
 
         synchronized(cache) {
-            cache[rawText] = parsed
+            cache[cacheKey] = parsed
         }
         return parsed
     }
@@ -99,7 +110,12 @@ object MarkdownRenderer {
     /**
      * Overloaded render method accepting Context for API compatibility with call sites.
      */
-    fun render(context: Context?, rawText: String?): CharSequence = render(rawText)
+    fun render(context: Context?, rawText: String?): CharSequence = render(rawText, hideSources = false)
+
+    /**
+     * Overloaded render method accepting Context and hideSources.
+     */
+    fun render(context: Context?, rawText: String?, hideSources: Boolean): CharSequence = render(rawText, hideSources)
 
     /**
      * Clears the Markdown cache.
@@ -148,7 +164,7 @@ object MarkdownRenderer {
             }
 
             // 3. Headings (#, ##, ###, ####)
-            val headingMatch = Regex("^(#{1,4})\\s+(.+)$").find(trimmed)
+            val headingMatch = Regex("^(#{1,4})\\s*(.+)$").find(trimmed)
             if (headingMatch != null) {
                 if (!isFirstBlock) builder.append("\n\n")
                 val level = headingMatch.groupValues[1].length

@@ -40,7 +40,7 @@ class ChatAdapter : ListAdapter<MessageEntity, ChatAdapter.ViewHolder>(DiffCallb
             } else {
                 userLayout.visibility = View.GONE
                 assistantLayout.visibility = View.VISIBLE
-                tvAssistantText.text = com.mediguard.app.util.MarkdownRenderer.render(itemView.context, msg.content)
+                tvAssistantText.text = com.mediguard.app.util.MarkdownRenderer.render(itemView.context, msg.content, hideSources = true)
                 tvAssistantTime.text = formattedTime
             }
         }
