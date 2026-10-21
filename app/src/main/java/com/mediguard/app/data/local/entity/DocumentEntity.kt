@@ -14,5 +14,15 @@ data class DocumentEntity(
     val syncStatus: String = "PENDING_INSERT",
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
-    val deletedAt: Long? = null
+    val deletedAt: Long? = null,
+    val localPath: String? = null,
+    val title: String? = null,
+    val patientName: String? = null,
+    val diagnosis: String? = null,
+    val prescriptionDate: String? = null,
+    val ocrText: String? = null,
+    val summaryJson: String? = null,
+    val medicinesJson: String? = null,
+    val medicinesCount: Int = 0,
+    val status: String = "UPLOADED" // "UPLOADED", "SCANNED", "SAVED"
 )

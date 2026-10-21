@@ -33,11 +33,12 @@
                     android:gravity="center_vertical"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent">
+
                     <ImageView
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:src="@drawable/ic_mediguard_brand"
-                        android:contentDescription="MediGuard Logo"/>
+                        android:layout_width="39dp"
+                        android:layout_height="29dp"
+                        android:contentDescription="MediGuard Logo"
+                        android:src="@drawable/ic_mediguard_brand" />
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -73,14 +74,15 @@
 
                 <ImageView
                     android:id="@+id/ivNotification"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginEnd="16dp"
+                    android:layout_width="530dp"
+                    android:layout_height="27dp"
+                    android:layout_marginEnd="56dp"
                     android:src="@android:drawable/ic_popup_reminder"
-                    app:tint="?attr/colorOnSurfaceVariant"
+                    app:layout_constraintBottom_toBottomOf="@id/ivProfile"
                     app:layout_constraintEnd_toStartOf="@id/ivProfile"
                     app:layout_constraintTop_toTopOf="@id/ivProfile"
-                    app:layout_constraintBottom_toBottomOf="@id/ivProfile"/>
+                    app:layout_constraintVertical_bias="1.0"
+                    app:tint="?attr/colorOnSurfaceVariant" />
 
                 <LinearLayout
                     android:id="@+id/layoutGreeting"
@@ -275,7 +277,7 @@
                         android:progress="0"
                         app:indicatorColor="#FFFFFF"
                         app:trackColor="#33FFFFFF"
-                        app:trackThickness="6dp"
+                        app:trackThickness="3dp"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/cardHeader"
                         app:layout_constraintBottom_toBottomOf="parent" />

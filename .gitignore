@@ -26,3 +26,24 @@ gradle-*/
 *.py[cod]
 /gradle-8.7/
 __pycache__/
+
+# Large datasets, raw archives and downloads
+datasets/*.zip
+datasets/raw/
+datasets/rxhandbd/
+*.tar.gz
+*.tgz
+*.zip
+*.parquet
+
+# Python virtual environment
+.venv/
+venv/
+
+# Python caches
+.pytest_cache/
+.mypy_cache/
+
+# Downloaded datasets and archives
+datasets/*.jsonl
+datasets/medical_knowledge_pack/

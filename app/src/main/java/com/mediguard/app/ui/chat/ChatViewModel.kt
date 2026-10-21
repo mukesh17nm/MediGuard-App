@@ -1,5 +1,7 @@
 package com.mediguard.app.ui.chat
 
+import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mediguard.app.data.local.dao.MessageDao
@@ -8,33 +10,56 @@ import com.mediguard.app.data.remote.SupabaseService
 import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.postgrest.from
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.File
+
+data class PrescriptionContextState(
+    val prescriptionId: String,
+    val title: String,
+    val contextSummary: String,
+    val imageUri: String? = null
+)
 
 class ChatViewModel(
     private val messageDao: MessageDao,
     private val authRepository: com.mediguard.app.domain.repository.AuthRepository,
-    private val medicalRagService: com.mediguard.app.data.remote.MedicalRagService = com.mediguard.app.data.remote.MedicalRagService()
+    private val medicalRagService: com.mediguard.app.data.remote.MedicalRagService = com.mediguard.app.data.remote.MedicalRagService(),
+    private val application: Application? = null,
+    private val coroutineScope: kotlinx.coroutines.CoroutineScope? = null
 ) : ViewModel() {
+
+    private val scope: kotlinx.coroutines.CoroutineScope
+        get() = coroutineScope ?: viewModelScope
 
     private val _userId = MutableStateFlow<String?>(null)
 
     private val _isSending = MutableStateFlow(false)
     val isSending: StateFlow<Boolean> = _isSending
 
+    private val _activePrescription = MutableStateFlow<PrescriptionContextState?>(null)
+    val activePrescription: StateFlow<PrescriptionContextState?> = _activePrescription
+
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage
+
+    private val _lastFailedMessage = MutableStateFlow<String?>(null)
+    val lastFailedMessage: StateFlow<String?> = _lastFailedMessage
+    private val _lastFailedAttachment = MutableStateFlow<String?>(null)
+    private val _lastFailedAttachmentUri = MutableStateFlow<String?>(null)
+
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val allMessages: StateFlow<List<MessageEntity>> = _userId.flatMapLatest { uid ->
         val effectiveUid = uid ?: authRepository.getEffectiveUserId()
         messageDao.getAllMessages(effectiveUid)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
-        viewModelScope.launch {
+        scope.launch {
             val uid = authRepository.getEffectiveUserId()
             _userId.value = uid
 
@@ -57,7 +82,24 @@ class ChatViewModel(
         }
     }
 
-    fun sendMessage(content: String, attachmentName: String? = null) {
+    fun setPrescriptionContext(id: String, title: String, context: String, imageUri: String? = null) {
+        _activePrescription.value = PrescriptionContextState(
+            prescriptionId = id,
+            title = title,
+            contextSummary = context,
+            imageUri = imageUri
+        )
+    }
+
+    fun clearPrescriptionContext() {
+        _activePrescription.value = null
+    }
+
+    fun dismissError() {
+        _errorMessage.value = null
+    }
+
+    fun sendMessage(content: String, attachmentName: String? = null, attachmentUri: String? = null) {
         if (_isSending.value) return
         val trimmed = content.trim()
         if (trimmed.isBlank() && attachmentName.isNullOrBlank()) return
@@ -68,8 +110,9 @@ class ChatViewModel(
             trimmed
         }
 
-        viewModelScope.launch {
+        scope.launch {
             _isSending.value = true
+            _errorMessage.value = null
             try {
                 val uid = authRepository.getEffectiveUserId()
                 val userMsg = MessageEntity(
@@ -81,47 +124,199 @@ class ChatViewModel(
                 messageDao.insertMessage(userMsg)
                 syncMessageToRemote(userMsg)
 
-                val replyText = if (!attachmentName.isNullOrBlank() && trimmed.isBlank()) {
-                    "I've received your document '$attachmentName'. Please note that document summaries and guidance are for informational reference only. Always confirm medication dosages and interactions with your prescribing doctor or pharmacist."
-                } else {
-                    val query = if (!attachmentName.isNullOrBlank()) "$trimmed (referring to $attachmentName)" else trimmed
-                    val sessionToken = runCatching {
-                        SupabaseService.client.auth.currentSessionOrNull()?.accessToken
-                    }.getOrNull()
+                val activeCtx = _activePrescription.value
+                val effectiveUri = attachmentUri ?: activeCtx?.imageUri
+                val imageBytes = readImageBytes(effectiveUri)
 
-                    val ragResult = medicalRagService.queryMedicalChat(query, sessionToken)
-                    if (ragResult.isSuccess) {
-                        ragResult.getOrThrow().answer.trim()
-                    } else {
-                        medicalRagService.getOfflineFallbackResponse(query)
-                    }
+                val query = when {
+                    !attachmentName.isNullOrBlank() && trimmed.isNotBlank() ->
+                        "$trimmed (referring to $attachmentName)"
+                    !attachmentName.isNullOrBlank() && trimmed.isBlank() ->
+                        "Please analyze and explain this attached medical document ('$attachmentName') in simple, clear language. Highlight any diagnoses, test results, prescribed medications, and important precautions."
+                    else -> trimmed
                 }
 
-                val aiMsg = MessageEntity(
-                    userId = uid,
-                    content = replyText,
-                    isFromUser = false,
-                    timestamp = System.currentTimeMillis()
+                val sessionToken = runCatching {
+                    SupabaseService.client.auth.currentSessionOrNull()?.accessToken
+                }.getOrNull()
+
+                val ragResult = medicalRagService.queryMedicalChat(
+                    question = query,
+                    authToken = sessionToken,
+                    prescriptionContext = activeCtx?.contextSummary,
+                    imageBytes = imageBytes
                 )
-                messageDao.insertMessage(aiMsg)
-                syncMessageToRemote(aiMsg)
+
+                if (ragResult.isSuccess) {
+                    val response = ragResult.getOrThrow()
+                    val replyText = medicalRagService.formatMessageWithSources(response)
+                    val aiMsg = MessageEntity(
+                        userId = uid,
+                        content = replyText,
+                        isFromUser = false,
+                        timestamp = System.currentTimeMillis()
+                    )
+                    messageDao.insertMessage(aiMsg)
+                    syncMessageToRemote(aiMsg)
+                    _lastFailedMessage.value = null
+                    _lastFailedAttachment.value = null
+                    _lastFailedAttachmentUri.value = null
+                    _errorMessage.value = null
+                } else {
+                    _lastFailedMessage.value = trimmed
+                    _lastFailedAttachment.value = attachmentName
+                    _lastFailedAttachmentUri.value = attachmentUri
+                    _errorMessage.value = classifyErrorMessage(ragResult.exceptionOrNull())
+                }
             } catch (e: Exception) {
-                val uid = authRepository.getEffectiveUserId()
-                val errorMsg = MessageEntity(
-                    userId = uid,
-                    content = medicalRagService.getOfflineFallbackResponse(trimmed),
-                    isFromUser = false,
-                    timestamp = System.currentTimeMillis()
-                )
-                messageDao.insertMessage(errorMsg)
+                _lastFailedMessage.value = trimmed
+                _lastFailedAttachment.value = attachmentName
+                _lastFailedAttachmentUri.value = attachmentUri
+                _errorMessage.value = classifyErrorMessage(e)
             } finally {
                 _isSending.value = false
             }
         }
     }
 
+    fun retryLastMessage() {
+        val failed = _lastFailedMessage.value ?: return
+        val attachment = _lastFailedAttachment.value
+        val attachmentUri = _lastFailedAttachmentUri.value
+        if (_isSending.value) return
+
+        scope.launch {
+            _isSending.value = true
+            _errorMessage.value = null
+            try {
+                val uid = authRepository.getEffectiveUserId()
+                val activeCtx = _activePrescription.value
+                val sessionToken = runCatching {
+                    SupabaseService.client.auth.currentSessionOrNull()?.accessToken
+                }.getOrNull()
+
+                val effectiveUri = attachmentUri ?: activeCtx?.imageUri
+                val imageBytes = readImageBytes(effectiveUri)
+
+                val query = when {
+                    !attachment.isNullOrBlank() && failed.isNotBlank() ->
+                        "$failed (referring to $attachment)"
+                    !attachment.isNullOrBlank() && failed.isBlank() ->
+                        "Please analyze and explain this attached medical document ('$attachment') in simple, clear language."
+                    else -> failed
+                }
+
+                val ragResult = medicalRagService.queryMedicalChat(
+                    question = query,
+                    authToken = sessionToken,
+                    prescriptionContext = activeCtx?.contextSummary,
+                    imageBytes = imageBytes
+                )
+
+                if (ragResult.isSuccess) {
+                    val response = ragResult.getOrThrow()
+                    val replyText = medicalRagService.formatMessageWithSources(response)
+                    val aiMsg = MessageEntity(
+                        userId = uid,
+                        content = replyText,
+                        isFromUser = false,
+                        timestamp = System.currentTimeMillis()
+                    )
+                    messageDao.insertMessage(aiMsg)
+                    syncMessageToRemote(aiMsg)
+                    _lastFailedMessage.value = null
+                    _lastFailedAttachment.value = null
+                    _lastFailedAttachmentUri.value = null
+                    _errorMessage.value = null
+                } else {
+                    _errorMessage.value = classifyErrorMessage(ragResult.exceptionOrNull())
+                }
+            } catch (e: Exception) {
+                _errorMessage.value = classifyErrorMessage(e)
+            } finally {
+                _isSending.value = false
+            }
+        }
+    }
+
+    private fun classifyErrorMessage(throwable: Throwable?): String {
+        if (throwable == null) {
+            return "Couldn't connect to MediGuard right now. Check your connection and try again."
+        }
+        val msg = throwable.message?.lowercase().orEmpty()
+        val causeMsg = throwable.cause?.message?.lowercase().orEmpty()
+        val combined = "$msg $causeMsg"
+
+        return when {
+            throwable is java.net.SocketTimeoutException || combined.contains("timeout") || combined.contains("timed out") ->
+                "Couldn't connect to MediGuard: response took longer than expected. Tap retry to try again."
+            combined.contains("401") || combined.contains("unauthorized") || combined.contains("session") || combined.contains("jwt") ->
+                "Couldn't connect to MediGuard: your session has expired. Please sign in again."
+            combined.contains("429") || combined.contains("rate limit") || combined.contains("resource_exhausted") || combined.contains("too many requests") ->
+                "Couldn't connect to MediGuard: server is busy right now. Please wait a moment and try again."
+            throwable is java.net.UnknownHostException || throwable is java.net.ConnectException || combined.contains("unable to resolve host") || combined.contains("failed to connect") ->
+                "Couldn't connect to MediGuard. Please check your internet connection and try again."
+            else ->
+                "Couldn't connect to MediGuard right now. Check your connection and try again."
+        }
+    }
+
+    private fun readImageBytes(uriString: String?): ByteArray? {
+        if (uriString.isNullOrBlank()) return null
+        val app = application ?: return null
+        return runCatching {
+            val uri = Uri.parse(uriString)
+            val isPdf = uriString.endsWith(".pdf", ignoreCase = true) ||
+                (uri.scheme == "content" && app.contentResolver.getType(uri)?.contains("pdf", ignoreCase = true) == true)
+
+            if (isPdf) {
+                renderPdfPageToJpeg(uri, app)
+            } else if (uri.scheme == "content") {
+                app.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            } else {
+                val file = if (uri.scheme == "file") File(uri.path ?: uriString) else File(uriString)
+                if (file.exists()) file.readBytes() else null
+            }
+        }.getOrNull()
+    }
+
+    private fun renderPdfPageToJpeg(uri: Uri, app: Application): ByteArray? {
+        return runCatching {
+            val pfd: android.os.ParcelFileDescriptor? = if (uri.scheme == "content") {
+                app.contentResolver.openFileDescriptor(uri, "r")
+            } else {
+                val file = if (uri.scheme == "file") File(uri.path ?: uri.toString()) else File(uri.toString())
+                if (file.exists()) {
+                    android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
+                } else null
+            }
+
+            pfd?.use { descriptor ->
+                val renderer = android.graphics.pdf.PdfRenderer(descriptor)
+                renderer.use { pdfRenderer ->
+                    if (pdfRenderer.pageCount > 0) {
+                        val page = pdfRenderer.openPage(0)
+                        page.use { pdfPage ->
+                            val bitmap = android.graphics.Bitmap.createBitmap(
+                                pdfPage.width * 2,
+                                pdfPage.height * 2,
+                                android.graphics.Bitmap.Config.ARGB_8888
+                            )
+                            val canvas = android.graphics.Canvas(bitmap)
+                            canvas.drawColor(android.graphics.Color.WHITE)
+                            pdfPage.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            val stream = java.io.ByteArrayOutputStream()
+                            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, stream)
+                            stream.toByteArray()
+                        }
+                    } else null
+                }
+            }
+        }.getOrNull()
+    }
+
     fun clearChatHistory() {
-        viewModelScope.launch {
+        scope.launch {
             val uid = authRepository.getEffectiveUserId()
             messageDao.deleteAllMessages(uid)
             val welcomeMsg = MessageEntity(
@@ -140,7 +335,7 @@ class ChatViewModel(
     }
 
     private fun syncMessageToRemote(msg: MessageEntity) {
-        viewModelScope.launch(Dispatchers.IO) {
+        scope.launch(Dispatchers.IO) {
             try {
                 val user = SupabaseService.client.auth.currentSessionOrNull()?.user
                 val isUuid = user != null && runCatching { java.util.UUID.fromString(user.id) }.isSuccess

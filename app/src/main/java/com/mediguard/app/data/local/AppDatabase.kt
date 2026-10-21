@@ -21,7 +21,7 @@ import com.mediguard.app.data.local.entity.DocumentEntity
 
 @Database(
     entities = [UserEntity::class, MedicineEntity::class, ScheduleEntity::class, MessageEntity::class, DoseHistoryEntity::class, DocumentEntity::class],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -112,6 +112,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `documents` ADD COLUMN `localPath` TEXT")
+                db.execSQL("ALTER TABLE `documents` ADD COLUMN `title` TEXT")
+                db.execSQL("ALTER TABLE `documents` ADD COLUMN `patientName` TEXT")
+                db.execSQL("ALTER TABLE `documents` ADD COLUMN `diagnosis` TEXT")
+                db.execSQL("ALTER TABLE `documents` ADD COLUMN `prescriptionDate` TEXT")
+                db.execSQL("ALTER TABLE `documents` ADD COLUMN `ocrText` TEXT")
+                db.execSQL("ALTER TABLE `documents` ADD COLUMN `summaryJson` TEXT")
+                db.execSQL("ALTER TABLE `documents` ADD COLUMN `medicinesJson` TEXT")
+                db.execSQL("ALTER TABLE `documents` ADD COLUMN `medicinesCount` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `documents` ADD COLUMN `status` TEXT NOT NULL DEFAULT 'UPLOADED'")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -119,7 +134,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "mediguard_database"
                 )
-                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
                 INSTANCE = instance
                 instance

@@ -31,7 +31,7 @@ class ViewModelFactory(
         if (modelClass.isAssignableFrom(com.mediguard.app.ui.chat.ChatViewModel::class.java)) {
             val database = AppDatabase.getDatabase(application)
             val authRepository = com.mediguard.app.data.repository.AuthRepositoryImpl(application)
-            return com.mediguard.app.ui.chat.ChatViewModel(database.messageDao(), authRepository) as T
+            return com.mediguard.app.ui.chat.ChatViewModel(database.messageDao(), authRepository, application = application) as T
         }
         if (modelClass.isAssignableFrom(com.mediguard.app.ui.medicine.DocumentViewModel::class.java)) {
             val repository = com.mediguard.app.data.repository.DocumentRepositoryImpl(application)

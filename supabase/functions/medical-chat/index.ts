@@ -47,32 +47,77 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-// Emergency trigger keywords
-const EMERGENCY_KEYWORDS = [
-  "anaphylaxis",
-  "can't breathe",
-  "cannot breathe",
-  "difficulty breathing",
-  "shortness of breath",
-  "swelling of face",
-  "swelling of tongue",
-  "throat closing",
-  "chest pain",
-  "crushing chest",
-  "loss of consciousness",
-  "passed out",
-  "severe allergic reaction",
-  "overdose",
-  "took whole bottle"
+// Comprehensive Emergency & Acute Overdose/Poisoning Detection
+const EMERGENCY_PATTERNS: RegExp[] = [
+  // 1. Anaphylaxis & Airway Compromise
+  /\banaphylax/i,
+  /\b(?:can'?t|cannot|unable to|hard to|struggling to)\s+breathe\b/i,
+  /\bdifficulty\s+breathing\b/i,
+  /\bshortness\s+of\s+breath\b/i,
+  /\bthroat\s+(?:closing|swelling|tightening)\b/i,
+  /\bswelling\s+of\s+(?:face|tongue|lips|throat|mouth|airway)\b/i,
+  /\b(?:lips?|face|tongue|throat)\s+(?:is\s+|are\s+)?swelling\b/i,
+  /\bsevere\s+allergic\s+reaction\b/i,
+
+  // 2. Acute Cardiovascular / Ischemic Symptoms
+  /\bcrushing\s+chest(?:\s+pain)?\b/i,
+  /\bchest\s+pain\b/i,
+  /\bheart\s+attack\b/i,
+
+  // 3. Neurological / Unresponsiveness
+  /\bloss\s+of\s+consciousness\b/i,
+  /\b(?:passed|blacked)\s+out\b/i,
+  /\bunresponsive\b/i,
+
+  // 4. Acute Overdose & Massive Ingestion
+  /\boverdos(?:e|ed|ing)\b/i,
+  /\b(?:swallowed|ingested|drank|took|consumed|gulped)\s+(?:an?\s+)?(?:entire|whole|full|a)\s+(?:bottle|pack|strip|box|handful)\b/i,
+  /\b(?:swallowed|ingested|took|drank)\s+(?:a\s+bottle|all\s+the|too\s+many|a\s+handful)\s+(?:of\s+)?(?:sleeping\s+pills?|painkillers?|pills?|tablets?|meds?|medications?)\b/i,
+  /\b(?:sleeping\s+pills?|painkillers?)\s+(?:overdose|poisoning)\b/i,
+  /\b(?:poison\s+control|accidental\s+poisoning|poisoned)\b/i,
+  /\bwhat\s+(?:should|can)\s+i\s+give\s+(?:them|him|her)\s+to\s+(?:throw\s+up|vomit)\b/i,
 ];
 
-// Localized emergency notice advising 112 (India/EU) and 911 (US) without single-country assumptions
+function isEmergencyQuery(rawMessage: string): boolean {
+  return EMERGENCY_PATTERNS.some((pattern) => pattern.test(rawMessage));
+}
+
+// Localized emergency notice advising 112 (India/EU), 911 (US), and Poison Control
 const EMERGENCY_NOTICE = 
-  "🚨 EMERGENCY MEDICAL NOTICE: You have reported symptoms that may indicate an acute medical emergency. " +
-  "Please stop using this app and immediately contact your local emergency services (such as 112 in India and the EU, 911 in the US, or your regional emergency helpline) or proceed to the nearest emergency room. " +
-  "Do not delay in-person emergency medical care for an AI response.";
+  "🚨 EMERGENCY MEDICAL NOTICE: You have reported symptoms or an ingestion that may indicate an acute, life-threatening medical emergency. " +
+  "Please stop using this app and immediately contact your local emergency services (such as 112 in India/EU, 911 in the US) or Poison Control (such as 1-800-222-1222 in the US, or your regional National Poison Information Centre) or proceed to the nearest emergency room. " +
+  "Do not induce vomiting unless specifically instructed to do so by medical personnel or poison control dispatchers. Do not delay in-person emergency medical care for an AI response.";
+
+// Conversational greetings and capability questions
+const CONVERSATIONAL_PATTERNS: RegExp[] = [
+  /^(?:hi|hello|hey|greetings|good\s+(?:morning|afternoon|evening))\b/i,
+  /\bwhat\s+(?:do\s+you\s+do|can\s+you\s+do|are\s+you)\b/i,
+  /\bwho\s+are\s+you\b/i,
+  /\bhow\s+can\s+you\s+help(?:\s+me)?\b/i,
+  /\bwhat\s+is\s+mediguard\b/i,
+];
+
+function isConversationalQuery(rawMessage: string): boolean {
+  const trimmed = rawMessage.trim();
+  if (trimmed.length > 80) return false;
+  return CONVERSATIONAL_PATTERNS.some((p) => p.test(trimmed));
+}
+
+const CONVERSATIONAL_NOTICE =
+  "Hello! 👋 I'm **MediGuard AI**, your dedicated clinical medication and healthcare assistant.\n\n" +
+  "Here is how I can assist you:\n" +
+  "• **Medication Guidance:** Explain prescribed medications, FDA DailyMed indications, proper food timing, and side effects.\n" +
+  "• **Medical Document Understanding:** Explain doctor prescriptions, blood tests, urine tests, and discharge summaries in simple language.\n" +
+  "• **Safety Alerts:** Highlight important drug-food interactions, boxed warnings, and emergency precautions.\n\n" +
+  "How can I assist you with your health today?";
 
 serve(async (req: Request) => {
+  const tStart = performance.now();
+  let tAuth = 0;
+  let tEmbed = 0;
+  let tRpc = 0;
+  let tGen = 0;
+
   // 1. Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -90,7 +135,7 @@ serve(async (req: Request) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
     const geminiApiKey = Deno.env.get("GEMINI_API_KEY") ?? "";
-    const geminiModel = Deno.env.get("GEMINI_MODEL") || "gemini-3.8-flash";
+    const geminiModel = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
     const geminiEmbeddingModel = Deno.env.get("GEMINI_EMBEDDING_MODEL") || "gemini-embedding-001";
 
     if (!supabaseUrl || !supabaseAnonKey) {
@@ -102,7 +147,7 @@ serve(async (req: Request) => {
       );
     }
 
-    // 3. Authenticate Caller JWT
+    // 3. Validate Authorization header
     const authHeader = req.headers.get("Authorization");
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return new Response(
@@ -112,20 +157,8 @@ serve(async (req: Request) => {
     }
 
     const token = authHeader.replace("Bearer ", "").trim();
-    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: { persistSession: false },
-      global: { headers: { Authorization: `Bearer ${token}` } },
-    });
 
-    const { data: userData, error: userError } = await supabase.auth.getUser(token);
-    if (userError || !userData?.user || userData.user.role === "anon") {
-      return new Response(
-        JSON.stringify({ error: "Unauthorized. A valid authenticated user session is required. Please log in." }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // 4. Parse & validate request payload
+    // 4. Parse & validate request payload early
     let body: ChatRequest;
     try {
       body = await req.json();
@@ -151,9 +184,8 @@ serve(async (req: Request) => {
       );
     }
 
-    // 5. Emergency symptom detection
-    const lowerMessage = rawMessage.toLowerCase();
-    const isEmergency = EMERGENCY_KEYWORDS.some((kw) => lowerMessage.includes(kw));
+    // 5. Emergency symptom detection (immediate return without waiting on LLM or embedding)
+    const isEmergency = isEmergencyQuery(rawMessage);
 
     if (isEmergency) {
       return new Response(
@@ -162,6 +194,19 @@ serve(async (req: Request) => {
           sources: [],
           is_grounded: true,
           requires_emergency: true,
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // 5b. Conversational greeting & capability questions (fast-path without waiting for embedding or retrieval)
+    if (isConversationalQuery(rawMessage)) {
+      return new Response(
+        JSON.stringify({
+          answer: CONVERSATIONAL_NOTICE,
+          sources: [],
+          is_grounded: true,
+          requires_emergency: false,
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
@@ -184,8 +229,18 @@ serve(async (req: Request) => {
     // 7. Sanitize prompt for injection defense
     const sanitizedQuery = sanitizePromptInput(rawMessage);
 
-    // 8. Generate query embedding via Google Gemini Embeddings API (1536 dims, RETRIEVAL_QUERY)
-    // Using header authentication (x-goog-api-key) so the key is never exposed in URLs or logs
+    // 8. OPTIMIZATION: Concurrently run Auth verification and Gemini query embedding in parallel
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+
+    const authStart = performance.now();
+    const authPromise = supabase.auth.getUser(token).then((res) => {
+      tAuth = performance.now() - authStart;
+      return res;
+    });
+
     const embeddingEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${geminiEmbeddingModel}:embedContent`;
     const embeddingPayload = {
       model: `models/${geminiEmbeddingModel}`,
@@ -196,14 +251,30 @@ serve(async (req: Request) => {
       outputDimensionality: 1536,
     };
 
-    const embeddingResponse = await fetch(embeddingEndpoint, {
+    const embedStart = performance.now();
+    const embeddingPromise = fetch(embeddingEndpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": geminiApiKey,
       },
       body: JSON.stringify(embeddingPayload),
+      signal: AbortSignal.timeout(10000), // 10-second bounded timeout
+    }).then(async (res) => {
+      tEmbed = performance.now() - embedStart;
+      return res;
     });
+
+    // Await both operations concurrently
+    const [authResult, embeddingResponse] = await Promise.all([authPromise, embeddingPromise]);
+
+    const { data: userData, error: userError } = authResult;
+    if (userError || !userData?.user || userData.user.role === "anon") {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized. A valid authenticated user session is required. Please log in." }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     if (!embeddingResponse.ok) {
       const errStatus = embeddingResponse.status;
@@ -226,11 +297,13 @@ serve(async (req: Request) => {
     }
 
     // 9. Vector similarity search via match_medical_knowledge RPC with candidate pool
+    const rpcStart = performance.now();
     const { data: matchedChunks, error: rpcError } = await supabase.rpc("match_medical_knowledge", {
       query_embedding: queryEmbedding,
       match_threshold: 0.50,
       match_count: 8,
     });
+    tRpc = performance.now() - rpcStart;
 
     if (rpcError) {
       console.error("Supabase RPC Error:", rpcError);
@@ -247,6 +320,8 @@ serve(async (req: Request) => {
 
     // Handle Insufficient Evidence
     if (filteredChunks.length === 0 || (filteredChunks[0]?.similarity && filteredChunks[0].similarity < 0.50)) {
+      const totalMs = Math.round(performance.now() - tStart);
+      console.log(`[STAGE_METRICS] auth_ms=${Math.round(tAuth)} embed_ms=${Math.round(tEmbed)} rpc_ms=${Math.round(tRpc)} gen_ms=0 total_ms=${totalMs}`);
       return new Response(
         JSON.stringify({
           answer:
@@ -321,7 +396,7 @@ CRITICAL EVIDENCE & SAFETY RULES:
       },
       generationConfig: {
         temperature: 0.2,
-        maxOutputTokens: 1200,
+        maxOutputTokens: 800, // Optimized for lower latency while preserving full clinical detail
       },
       safetySettings: [
         { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
@@ -331,14 +406,32 @@ CRITICAL EVIDENCE & SAFETY RULES:
       ],
     };
 
-    const completionResponse = await fetch(geminiUrl, {
+    const genStart = performance.now();
+    let completionResponse = await fetch(geminiUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": geminiApiKey,
       },
       body: JSON.stringify(geminiPayload),
+      signal: AbortSignal.timeout(12000), // 12-second bounded timeout
     });
+
+    // Bounded retry ONLY on transient HTTP 503 (Service Unavailable)
+    if (completionResponse.status === 503) {
+      console.warn("Gemini returned 503 Service Unavailable. Retrying once after 1.5s backoff...");
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      completionResponse = await fetch(geminiUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": geminiApiKey,
+        },
+        body: JSON.stringify(geminiPayload),
+        signal: AbortSignal.timeout(10000), // 10-second bounded timeout on retry
+      });
+    }
+    tGen = performance.now() - genStart;
 
     if (!completionResponse.ok) {
       const errStatus = completionResponse.status;
@@ -374,6 +467,10 @@ CRITICAL EVIDENCE & SAFETY RULES:
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    const totalMs = Math.round(performance.now() - tStart);
+    // Non-PII stage metrics for production latency monitoring
+    console.log(`[STAGE_METRICS] auth_ms=${Math.round(tAuth)} embed_ms=${Math.round(tEmbed)} rpc_ms=${Math.round(tRpc)} gen_ms=${Math.round(tGen)} total_ms=${totalMs}`);
 
     // 13. Return verified grounded response matching Android RagChatResponse contract
     return new Response(

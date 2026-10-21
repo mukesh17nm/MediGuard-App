@@ -20,20 +20,28 @@ class DocumentRepositoryImpl(private val context: Context) : DocumentRepository 
     private val client = SupabaseService.client
     private val bucket = client.storage["prescriptions"]
 
-    override suspend fun uploadPrescription(fileName: String, inputStream: InputStream): String {
+    override suspend fun uploadPrescription(fileName: String, inputStream: InputStream, localPath: String?): String {
         return withContext(Dispatchers.IO) {
-            val userId = client.auth.currentSessionOrNull()?.user?.id 
-                ?: throw Exception("User not authenticated")
-                
+            val userId = client.auth.currentSessionOrNull()?.user?.id ?: "guest"
             val uuid = UUID.randomUUID().toString()
             val objectPath = "$userId/$uuid/$fileName"
-            
-            val bytes = inputStream.readBytes()
-            bucket.upload(objectPath, bytes, upsert = true)
-            
-            val mimeType = if (fileName.endsWith(".pdf")) "application/pdf" else "image/jpeg"
-            
-            // Persist locally
+            val mimeType = if (fileName.endsWith(".pdf", ignoreCase = true)) "application/pdf" else "image/jpeg"
+
+            var syncStatus = "PENDING_INSERT"
+            try {
+                if (userId != "guest") {
+                    val bytes = inputStream.readBytes()
+                    bucket.upload(objectPath, bytes, upsert = true)
+                    syncStatus = "SYNCED"
+                } else {
+                    syncStatus = "LOCAL_ONLY"
+                }
+            } catch (_: Exception) {
+                // If offline or network unavailable, continue with local persistence
+                syncStatus = "PENDING_INSERT"
+            }
+
+            // Persist locally in Room database
             val document = DocumentEntity(
                 id = uuid,
                 userId = userId,
@@ -41,11 +49,13 @@ class DocumentRepositoryImpl(private val context: Context) : DocumentRepository 
                 fileName = fileName,
                 mimeType = mimeType,
                 objectPath = objectPath,
-                syncStatus = "PENDING_INSERT"
+                syncStatus = syncStatus,
+                localPath = localPath,
+                status = "UPLOADED"
             )
             val db = AppDatabase.getDatabase(context)
             db.documentDao().insertDocument(document)
-            
+
             try {
                 com.mediguard.app.util.UserActivityTracker.recordEvent(
                     userId = userId,
@@ -54,8 +64,37 @@ class DocumentRepositoryImpl(private val context: Context) : DocumentRepository 
                     details = objectPath
                 )
             } catch (_: Exception) {}
-            
-            objectPath
+
+            uuid
+        }
+    }
+
+    override suspend fun updatePrescriptionData(
+        documentId: String,
+        title: String?,
+        patientName: String?,
+        diagnosis: String?,
+        prescriptionDate: String?,
+        ocrText: String?,
+        summaryJson: String?,
+        medicinesJson: String?,
+        medicinesCount: Int,
+        status: String
+    ) {
+        withContext(Dispatchers.IO) {
+            val db = AppDatabase.getDatabase(context)
+            db.documentDao().updatePrescriptionData(
+                id = documentId,
+                title = title,
+                patientName = patientName,
+                diagnosis = diagnosis,
+                prescriptionDate = prescriptionDate,
+                ocrText = ocrText,
+                summaryJson = summaryJson,
+                medicinesJson = medicinesJson,
+                medicinesCount = medicinesCount,
+                status = status
+            )
         }
     }
 

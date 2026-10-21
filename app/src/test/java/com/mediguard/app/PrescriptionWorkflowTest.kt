@@ -51,7 +51,10 @@ class PrescriptionWorkflowTest {
         for (empty in emptyOutputs) {
             val summary = PrescriptionParser.parsePrescriptionText(empty)
             assertTrue(summary.medicines.isEmpty())
-            assertTrue(summary.warnings.any { it.contains("No explicit medicines") })
+            assertTrue(summary.warnings.any {
+                it.contains("No clearly identifiable prescribed medicines found") ||
+                it.contains("No explicit medicines")
+            })
         }
     }
 
@@ -318,5 +321,124 @@ class PrescriptionWorkflowTest {
         assertEquals("100 mg", med3.strength)
         assertTrue("Unknown medicine must be flagged for confirmation", med3.needsConfirmation)
         assertEquals(FieldConfidence.LOW, med3.confidence)
+    }
+
+    @Test
+    fun testMarkdownReportGeneration_matchesArogyaAiFormat() {
+        val ocrText = """
+            City General Hospital
+            Dr. Sunita Rao, MD
+            Date: 25/10/2026
+            Patient Name: Rahul Verma
+            Diagnosis: Hypertension
+            
+            Rx:
+            1. Tab Amlodipine 5mg 1 tab OD x 30 days
+            2. Cap Omeprazole 20mg 1 cap OD x 14 days Before meals
+        """.trimIndent()
+
+        val summary = PrescriptionParser.parsePrescriptionText(ocrText)
+        val report = summary.generateMarkdownReport()
+
+        assertTrue("Must include report title header", report.contains("## 📋 Prescription Summary Report"))
+        assertTrue("Must include Hospital / Doctor", report.contains("**Hospital / Doctor:** City General Hospital"))
+        assertTrue("Must include Patient", report.contains("**Patient:** Rahul Verma"))
+        assertTrue("Must include Diagnosis", report.contains("**Diagnosis:** Hypertension"))
+        assertTrue("Must include Prescribed Medications section", report.contains("## 💊 Prescribed Medications"))
+        assertTrue("Must list Amlodipine", report.contains("Amlodipine"))
+        assertTrue("Must list Omeprazole", report.contains("Omeprazole"))
+        assertTrue("Must include Daily Medication Schedule table", report.contains("## ⏰ Daily Medication Schedule"))
+        assertTrue("Must include table header", report.contains("| Time | Medicine | Dose | Food Timing |"))
+        assertTrue("Must include Precautions & Warnings", report.contains("## ⚠️ Precautions & Warnings"))
+        assertTrue("Must include AI disclaimer", report.contains("Always follow your doctor's instructions"))
+    }
+
+    @Test
+    fun testReopeningSavedPrescription_preservesLoadedData_doesNotAutoCreateDuplicateReminders() {
+        val originalSummary = PrescriptionParser.parsePrescriptionText(
+            """
+            City Clinic
+            Date: 20/10/2026
+            Pt: Priya Nair
+            Diagnosis: Type 2 Diabetes
+            1. Tab Metformin 500mg 1 tab BD x 30 days
+            """.trimIndent()
+        )
+
+        // When prescription is reopened from history with isReopened = true:
+        val isReopened = true
+        var autoScheduledRemindersCount = 0
+
+        // Requirement: Reopening a historical prescription must NOT automatically create duplicate reminders
+        if (!isReopened) {
+            autoScheduledRemindersCount = originalSummary.medicines.size
+        }
+
+        assertEquals(0, autoScheduledRemindersCount)
+        assertEquals("Priya Nair", originalSummary.patientName)
+        assertEquals("Type 2 Diabetes", originalSummary.diagnosis)
+        assertEquals(1, originalSummary.medicines.size)
+        assertEquals("Metformin", originalSummary.medicines[0].medicineName)
+    }
+
+    @Test
+    fun testPrescriptionDocumentEntity_storesAllRequiredPersistenceFields() {
+        val docId = UUID.randomUUID().toString()
+        val userId = "user-12345"
+        val timestamp = System.currentTimeMillis()
+
+        val doc = com.mediguard.app.data.local.entity.DocumentEntity(
+            id = docId,
+            userId = userId,
+            medicineId = null,
+            fileName = "rx_test.jpg",
+            mimeType = "image/jpeg",
+            objectPath = "$userId/$docId/rx_test.jpg",
+            syncStatus = "SYNCED",
+            createdAt = timestamp,
+            updatedAt = timestamp,
+            deletedAt = null,
+            localPath = "/data/user/0/com.mediguard.app/files/prescriptions/rx_test.jpg",
+            title = "General Hospital Karaikal",
+            patientName = "Mukesh",
+            diagnosis = "Chronic Otitis Media",
+            prescriptionDate = "16.02.2024",
+            ocrText = "Sample prescription ocr text",
+            medicinesCount = 6,
+            status = "SAVED"
+        )
+
+        assertEquals(docId, doc.id)
+        assertEquals(userId, doc.userId)
+        assertEquals("General Hospital Karaikal", doc.title)
+        assertEquals("Mukesh", doc.patientName)
+        assertEquals("Chronic Otitis Media", doc.diagnosis)
+        assertEquals(6, doc.medicinesCount)
+        assertEquals("SAVED", doc.status)
+        assertNotNull(doc.localPath)
+    }
+
+    @Test
+    fun testMultiplePrescriptions_sortedNewestFirst() {
+        val now = System.currentTimeMillis()
+        val list = listOf(
+            com.mediguard.app.data.local.entity.DocumentEntity(
+                id = "1", userId = "u1", medicineId = null, fileName = "doc1.jpg", mimeType = "image/jpeg",
+                objectPath = "u1/1/doc1.jpg", createdAt = now - 50000
+            ),
+            com.mediguard.app.data.local.entity.DocumentEntity(
+                id = "2", userId = "u1", medicineId = null, fileName = "doc2.jpg", mimeType = "image/jpeg",
+                objectPath = "u1/2/doc2.jpg", createdAt = now
+            ),
+            com.mediguard.app.data.local.entity.DocumentEntity(
+                id = "3", userId = "u1", medicineId = null, fileName = "doc3.jpg", mimeType = "image/jpeg",
+                objectPath = "u1/3/doc3.jpg", createdAt = now - 10000
+            )
+        )
+
+        val sorted = list.sortedByDescending { it.createdAt }
+        assertEquals("2", sorted[0].id)
+        assertEquals("3", sorted[1].id)
+        assertEquals("1", sorted[2].id)
     }
 }

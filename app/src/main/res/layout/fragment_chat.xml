@@ -102,6 +102,69 @@
 
     </LinearLayout>
 
+    <!-- Active Prescription Context Banner -->
+    <LinearLayout
+        android:id="@+id/layoutPrescriptionContext"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="8dp"
+        android:background="#E0F2F1"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/chatToolbar"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <ImageView
+            android:id="@+id/ivPrescriptionContextThumb"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:src="@drawable/ic_prescription_doc"
+            android:scaleType="centerCrop"
+            android:background="@drawable/bg_circle_mint"
+            android:padding="4dp"
+            android:contentDescription="Prescription Thumbnail" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="6dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Discussing your prescription"
+                android:textSize="11sp"
+                android:textColor="#00695C"
+                android:fontFamily="sans-serif-medium" />
+
+            <TextView
+                android:id="@+id/tvPrescriptionContextTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Prescription Report"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="#004D40"
+                android:singleLine="true"
+                android:ellipsize="end" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnClosePrescriptionContext"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_menu_close_clear_cancel"
+            app:tint="#004D40"
+            android:contentDescription="Clear prescription context" />
+    </LinearLayout>
+
     <!-- Chat Messages RecyclerView (Maximizes conversation space) -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvChat"
@@ -111,9 +174,64 @@
         android:paddingTop="8dp"
         android:paddingBottom="12dp"
         android:clipToPadding="false"
-        app:layout_constraintTop_toBottomOf="@id/chatToolbar"
-        app:layout_constraintBottom_toTopOf="@id/layoutAttachmentPreview"
+        app:layout_constraintTop_toBottomOf="@id/layoutPrescriptionContext"
+        app:layout_constraintBottom_toTopOf="@id/layoutChatError"
         tools:listitem="@layout/item_chat_message" />
+
+    <!-- Chat Error & Retry Banner -->
+    <LinearLayout
+        android:id="@+id/layoutChatError"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="8dp"
+        android:background="#FEF2F2"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/layoutAttachmentPreview">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:src="@android:drawable/stat_notify_error"
+            app:tint="#DC2626"
+            android:contentDescription="Error" />
+
+        <TextView
+            android:id="@+id/tvChatErrorMessage"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="4dp"
+            android:text="Couldn't connect to MediGuard right now. Check your connection and try again."
+            android:textColor="#991B1B"
+            android:textSize="12sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRetryMessage"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:text="Retry"
+            android:textColor="#DC2626"
+            android:textStyle="bold"
+            android:textSize="12sp"
+            android:paddingHorizontal="8dp"
+            android:minWidth="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp" />
+
+        <ImageButton
+            android:id="@+id/btnDismissChatError"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_menu_close_clear_cancel"
+            app:tint="#991B1B"
+            android:contentDescription="Dismiss" />
+    </LinearLayout>
 
     <!-- Attachment Preview Bar -->
     <LinearLayout

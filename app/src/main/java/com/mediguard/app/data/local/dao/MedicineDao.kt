@@ -110,4 +110,7 @@ interface MedicineDao {
 
     @Query("SELECT COUNT(*) FROM medicines WHERE userId = :guestUserId AND deletedAt IS NULL")
     suspend fun getGuestMedicinesCount(guestUserId: String): Int
+
+    @Query("SELECT * FROM medicines WHERE deletedAt IS NULL AND status = 'Active' AND remindersEnabled = 1")
+    suspend fun getAllActiveMedicinesWithReminders(): List<MedicineEntity>
 }

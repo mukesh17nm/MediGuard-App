@@ -13,7 +13,16 @@ data class DrugClinicalInfo(
     val brandNames: List<String>,
     val uses: String,
     val warnings: String,
-    val defaultRoute: String = "Oral"
+    val defaultRoute: String = "Oral",
+    val strengths: List<String> = emptyList(),
+    val dosageForms: List<String> = emptyList(),
+    val sideEffects: String = "",
+    val contraindications: String = "",
+    val interactions: String = "",
+    val ageSafety: String = "",
+    val sourceUrl: String = "",
+    val verificationStatus: String = "VERIFIED",
+    val ocrSpellingVariations: List<String> = emptyList()
 ) : Serializable
 
 object PrescriptionDrugKnowledge {
@@ -24,7 +33,8 @@ object PrescriptionDrugKnowledge {
             brandNames = listOf("Glucophage", "Fortamet", "Glumetza", "Glycomet", "Riomet"),
             uses = "Type 2 diabetes mellitus management, glycemic control, insulin sensitivity improvement.",
             warnings = "Take with meals to minimize GI distress. Boxed warning for lactic acidosis; avoid excessive alcohol. Monitor renal function.",
-            defaultRoute = "Oral"
+            defaultRoute = "Oral",
+            ocrSpellingVariations = listOf("metformn", "metformi", "glycomet", "glucophage")
         ),
         DrugClinicalInfo(
             genericName = "Amoxicillin",
@@ -59,7 +69,8 @@ object PrescriptionDrugKnowledge {
             brandNames = listOf("Protonix", "Pantocid", "Pan 40", "Pantodac", "Pantel", "Pantel 40", "Pantop"),
             uses = "Gastroesophageal reflux disease (GERD), acid peptic disorders, Zollinger-Ellison syndrome, erosive gastritis.",
             warnings = "Take 30 minutes before breakfast. Prolonged use requires monitoring for hypomagnesemia and fracture risk.",
-            defaultRoute = "Oral"
+            defaultRoute = "Oral",
+            ocrSpellingVariations = listOf("pan 40", "pan-40", "pantel 40", "pantocid 40", "pantoprazole 40")
         ),
         DrugClinicalInfo(
             genericName = "Azithromycin",
@@ -112,10 +123,11 @@ object PrescriptionDrugKnowledge {
         ),
         DrugClinicalInfo(
             genericName = "Paracetamol",
-            brandNames = listOf("Acetaminophen", "Tylenol", "Dolo", "Dolo 650", "Crocin", "Calpol", "Panadol", "Para", "Para 500", "P-500", "P 500"),
+            brandNames = listOf("Acetaminophen", "Tylenol", "Dolo", "Dolo 650", "Crocin", "Calpol", "Panadol", "Para", "Para 500", "P-500", "P 500", "Napa", "Pacimol", "Febrinil"),
             uses = "Mild-to-moderate pain relief (headache, post-surgical pain, body ache) and antipyretic (fever reduction).",
             warnings = "Maximum 4000mg per 24 hours. Hepatotoxicity (severe liver injury) risk with excessive dose or chronic alcohol consumption.",
-            defaultRoute = "Oral"
+            defaultRoute = "Oral",
+            ocrSpellingVariations = listOf("paracctamol", "paracetam0l", "paracetemol", "paracitamol", "paractamol", "dolo 650", "crocin-650", "dol0", "napa 500")
         ),
         DrugClinicalInfo(
             genericName = "Ibuprofen",
@@ -154,10 +166,14 @@ object PrescriptionDrugKnowledge {
         ),
         DrugClinicalInfo(
             genericName = "Aspirin",
-            brandNames = listOf("Ecosprin", "Bayer", "Disprin", "Bufferin"),
-            uses = "Secondary prevention of cardiovascular events, ischemic stroke prophylaxis, antiplatelet therapy, analgesic.",
-            warnings = "Risk of GI ulceration and bleeding. Contraindicated in children with viral infections due to Reye's syndrome risk.",
-            defaultRoute = "Oral"
+            brandNames = listOf("Ecosprin", "Bayer", "Disprin", "Bufferin", "Asprin"),
+            uses = "Pain and fever relief, secondary prevention of cardiovascular events, ischemic stroke prophylaxis, antiplatelet blood thinner.",
+            warnings = "Risk of GI ulceration and stomach bleeding. Take with food or milk. Contraindicated in children/teens with viral infections due to Reye's syndrome risk.",
+            defaultRoute = "Oral",
+            strengths = listOf("75 mg", "150 mg", "325 mg", "500 mg"),
+            dosageForms = listOf("tablet", "dispersible tablet", "gastro-resistant tablet"),
+            sideEffects = "Heartburn, nausea, abdominal discomfort, increased bleeding tendency, mild bruising.",
+            ocrSpellingVariations = listOf("asprin", "asprin tablet", "aspirin 75", "aspirin 150", "ecosprin", "ecosprin 75", "ecosprin 150", "disprin")
         ),
         DrugClinicalInfo(
             genericName = "Tramadol",
@@ -235,35 +251,285 @@ object PrescriptionDrugKnowledge {
             uses = "Dual-action leukotriene receptor antagonist and antihistamine for allergic rhinitis, upper respiratory inflammation, and post-nasal symptoms.",
             warnings = "May cause mild drowsiness or headache. Take preferably in the evening. Monitor for neuropsychiatric changes.",
             defaultRoute = "Oral"
+        ),
+        DrugClinicalInfo(
+            genericName = "Cefixime",
+            brandNames = listOf("Zifi", "Taxim-O", "Cefix", "Mahacef", "Suprax"),
+            uses = "Third-generation cephalosporin antibiotic for respiratory infections, otitis media, pharyngitis, and uncomplicated UTIs.",
+            warnings = "Contraindicated in cephalosporin allergy. Complete full treatment course. Take with or without food.",
+            defaultRoute = "Oral"
+        ),
+        DrugClinicalInfo(
+            genericName = "Amoxicillin and Clavulanate",
+            brandNames = listOf("Augmentin", "Clavam", "Moxikind CV", "Amoxyclav", "Augmentin 625", "Clavam 625"),
+            uses = "Broad-spectrum penicillin antibiotic with beta-lactamase inhibitor for bacterial infections (sinusitis, ear infections, respiratory, dental and skin infections).",
+            warnings = "Contraindicated in penicillin allergy or prior amoxicillin/clavulanate liver injury. Complete full course. Take with meals.",
+            defaultRoute = "Oral",
+            strengths = listOf("625 mg", "375 mg", "1000 mg", "228 mg/5ml"),
+            dosageForms = listOf("tablet", "syrup", "suspension"),
+            sideEffects = "Diarrhea, nausea, vomiting, loose stools, skin rash, mild stomach cramps.",
+            ocrSpellingVariations = listOf("augmentin 625", "clavam 625", "amoxyclav", "moxikind-cv", "augmentin", "auqmentin", "auqmentn", "augmentn", "auqmentn 625", "auqmentn 625my", "tab augmentin")
+        ),
+        DrugClinicalInfo(
+            genericName = "Enzoflam",
+            brandNames = listOf("Enzoflam", "Enzoflam-D", "Seradic-P", "Flanzen-P", "Zovera-D"),
+            uses = "Triple-action anti-inflammatory, analgesic, and anti-edema tablet (Diclofenac + Paracetamol + Serratiopeptidase) for acute pain, tooth extraction/dental surgery, sports injuries, and severe swelling.",
+            warnings = "Take strictly with or after meals with plenty of water. Contraindicated in active peptic ulcer, bleeding disorders, and severe kidney/liver disease. Avoid concurrent NSAIDs.",
+            defaultRoute = "Oral",
+            strengths = listOf("Tablet"),
+            dosageForms = listOf("tablet"),
+            sideEffects = "Nausea, heartburn, stomach discomfort, indigestion, mild dizziness.",
+            ocrSpellingVariations = listOf("enzoflam", "tab enzoflam", "tab. enzoflam", "enzoflam tab", "enzoflam-d", "enzoflam 1-0-1")
+        ),
+        DrugClinicalInfo(
+            genericName = "Pan-D",
+            brandNames = listOf("Pan-D", "Pantocid-D", "Pantop-D", "Pan D", "Pantodac D", "Dompan"),
+            uses = "Proton pump inhibitor + prokinetic combination (Pantoprazole + Domperidone) for GERD, acid reflux, gastritis, and preventing medication-induced nausea and gastric ulceration.",
+            warnings = "Take 30-60 minutes before breakfast / morning meal on an empty stomach. Swallow whole; do not chew. Monitor magnesium on long-term use.",
+            defaultRoute = "Oral",
+            strengths = listOf("40 mg", "Pan-D 40"),
+            dosageForms = listOf("capsule", "tablet"),
+            sideEffects = "Headache, dry mouth, mild abdominal fullness, diarrhea, flatulence.",
+            ocrSpellingVariations = listOf("pan-d", "pan d", "pand", "pantocid-d", "tab pan-d", "tab. pan-d", "cap pan-d", "pan-d 40", "pan d 40", "pan-d 40mg")
+        ),
+        DrugClinicalInfo(
+            genericName = "Hexigel",
+            brandNames = listOf("Hexigel", "Hexidine", "Clohex", "Rexidin", "Eludril", "Hexigel Gum Paint"),
+            uses = "Broad-spectrum oral antiseptic and gum paint (Chlorhexidine Gluconate) for gingivitis, bleeding swollen gums, oral ulcers, and post-dental surgical gum healing.",
+            warnings = "For topical application on gums only. Do not swallow. Avoid eating, drinking, or rinsing mouth for 15-30 minutes after application. Prolonged use may cause harmless, reversible tooth surface staining.",
+            defaultRoute = "Topical (Oral Mucosa)",
+            strengths = listOf("1% w/w"),
+            dosageForms = listOf("gum paint", "gel", "mouthwash"),
+            sideEffects = "Mild temporary tooth staining (removable by dental cleaning), bitter taste, mild transient gum tingling.",
+            ocrSpellingVariations = listOf("hexigel", "hexigel gum paint", "hexigel massage", "hexidine", "adv hexigel", "adv: hexigel", "adv: hexigel gum paint massage")
+        ),
+        DrugClinicalInfo(
+            genericName = "Ketorol-DT",
+            brandNames = listOf("Ketorol", "Ketorol-DT", "Ketoflam"),
+            uses = "Potent NSAID dispersible tablet for short-term relief of acute moderate to severe dental pain, toothache, and post-operative surgical pain.",
+            warnings = "Dispersible tablet: dissolve in a tablespoon of water before swallowing. Maximum use 5 consecutive days. Contraindicated in GI bleeding, ulcer, and renal failure.",
+            defaultRoute = "Oral",
+            strengths = listOf("10 mg"),
+            dosageForms = listOf("dispersible tablet"),
+            sideEffects = "Nausea, dyspepsia, abdominal pain, headache, drowsiness.",
+            ocrSpellingVariations = listOf("ketorol", "ketorol-dt", "ketorol dt", "tab ketorol")
+        ),
+        DrugClinicalInfo(
+            genericName = "Clotrimazole",
+            brandNames = listOf("Candid", "Candid Mouth Paint", "Canesten", "Surfaz"),
+            uses = "Antifungal medication for oral candidiasis (oral thrush), angular stomatitis, and localized fungal infections.",
+            warnings = "For topical oral application. Apply directly to lesions with clean cotton or applicator. Do not ingest large amounts.",
+            defaultRoute = "Topical (Oral Mucosa)",
+            strengths = listOf("1% w/v"),
+            dosageForms = listOf("mouth paint", "cream", "lotion"),
+            sideEffects = "Mild local irritation, stinging, or redness at application site.",
+            ocrSpellingVariations = listOf("candid", "candid mouth paint", "clotrimazole mouth paint")
+        ),
+        DrugClinicalInfo(
+            genericName = "Ondansetron",
+            brandNames = listOf("Zofran", "Emeset", "Ondem", "Vomikind"),
+            uses = "Prevention and management of nausea and vomiting induced by post-operative recovery, chemotherapy, or gastroenteritis.",
+            warnings = "May cause headache, constipation, or QT interval prolongation. Caution in patients with underlying cardiac arrhythmias.",
+            defaultRoute = "Oral"
+        ),
+        DrugClinicalInfo(
+            genericName = "Aceclofenac",
+            brandNames = listOf("Hifenac", "Zerodol", "Zerodol-P", "Zerodol-SP", "Aceclo"),
+            uses = "NSAID analgesic and anti-inflammatory for acute pain, osteoarthritis, rheumatoid arthritis, and post-surgical pain.",
+            warnings = "Take with or after food. Risk of gastrointestinal ulceration and renal impairment. Avoid in severe heart failure.",
+            defaultRoute = "Oral"
+        ),
+        DrugClinicalInfo(
+            genericName = "Diclofenac",
+            brandNames = listOf("Voltaren", "Voveran", "Diclogesic", "Cataflam"),
+            uses = "Potent NSAID for relief of acute pain, musculoskeletal disorders, migraine, and inflammatory conditions.",
+            warnings = "Boxed warning: Increased risk of cardiovascular thrombotic events and GI bleeding. Take with food or milk.",
+            defaultRoute = "Oral"
+        ),
+        DrugClinicalInfo(
+            genericName = "Rabeprazole",
+            brandNames = listOf("Aciphex", "Rablet", "Razo", "Happi", "Veloz"),
+            uses = "Proton pump inhibitor for GERD, active duodenal ulcer, and eradication of H. pylori.",
+            warnings = "Take 30 minutes before breakfast. Long-term use requires monitoring for hypomagnesemia and bone fracture risk.",
+            defaultRoute = "Oral"
+        ),
+        DrugClinicalInfo(
+            genericName = "Levofloxacin",
+            brandNames = listOf("Levaquin", "L-Cin", "Levomac"),
+            uses = "Fluoroquinolone antibiotic for severe community-acquired pneumonia, acute bacterial sinusitis, and complicated urinary tract infections.",
+            warnings = "Boxed warning: Tendinitis, tendon rupture, and peripheral neuropathy risk. Do not take with antacids or iron supplements.",
+            defaultRoute = "Oral"
+        ),
+        DrugClinicalInfo(
+            genericName = "Metronidazole",
+            brandNames = listOf("Flagyl", "Metrogyl"),
+            uses = "Antibacterial and antiprotozoal agent for anaerobic bacterial infections, amoebiasis, giardiasis, and surgical prophylaxis.",
+            warnings = "Strictly avoid alcohol during therapy and for 48 hours after (disulfiram-like reaction: severe nausea, vomiting, flushing).",
+            defaultRoute = "Oral"
+        ),
+        DrugClinicalInfo(
+            genericName = "Glimepiride",
+            brandNames = listOf("Amaryl", "Glimy", "Glimestar"),
+            uses = "Sulfonylurea antidiabetic for type 2 diabetes mellitus to stimulate pancreatic insulin release.",
+            warnings = "High risk of hypoglycemia (low blood sugar), especially if meals are skipped or delayed. Take with breakfast.",
+            defaultRoute = "Oral"
+        ),
+        DrugClinicalInfo(
+            genericName = "Moxifloxacin",
+            brandNames = listOf("Vigamox", "Moxicip", "Milflox", "Mahaflox", "Avelox"),
+            uses = "Bacterial conjunctivitis (eye infection), corneal ulcers, and respiratory bacterial infections.",
+            warnings = "Ophthalmic: Do not wear contact lenses during infection; complete full 7-day course. Systemic: Boxed warning for tendinitis and CNS effects.",
+            defaultRoute = "Ophthalmic/Otic Drops",
+            strengths = listOf("0.5%", "400 mg"),
+            dosageForms = listOf("eye drops", "tablet"),
+            sideEffects = "Transient eye irritation, stinging, conjunctival redness, dry eyes.",
+            contraindications = "Hypersensitivity to fluoroquinolones.",
+            ocrSpellingVariations = listOf("moxifloxacin eye drops", "vigamox", "moxicip", "moxicip eye drops", "milflox", "moxifloxacn")
+        ),
+        DrugClinicalInfo(
+            genericName = "Carboxymethylcellulose",
+            brandNames = listOf("Refresh Tears", "Celluvisc", "Refresh Plus", "LubiTears", "EcoTears", "Tears Plus"),
+            uses = "Ocular lubricant for the temporary relief of dry eyes, ocular burning, irritation, and discomfort from environmental exposure or digital strain.",
+            warnings = "Do not touch dropper tip to eye or any surface to prevent bacterial contamination. Replace cap immediately.",
+            defaultRoute = "Ophthalmic/Otic Drops",
+            strengths = listOf("0.5%", "1.0%"),
+            dosageForms = listOf("eye drops", "ophthalmic gel"),
+            sideEffects = "Temporary mild blurring of vision immediately following instillation.",
+            contraindications = "Hypersensitivity to carboxymethylcellulose sodium.",
+            ocrSpellingVariations = listOf("refresh tears", "celluvisc", "lubitears", "carboxymethylcellulose eye drops", "cmc eye drops")
+        ),
+        DrugClinicalInfo(
+            genericName = "Clonazepam",
+            brandNames = listOf("Rivotril", "Klonopin", "Clonafit", "Zapiz"),
+            uses = "Benzodiazepine for panic disorder, anxiety, and adjunctive treatment of seizure disorders.",
+            warnings = "Boxed warning: Concomitant use with opioids may result in profound sedation, respiratory depression, coma, and death. High dependency risk.",
+            defaultRoute = "Oral",
+            strengths = listOf("0.25 mg", "0.5 mg", "1 mg", "2 mg"),
+            dosageForms = listOf("tablet", "orally disintegrating tablet"),
+            sideEffects = "Drowsiness, ataxia, fatigue, memory impairment, dizziness.",
+            contraindications = "Significant hepatic impairment; acute narrow-angle glaucoma.",
+            ocrSpellingVariations = listOf("rivotril", "klonopin", "clonafit", "clonazepam 0.5")
+        ),
+        DrugClinicalInfo(
+            genericName = "Escitalopram",
+            brandNames = listOf("Lexapro", "Cipralex", "Nexito", "Nexcital", "Stalopam"),
+            uses = "Selective serotonin reuptake inhibitor (SSRI) for major depressive disorder and generalized anxiety disorder.",
+            warnings = "Boxed warning: Increased risk of suicidal thoughts in pediatric and young adult patients. Risk of serotonin syndrome. Do not stop abruptly.",
+            defaultRoute = "Oral",
+            strengths = listOf("5 mg", "10 mg", "20 mg"),
+            dosageForms = listOf("tablet", "oral solution"),
+            sideEffects = "Nausea, insomnia, ejaculation disorder, fatigue, somnolence, increased sweating.",
+            contraindications = "Concomitant use with MAO inhibitors or pimozide.",
+            ocrSpellingVariations = listOf("nexcital", "nexito", "lexapro", "cipralex", "escitalopram 10")
+        ),
+        DrugClinicalInfo(
+            genericName = "Propranolol",
+            brandNames = listOf("Inderal", "Indever", "Ciplar", "Inderen"),
+            uses = "Nonselective beta-blocker for hypertension, angina pectoris, cardiac arrhythmias, essential tremor, and migraine prophylaxis.",
+            warnings = "Boxed warning: Abrupt cessation can exacerbate angina and cause myocardial infarction. Taper gradually. Caution in asthma/COPD.",
+            defaultRoute = "Oral",
+            strengths = listOf("10 mg", "20 mg", "40 mg", "80 mg"),
+            dosageForms = listOf("tablet", "extended-release capsule"),
+            sideEffects = "Bradycardia, fatigue, cold extremities, sleep disturbances, postural dizziness.",
+            contraindications = "Cardiogenic shock, sinus bradycardia, second- or third-degree heart block, bronchial asthma.",
+            ocrSpellingVariations = listOf("indever", "inderen", "inderal", "ciplar", "propranolol 40")
         )
+    )
+
+    // Common conversational, institutional, and examination tokens that MUST NEVER be matched as medicines
+    private val NON_DRUG_COMMON_WORDS = setOf(
+        "happiness", "happy", "wishing", "welcome", "compliments", "regards", "thank", "thanks",
+        "serving", "service", "care", "eye", "eyes", "vision", "acuity", "refraction", "tonometry",
+        "pressure", "slit", "lamp", "fundus", "cornea", "lens", "retina", "macula", "pupil",
+        "normal", "abnormal", "distance", "near", "reading", "glasses", "spectacles", "chart",
+        "examination", "report", "hospital", "clinic", "healthcare", "center", "centre", "meenakshi",
+        "patient", "doctor", "history", "advice", "review", "findings", "investigation", "tests",
+        "morning", "afternoon", "night", "food", "meals", "water", "daily", "days", "weeks", "months"
     )
 
     /**
      * Find clinical drug information by matching name against generic or brand names.
+     * Uses strict whole-word boundary matching and explicit negative filtering.
+     * Unsafe substring matching is strictly prohibited to prevent false positives like
+     * "With Happiness" matching "Happi" (Rabeprazole).
      */
     fun findDrugInfo(rawName: String): DrugClinicalInfo? {
         val cleanName = rawName.trim().lowercase(Locale.ROOT)
         if (cleanName.length < 3) return null
 
-        // 1. Direct or substring match on generic name
+        val stopWords = setOf("tab", "cap", "syr", "inj", "the", "and", "for", "age", "sex", "day", "date", "dr", "pt", "null", "with")
+        if (stopWords.contains(cleanName)) return null
+
+        // Check if input is a known non-drug word or institutional phrase
+        if (NON_DRUG_COMMON_WORDS.contains(cleanName)) return null
+        val tokens = cleanName.split(Regex("""[^a-zA-Z0-9]+""")).filter { it.isNotBlank() }
+        if (tokens.isNotEmpty() && tokens.all { NON_DRUG_COMMON_WORDS.contains(it) || stopWords.contains(it) }) {
+            return null
+        }
+
+        // 1. Exact match on generic or brand names
         for (drug in DRUG_DATABASE) {
-            val genericLower = drug.genericName.lowercase(Locale.ROOT)
-            if (cleanName.contains(genericLower) || genericLower.contains(cleanName)) {
-                return drug
+            if (cleanName == drug.genericName.lowercase(Locale.ROOT)) return drug
+            for (brand in drug.brandNames) {
+                if (cleanName == brand.lowercase(Locale.ROOT)) return drug
             }
         }
 
-        // 2. Match on brand names
+        // 2. Strict whole-word token boundary matching (e.g. "Tab Augmentin 625" -> matches "augmentin")
+        // NEVER matches a substring inside another word (e.g. "happi" inside "happiness" is strictly prevented)
         for (drug in DRUG_DATABASE) {
+            val genLower = drug.genericName.lowercase(Locale.ROOT)
+            if (matchesWholeWord(cleanName, genLower)) return drug
             for (brand in drug.brandNames) {
-                val brandLower = brand.lowercase(Locale.ROOT)
-                if (cleanName.contains(brandLower) || brandLower.contains(cleanName)) {
+                val bLower = brand.lowercase(Locale.ROOT)
+                if (matchesWholeWord(cleanName, bLower)) return drug
+            }
+        }
+
+        // 3. Exact word match on individual clean tokens (min 4 characters, excluding non-drug words)
+        for (token in tokens) {
+            if (token.length < 4 || NON_DRUG_COMMON_WORDS.contains(token) || stopWords.contains(token)) continue
+            for (drug in DRUG_DATABASE) {
+                val genLower = drug.genericName.lowercase(Locale.ROOT)
+                if (token == genLower || genLower.split(" ").any { it == token }) {
+                    return drug
+                }
+                for (brand in drug.brandNames) {
+                    val bLower = brand.lowercase(Locale.ROOT)
+                    if (token == bLower || bLower.split(" ").any { it == token }) {
+                        return drug
+                    }
+                }
+            }
+        }
+
+        // 4. Strict match against known OCR spelling variations
+        for (drug in DRUG_DATABASE) {
+            for (variation in drug.ocrSpellingVariations) {
+                val varLower = variation.lowercase(Locale.ROOT)
+                if (cleanName == varLower || matchesWholeWord(cleanName, varLower)) {
                     return drug
                 }
             }
         }
 
         return null
+    }
+
+    /**
+     * Normalizes a raw OCR extracted medicine name into canonical form.
+     * If matched in verified clinical database, returns the standard generic name.
+     */
+    fun normalizeMedicineName(rawName: String): String {
+        val info = findDrugInfo(rawName)
+        return info?.genericName ?: rawName.trim().replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
+    }
+
+    fun matchesWholeWord(text: String, target: String): Boolean {
+        if (target.isBlank() || text.isBlank()) return false
+        // Word boundary regex ensures target is surrounded by word boundaries, preventing inside-word matches
+        val pattern = Regex("""\b${Regex.escape(target)}\b""", RegexOption.IGNORE_CASE)
+        return pattern.containsMatchIn(text)
     }
 
     /**

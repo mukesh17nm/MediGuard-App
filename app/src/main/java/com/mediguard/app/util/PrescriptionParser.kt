@@ -3,6 +3,7 @@ package com.mediguard.app.util
 import com.mediguard.app.domain.medical.PrescriptionDrugKnowledge
 import com.mediguard.app.domain.model.ExtractedMedicine
 import com.mediguard.app.domain.model.FieldConfidence
+import com.mediguard.app.domain.model.MedicalDocumentType
 import com.mediguard.app.domain.model.PrescriptionSummary
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -12,7 +13,7 @@ import java.util.UUID
 object PrescriptionParser {
 
     private val STRENGTH_REGEX = Regex(
-        """\b(\d+(?:\.\d+)?)\s*(mg|mcg|g|gm|ml|iu|IU|%|units|mEq)\b""",
+        """\b(\d+(?:\.\d+)?)\s*(mg|mcg|g|gm|ml|iu|IU|%|units|mEq)(?!\w)""",
         RegexOption.IGNORE_CASE
     )
 
@@ -33,9 +34,10 @@ object PrescriptionParser {
     private val COMMON_DRUG_PREFIXES = listOf(
         "tab.", "tab", "tablet", "t.", "t ",
         "cap.", "cap", "capsule", "c.", "c ",
-        "syr.", "syr", "syrup", "inj.", "inj", "injection", "i.",
+        "syr.", "syr", "syrup", "syp.", "syp", "inj.", "inj", "injection", "i.",
         "oint.", "oint", "ointment", "drops", "inhaler",
-        "susp.", "susp", "suspension", "cream", "gel"
+        "susp.", "susp", "suspension", "cream", "gel",
+        "adv:", "adv.", "rx:", "rx"
     )
 
     // Form/administrative keywords that MUST NEVER be parsed as medicines
@@ -51,7 +53,12 @@ object PrescriptionParser {
         "ward and unit", "ward", "unit", "i.p. no.", "i.p. no", "ip no.", "ip no",
         "date of admission", "date of discharge", "doa", "dod", "treatment given",
         "discharge slip", "discharge summary", "surgery", "operation", "procedure",
-        "suture removal", "department", "dept"
+        "suture removal", "department", "dept",
+        // Eye examination / Optical keywords
+        "visual acuity", "refraction", "tonometry", "slit lamp", "fundus", "retina",
+        "cornea", "intraocular pressure", "iop", "spectacle", "glasses", "vision",
+        "distant vision", "near vision", "with happiness", "wishing you", "speedy recovery",
+        "compliments", "welcome"
     )
 
     private val NON_MEDICINE_EXACT_OR_PREFIX = setOf(
@@ -62,10 +69,19 @@ object PrescriptionParser {
         "history", "investigation", "lab", "test", "advice", "follow up", "next visit",
         "ward and unit", "ward", "unit", "i.p. no", "ip no", "ip", "doa", "dod",
         "date of admission", "date of discharge", "treatment given", "surgery",
-        "discharge slip", "discharge summary", "suture removal", "department", "dept"
+        "discharge slip", "discharge summary", "suture removal", "department", "dept",
+        "visual acuity", "refraction", "tonometry", "slit lamp", "fundus", "retina",
+        "cornea", "intraocular pressure", "iop", "spectacle", "glasses", "vision",
+        "distant vision", "near vision", "with happiness", "wishing you", "speedy recovery",
+        "happiness"
     )
 
+    fun determineDocumentType(rawText: String): MedicalDocumentType {
+        return MedicalReportParser.determineDocumentType(rawText)
+    }
+
     fun parsePrescriptionText(rawText: String): PrescriptionSummary {
+        val docType = determineDocumentType(rawText)
         val lines = rawText.lines()
             .map { it.trim() }
             .filter { it.isNotEmpty() }
@@ -88,9 +104,11 @@ object PrescriptionParser {
         val warnings = mutableListOf<String>()
 
         // 1. Metadata extraction (Doctor, Hospital, Patient, IP No, Dates, Diagnosis, Surgery, Follow-up)
-        for (line in lines) {
+        for (i in lines.indices) {
+            val line = lines[i]
             val strippedLine = stripListPrefix(line)
             val lower = strippedLine.lowercase(Locale.ROOT)
+            val nextLine = lines.getOrNull(i + 1)?.let { stripListPrefix(it) }?.takeIf { it.isNotBlank() }
 
             // Doctor / Clinic / Hospital Name
             if (doctorOrClinic == null) {
@@ -119,18 +137,26 @@ object PrescriptionParser {
                 }
             }
 
-            // Patient Name
+            // Patient Name (handles both inline label and multi-line label)
             if (patientName == null) {
                 val ptMatch = Regex(
-                    """(?:patient(?:\s*name)?|pt(?:\s*name)?|name)\s*[:\-]\s*([A-Za-z\s\.]+)(?:,|\n|$)""",
+                    """(?:patient(?:\s*name)?|pt(?:\s*name)?|\bname)\s*[:\-]\s*([A-Za-z\s\.]+?)(?=\s*(?:[(,;\n]|\bage\b|\bsex\b|\bgender\b|\bip\b|\bward\b|\bdate\b|$))""",
                     RegexOption.IGNORE_CASE
                 ).find(strippedLine)
+
                 if (ptMatch != null) {
                     val nameFound = ptMatch.groupValues[1].trim()
                     if (nameFound.length in 2..40 && !nameFound.equals("null", ignoreCase = true) &&
                         !nameFound.equals("m", ignoreCase = true) && !nameFound.equals("f", ignoreCase = true)
                     ) {
                         patientName = nameFound
+                    }
+                } else if (Regex("""^(?:patient(?:\s*name)?|pt(?:\s*name)?|\bname)\s*[:\-]?\s*$""", RegexOption.IGNORE_CASE).matches(strippedLine)) {
+                    // Check next line for patient name
+                    if (nextLine != null && !isAdministrativeLine(nextLine) && nextLine.length in 2..40 &&
+                        nextLine.all { it.isLetter() || it.isWhitespace() || it == '.' }
+                    ) {
+                        patientName = nextLine.trim()
                     }
                 }
             }
@@ -140,6 +166,16 @@ object PrescriptionParser {
                 val ageMatch = Regex("""\bage\s*[:\-]?\s*(\d{1,3}(?:\s*(?:yrs?|years?))?)\b""", RegexOption.IGNORE_CASE).find(strippedLine)
                 if (ageMatch != null) {
                     age = ageMatch.groupValues[1].trim()
+                } else if (Regex("""^age\s*[:\-]?\s*$""", RegexOption.IGNORE_CASE).matches(strippedLine) && nextLine != null) {
+                    val nextAgeMatch = Regex("""^(\d{1,3}(?:\s*(?:yrs?|years?))?)$""", RegexOption.IGNORE_CASE).find(nextLine)
+                    if (nextAgeMatch != null) {
+                        age = nextAgeMatch.groupValues[1].trim()
+                    }
+                } else {
+                    val standaloneAge = Regex("""\b(\d{1,3}\s*(?:yrs?|years?))\b""", RegexOption.IGNORE_CASE).find(strippedLine)
+                    if (standaloneAge != null) {
+                        age = standaloneAge.groupValues[1].trim()
+                    }
                 }
             }
 
@@ -153,6 +189,15 @@ object PrescriptionParser {
                         "f", "female" -> "Female"
                         else -> s.replaceFirstChar { it.uppercase() }
                     }
+                } else if (Regex("""^(?:sex|gender)\s*[:\-]?\s*$""", RegexOption.IGNORE_CASE).matches(strippedLine) && nextLine != null) {
+                    val s = nextLine.trim().lowercase(Locale.ROOT)
+                    if (s == "m" || s == "male") sex = "Male"
+                    else if (s == "f" || s == "female") sex = "Female"
+                } else {
+                    val standaloneSex = Regex("""\b(male|female)\b""", RegexOption.IGNORE_CASE).find(strippedLine)
+                    if (standaloneSex != null) {
+                        sex = standaloneSex.groupValues[1].lowercase(Locale.ROOT).replaceFirstChar { it.uppercase() }
+                    }
                 }
             }
 
@@ -165,8 +210,14 @@ object PrescriptionParser {
                     """(?:i\.?p\.?\s*(?:no\.?|number)?|ip\s*no\.?)\s*[:\-]?\s*(\d+[\w\-]*)""",
                     RegexOption.IGNORE_CASE
                 ).find(strippedLine)
+
                 if (ipMatch != null) {
                     ipNo = ipMatch.groupValues[1].trim()
+                } else if (Regex("""^(?:i\.?p\.?\s*(?:no\.?|number)?|ip\s*no\.?)\s*[:\-]?\s*$""", RegexOption.IGNORE_CASE).matches(strippedLine) && nextLine != null) {
+                    val nextIpMatch = Regex("""^(\d+[\w\-]*)""").find(nextLine)
+                    if (nextIpMatch != null) {
+                        ipNo = nextIpMatch.groupValues[1].trim()
+                    }
                 }
             }
 
@@ -175,6 +226,9 @@ object PrescriptionParser {
                 val admMatch = Regex("""(?:date\s*of\s*admission|admission\s*date|doa)\s*[:\-]?\s*(\d{1,2}[/\-\.]\d{1,2}[/\-\.]\d{2,4})""", RegexOption.IGNORE_CASE).find(strippedLine)
                 if (admMatch != null) {
                     admissionDate = admMatch.groupValues[1].trim()
+                } else if (Regex("""^(?:date\s*of\s*admission|admission\s*date|doa)\s*[:\-]?\s*$""", RegexOption.IGNORE_CASE).matches(strippedLine) && nextLine != null) {
+                    val nextDate = Regex("""(\d{1,2}[/\-\.]\d{1,2}[/\-\.]\d{2,4})""").find(nextLine)
+                    if (nextDate != null) admissionDate = nextDate.groupValues[1].trim()
                 }
             }
 
@@ -183,6 +237,9 @@ object PrescriptionParser {
                 val disMatch = Regex("""(?:date\s*of\s*discharge|discharge\s*date|dod)\s*[:\-]?\s*(\d{1,2}[/\-\.]\d{1,2}[/\-\.]\d{2,4})""", RegexOption.IGNORE_CASE).find(strippedLine)
                 if (disMatch != null) {
                     dischargeDate = disMatch.groupValues[1].trim()
+                } else if (Regex("""^(?:date\s*of\s*discharge|discharge\s*date|dod)\s*[:\-]?\s*$""", RegexOption.IGNORE_CASE).matches(strippedLine) && nextLine != null) {
+                    val nextDate = Regex("""(\d{1,2}[/\-\.]\d{1,2}[/\-\.]\d{2,4})""").find(nextLine)
+                    if (nextDate != null) dischargeDate = nextDate.groupValues[1].trim()
                 }
             }
 
@@ -208,13 +265,17 @@ object PrescriptionParser {
             // Diagnosis
             if (diagnosis == null) {
                 val diagMatch = Regex(
-                    """(?:diagnosis\s*(?:&|and)\s*treatment|provisional\s*diagnosis|diagnosis|dx)\s*[:\-]\s*([^\n\r]+)""",
+                    """(?:diagnosis\s*(?:&|and)\s*treatment|provisional\s*diagnosis|\bdiagnosis\b|\bdx\b)\s*[:\-]\s*([^\n\r]+)""",
                     RegexOption.IGNORE_CASE
                 ).find(strippedLine)
                 if (diagMatch != null) {
                     val candidateDiag = diagMatch.groupValues[1].trim()
                     if (candidateDiag.isNotBlank() && candidateDiag.length in 2..100) {
                         diagnosis = candidateDiag
+                    }
+                } else if (Regex("""^(?:diagnosis\s*(?:&|and)\s*treatment|provisional\s*diagnosis|\bdiagnosis\b|\bdx\b)\s*[:\-]?\s*$""", RegexOption.IGNORE_CASE).matches(strippedLine)) {
+                    if (nextLine != null && !isAdministrativeLine(nextLine) && nextLine.length in 2..100) {
+                        diagnosis = nextLine.trim()
                     }
                 }
             }
@@ -229,6 +290,10 @@ object PrescriptionParser {
                     val candidateSurg = surgMatch.groupValues[1].trim()
                     if (candidateSurg.isNotBlank() && candidateSurg.length in 2..100) {
                         surgeryOrProcedure = candidateSurg
+                    }
+                } else if (Regex("""^(?:treatment\s*given|surgery(?:\s*done)?|procedure|operation|operative\s*findings)\s*[:\-]?\s*$""", RegexOption.IGNORE_CASE).matches(strippedLine)) {
+                    if (nextLine != null && !isAdministrativeLine(nextLine) && nextLine.length in 2..100) {
+                        surgeryOrProcedure = nextLine.trim()
                     }
                 }
             }
@@ -252,26 +317,17 @@ object PrescriptionParser {
             }
         }
 
-        // 2. Identify and parse medicine lines
-        for (line in lines) {
-            val stripped = stripListPrefix(line)
-            val lower = stripped.lowercase(Locale.ROOT)
-
-            // Strictly skip administrative, advice, or suture removal lines
-            if (isAdministrativeLine(line) || lower.contains("suture removal") || lower.startsWith("advice:") || lower == "advice") {
-                continue
-            }
-
-            if (mightBeMedicineLine(line)) {
-                val med = parseSingleMedicineLine(line, prescriptionDateMs)
-                if (med != null) {
-                    extractedMedicines.add(med)
-                }
+        // 2. Identify and parse medicine lines (with multi-line continuation assembly)
+        val medicineBlocks = assembleMedicineBlocks(lines)
+        for (block in medicineBlocks) {
+            val med = parseSingleMedicineLine(block, prescriptionDateMs)
+            if (med != null) {
+                extractedMedicines.add(med)
             }
         }
 
         if (extractedMedicines.isEmpty()) {
-            warnings.add("No explicit medicines could be automatically structured. Please review the OCR text or add medicines manually.")
+            warnings.add("No clearly identifiable prescribed medicines found. Please review the document or add a medicine manually if one was prescribed.")
         } else {
             val unconfirmedCount = extractedMedicines.count { it.needsConfirmation }
             if (unconfirmedCount > 0) {
@@ -280,6 +336,31 @@ object PrescriptionParser {
         }
 
         val diagnosisMeaning = PrescriptionDrugKnowledge.getDiagnosisExplanation(diagnosis, surgeryOrProcedure)
+
+        val eyeReport = if (docType == MedicalDocumentType.MEDICAL_EXAMINATION ||
+            rawText.contains("visual acuity", ignoreCase = true) ||
+            rawText.contains("refraction", ignoreCase = true) ||
+            rawText.contains("tonometry", ignoreCase = true) ||
+            rawText.contains("slit lamp", ignoreCase = true) ||
+            rawText.contains("fundus", ignoreCase = true)
+        ) {
+            EyeReportParser.parseEyeReport(rawText)
+        } else null
+
+        val medicalReport = if (docType == MedicalDocumentType.BLOOD_TEST ||
+            docType == MedicalDocumentType.URINE_TEST ||
+            docType == MedicalDocumentType.IMAGING_REPORT ||
+            docType == MedicalDocumentType.LABORATORY_REPORT ||
+            docType == MedicalDocumentType.DISCHARGE_SUMMARY ||
+            rawText.contains("hemoglobin", ignoreCase = true) ||
+            rawText.contains("blood sugar", ignoreCase = true) ||
+            rawText.contains("lipid profile", ignoreCase = true) ||
+            rawText.contains("creatinine", ignoreCase = true) ||
+            rawText.contains("findings:", ignoreCase = true) ||
+            rawText.contains("impression:", ignoreCase = true)
+        ) {
+            MedicalReportParser.parseMedicalReport(rawText, docType)
+        } else null
 
         return PrescriptionSummary(
             doctorOrClinic = doctorOrClinic,
@@ -298,12 +379,89 @@ object PrescriptionParser {
             admissionDate = admissionDate,
             dischargeDate = dischargeDate,
             followUp = followUp,
-            diagnosisMeaning = diagnosisMeaning
+            diagnosisMeaning = diagnosisMeaning,
+            documentType = docType,
+            eyeReport = eyeReport,
+            medicalReport = medicalReport
         )
     }
 
+    private fun assembleMedicineBlocks(lines: List<String>): List<String> {
+        val blocks = mutableListOf<String>()
+        var currentBlock: StringBuilder? = null
+
+        for (line in lines) {
+            val trimmed = line.trim()
+            if (trimmed.isBlank()) continue
+
+            // If administrative header, finish current block
+            if (isAdministrativeLine(trimmed)) {
+                if (currentBlock != null) {
+                    blocks.add(currentBlock.toString())
+                    currentBlock = null
+                }
+                continue
+            }
+
+            val isNewMed = startsNewMedicine(trimmed)
+            if (isNewMed) {
+                if (currentBlock != null) {
+                    blocks.add(currentBlock.toString())
+                }
+                currentBlock = StringBuilder(trimmed)
+            } else if (currentBlock != null && isContinuationLine(trimmed)) {
+                currentBlock.append(" ").append(trimmed)
+            } else if (mightBeMedicineLine(trimmed)) {
+                if (currentBlock != null) {
+                    blocks.add(currentBlock.toString())
+                }
+                currentBlock = StringBuilder(trimmed)
+            }
+        }
+
+        if (currentBlock != null) {
+            blocks.add(currentBlock.toString())
+        }
+        return blocks
+    }
+
+    private fun startsNewMedicine(line: String): Boolean {
+        val trimmed = line.trim()
+        val stripped = stripListPrefix(trimmed)
+        if (isAdministrativeLine(stripped)) return false
+
+        val lower = stripped.lowercase(Locale.ROOT)
+        val hasListPrefix = Regex("""^\s*(?:\d+[\.\)\-]|[a-zA-Z][\.\)]|[-•*])\s+""").containsMatchIn(trimmed)
+        val hasDrugPrefix = COMMON_DRUG_PREFIXES.any {
+            lower.startsWith("$it ") || lower.startsWith("$it.") || lower.startsWith("$it:") || lower.startsWith(it)
+        }
+        val isKnown = PrescriptionDrugKnowledge.isKnownMedicine(lower)
+        val hasStrength = STRENGTH_REGEX.containsMatchIn(stripped)
+        val hasImplicitStrength = Regex("""\b(?:[A-Za-z\+\s]+)\s+(1|2|2\.5|5|10|15|20|25|30|40|50|75|100|125|150|200|250|300|375|400|500|600|625|650|850|1000|1\.5)\b""").containsMatchIn(stripped)
+
+        if (hasListPrefix && (hasDrugPrefix || isKnown || hasStrength || hasImplicitStrength)) return true
+        if (hasDrugPrefix) return true
+        if (isKnown && (hasStrength || hasImplicitStrength || mightBeMedicineLine(line))) return true
+
+        return false
+    }
+
+    private fun isContinuationLine(line: String): Boolean {
+        val trimmed = line.trim()
+        if (isAdministrativeLine(trimmed)) return false
+
+        val hasFrequency = NUMERIC_FREQUENCY_REGEX.containsMatchIn(trimmed) ||
+                Regex("""\b(od|bd|bid|tds|tid|qid|hs|sos|daily|once daily|twice daily|thrice daily)\b""", RegexOption.IGNORE_CASE).containsMatchIn(trimmed)
+        val hasDose = DOSE_REGEX.containsMatchIn(trimmed)
+        val hasDuration = DURATION_REGEX.containsMatchIn(trimmed)
+        val hasMealInstructions = Regex("""\b(before\s*(?:food|meals?|breakfast|dinner|lunch)|after\s*(?:food|meals?|breakfast|dinner|lunch)|with\s*(?:food|meals?|breakfast|dinner|lunch)|empty\s*stomach|ac|pc)\b""", RegexOption.IGNORE_CASE).containsMatchIn(trimmed)
+        val hasSpecial = Regex("""\b(at bedtime|with warm water|do not crush|after dinner)\b""", RegexOption.IGNORE_CASE).containsMatchIn(trimmed)
+
+        return (hasFrequency || hasDose || hasDuration || hasMealInstructions || hasSpecial) && !startsNewMedicine(line)
+    }
+
     private fun stripListPrefix(line: String): String {
-        return line.replace(Regex("""^\s*(?:\d+[\.\)\-]\s*|[a-zA-Z][\.\)]\s+|[-•*]\s*)"""), "").trim()
+        return line.replace(Regex("""^\s*(?:\d+[\.\)\-](?!\d)\s*|[a-zA-Z][\.\)]\s+|[-•*]\s*)"""), "").trim()
     }
 
     fun isAdministrativeLine(line: String): Boolean {
@@ -319,10 +477,24 @@ object PrescriptionParser {
         // Rx symbol alone
         if (Regex("""^(rx|r/x|r\.x\.)[:\s]*$""", RegexOption.IGNORE_CASE).matches(lower)) return true
 
+        // Check strictly excluded form prefixes first - these are NEVER medicines
+        val strictlyExcludedPrefixes = listOf(
+            "address", "addr", "sex", "gender", "age", "occupation", "occ", "clinic", "hospital",
+            "department", "dept", "ward and unit", "ward", "unit", "i.p. no.", "i.p. no", "ip no.", "ip no", "ip",
+            "date of admission", "date of discharge", "doa", "dod", "discharge slip", "discharge summary",
+            "suture removal", "dr.", "dr ", "doctor", "physician", "patient", "name:", "signature",
+            "phone", "tel", "email", "bp:", "pulse", "weight", "wt:", "height", "ht:", "follow up", "next visit"
+        )
+        for (p in strictlyExcludedPrefixes) {
+            if (lower == p || lower.startsWith("$p:") || lower.startsWith("$p-") || lower.startsWith("$p ") || lower.startsWith("$p/")) {
+                return true
+            }
+        }
+
         // Check if line starts with or is an excluded form keyword
         for (kw in EXCLUDED_FORM_KEYWORDS) {
             if (lower == kw || lower.startsWith("$kw:") || lower.startsWith("$kw-") || lower.startsWith("$kw ") || lower.startsWith("$kw/")) {
-                // If it has strong medicine keywords, ensure it's not a mixed label
+                // If it has strong medicine keywords (e.g. "treatment given: Tab Amoxicillin 500mg"), ensure it's not a mixed label
                 if (!containsStrongMedicineSignal(lower)) {
                     return true
                 }
@@ -359,7 +531,9 @@ object PrescriptionParser {
         }
         val hasStrength = STRENGTH_REGEX.containsMatchIn(lower)
         val isKnown = PrescriptionDrugKnowledge.isKnownMedicine(lower)
-        return (hasPrefix || hasStrength || isKnown)
+        val hasFrequency = NUMERIC_FREQUENCY_REGEX.containsMatchIn(lower) ||
+                Regex("""\b(od|bd|bid|tds|tid|qid|hs|sos|1-0-1|1-1-1|1-0-0|0-0-1|0-1-0|0-1-1)\b""", RegexOption.IGNORE_CASE).containsMatchIn(lower)
+        return (hasPrefix || hasStrength || isKnown || hasFrequency)
     }
 
     fun mightBeMedicineLine(line: String): Boolean {
@@ -371,12 +545,29 @@ object PrescriptionParser {
 
         val lower = stripped.lowercase(Locale.ROOT)
 
+        // Slogans, courtesy remarks and non-medical greetings MUST NEVER be medicine lines
+        if (lower.contains("happiness") || lower.contains("wishing") || lower.contains("compliments") ||
+            lower.contains("welcome") || lower.contains("speedy recovery") || lower.contains("thank you")
+        ) {
+            return false
+        }
+
+        // Examination and optical measurements (e.g. visual acuity 6/6, refraction SPH/CYL/AXIS, tonometry IOP)
+        if (Regex("""\b(6/\d+|20/\d+|\bsph\b|\bcyl\b|\baxis\b|\bva\b|\bn6\b|\biop\b|\bnct\b|\bat\b|\bv\/a\b)\b""", RegexOption.IGNORE_CASE).containsMatchIn(lower)) {
+            if (!containsStrongMedicineSignal(lower)) {
+                return false
+            }
+        }
+
         val hasCommonPrefix = COMMON_DRUG_PREFIXES.any {
-            lower.startsWith("$it ") || lower.startsWith("$it.") || lower.startsWith("$it:")
+            lower.startsWith("$it ") || lower.startsWith("$it.") || lower.startsWith("$it:") || lower.startsWith(it)
         }
         val hasStrength = STRENGTH_REGEX.containsMatchIn(stripped)
+        val hasImplicitStrength = Regex("""\b(?:[A-Za-z\+\s]+)\s+(5|10|15|20|25|30|40|50|75|100|125|150|200|250|300|375|400|500|600|625|650|850|1000|1\.5)\b""").containsMatchIn(stripped)
         val hasFrequency = NUMERIC_FREQUENCY_REGEX.containsMatchIn(stripped) ||
                 Regex("""\b(od|bd|bid|tds|tid|qid|hs|sos|daily|once daily|twice daily)\b""", RegexOption.IGNORE_CASE).containsMatchIn(stripped)
+        val hasDose = DOSE_REGEX.containsMatchIn(stripped)
+        val hasDuration = DURATION_REGEX.containsMatchIn(stripped)
         val isKnown = PrescriptionDrugKnowledge.isKnownMedicine(lower)
 
         // If line has a list prefix, it MUST also have a drug prefix, strength, frequency, or be a known medicine
@@ -384,9 +575,9 @@ object PrescriptionParser {
         val hasListPrefix = Regex("""^\s*(?:\d+[\.\)\-]|[a-zA-Z][\.\)]|[-•*])\s+""").containsMatchIn(trimmed)
 
         return if (hasListPrefix) {
-            hasCommonPrefix || hasStrength || hasFrequency || isKnown
+            hasCommonPrefix || hasStrength || hasImplicitStrength || hasFrequency || hasDose || isKnown
         } else {
-            hasCommonPrefix || hasStrength || (hasFrequency && isKnown) || isKnown
+            hasCommonPrefix || hasStrength || hasImplicitStrength || (hasFrequency && (hasDose || hasDuration || isKnown)) || isKnown
         }
     }
 
@@ -397,26 +588,40 @@ object PrescriptionParser {
 
         var workingText = cleanedLine
 
-        // Extract Strength (e.g. 500mg, 650 mg, or implicit mg like Para 500, Pantel 40)
+        // Extract Strength (e.g. 500mg, 650 mg, compound 120mg/5ml, or implicit mg like Para 500, Pantel 40, Augmentin 625)
         var strength: String? = null
-        val strengthMatch = STRENGTH_REGEX.find(workingText)
-        if (strengthMatch != null) {
-            val amount = strengthMatch.groupValues[1]
-            val unit = strengthMatch.groupValues[2]
-            strength = "$amount $unit"
+        val compoundMatch = Regex("""\b(\d+(?:\.\d+)?)\s*(mg|mcg|g)\s*/\s*(\d+(?:\.\d+)?)\s*ml\b""", RegexOption.IGNORE_CASE).find(workingText)
+        if (compoundMatch != null) {
+            val amount = compoundMatch.groupValues[1]
+            val unit = compoundMatch.groupValues[2]
+            val ml = compoundMatch.groupValues[3]
+            strength = "$amount $unit/${ml}ml"
         } else {
-            // Check for standalone numeric strength after drug name (e.g., "Para 500", "Pantel 40", "Dolo 650")
-            val implicitMatch = Regex("""\b(?:[A-Za-z\+\s]+)\s+(5|10|20|25|40|50|75|100|150|200|250|400|500|650|850|1000)\b""").find(workingText)
-            if (implicitMatch != null) {
-                val amt = implicitMatch.groupValues[1]
-                strength = "$amt mg"
+            val strengthMatch = STRENGTH_REGEX.find(workingText)
+            if (strengthMatch != null) {
+                val amount = strengthMatch.groupValues[1]
+                val unit = strengthMatch.groupValues[2]
+                strength = "$amount $unit"
+            } else {
+                // Check for standalone numeric strength after drug name (e.g., "Para 500", "Pantel 40", "Augmentin 625", "Dolo 650")
+                val implicitMatch = Regex("""\b(?:[A-Za-z\+\s]+)\s+(1|2|2\.5|5|10|15|20|25|30|40|50|75|100|125|150|200|250|300|375|400|500|600|625|650|850|1000|1\.5)\b""").find(workingText)
+                if (implicitMatch != null) {
+                    val amt = implicitMatch.groupValues[1]
+                    strength = if (amt == "1.5") "1.5 g" else "$amt mg"
+                }
             }
         }
 
         // Extract Dosage (e.g. 1 tablet, 2 capsules, 5 ml)
+        // Mask out the compound concentration (e.g. 120mg/5ml) so DOSE_REGEX does not mistake "5ml" inside the strength for the prescribed dose volume!
         var dosage: String? = null
         var dosageUnit: String? = null
-        val doseMatch = DOSE_REGEX.find(workingText)
+        val textForDose = if (compoundMatch != null) {
+            workingText.replaceRange(compoundMatch.range, " [CONCENTRATION] ")
+        } else {
+            workingText
+        }
+        val doseMatch = DOSE_REGEX.find(textForDose)
         if (doseMatch != null) {
             val doseAmount = doseMatch.groupValues[1]
             val unit = normalizeDoseUnit(doseMatch.groupValues[2])
@@ -435,7 +640,7 @@ object PrescriptionParser {
             val lowerLine = workingText.lowercase(Locale.ROOT)
             when {
                 lowerLine.contains("inj") || lowerLine.contains("injection") -> "Injectable (IV/IM)"
-                lowerLine.contains("oint") || lowerLine.contains("cream") || lowerLine.contains("gel") -> "Topical"
+                lowerLine.contains("oint") || lowerLine.contains("cream") || lowerLine.contains("gel") || lowerLine.contains("gum paint") -> "Topical"
                 lowerLine.contains("drops") -> "Ophthalmic/Otic Drops"
                 lowerLine.contains("inhaler") -> "Inhalation"
                 else -> "Oral"
@@ -495,13 +700,13 @@ object PrescriptionParser {
         // Extract Meal Instructions
         var mealInstructions: String? = null
         when {
-            Regex("""\b(before\s*(?:food|meals?)|ac|empty\s*stomach)\b""", RegexOption.IGNORE_CASE).containsMatchIn(workingText) -> {
+            Regex("""\b(before\s*(?:food|meals?|breakfast|dinner|lunch)|ac|empty\s*stomach)\b""", RegexOption.IGNORE_CASE).containsMatchIn(workingText) -> {
                 mealInstructions = "Before meals"
             }
-            Regex("""\b(after\s*(?:food|meals?)|pc)\b""", RegexOption.IGNORE_CASE).containsMatchIn(workingText) -> {
+            Regex("""\b(after\s*(?:food|meals?|breakfast|dinner|lunch)|pc)\b""", RegexOption.IGNORE_CASE).containsMatchIn(workingText) -> {
                 mealInstructions = "After meals"
             }
-            Regex("""\bwith\s*(?:food|meals?)\b""", RegexOption.IGNORE_CASE).containsMatchIn(workingText) -> {
+            Regex("""\bwith\s*(?:food|meals?|breakfast|dinner|lunch)\b""", RegexOption.IGNORE_CASE).containsMatchIn(workingText) -> {
                 mealInstructions = "With food"
             }
         }
@@ -542,6 +747,40 @@ object PrescriptionParser {
         val clinicalInfo = PrescriptionDrugKnowledge.findDrugInfo(rawName)
         val uses = clinicalInfo?.uses ?: PrescriptionDrugKnowledge.getFallbackUses()
         val warnings = clinicalInfo?.warnings ?: PrescriptionDrugKnowledge.getFallbackWarnings()
+        val sideEffects = clinicalInfo?.sideEffects?.takeIf { it.isNotBlank() }
+
+        // Choose best display name: if recognized in clinical database, prioritize generic or recognized brand
+        val finalMedicineName = if (clinicalInfo != null) {
+            val matchesGeneric = rawName.equals(clinicalInfo.genericName, ignoreCase = true) ||
+                    PrescriptionDrugKnowledge.matchesWholeWord(rawName, clinicalInfo.genericName)
+            if (matchesGeneric) {
+                clinicalInfo.genericName
+            } else {
+                val matchedBrand = clinicalInfo.brandNames.firstOrNull { brand ->
+                    brand.equals(rawName, ignoreCase = true) ||
+                    PrescriptionDrugKnowledge.matchesWholeWord(rawName, brand)
+                }
+                matchedBrand ?: run {
+                    val ocrMatched = clinicalInfo.ocrSpellingVariations.firstOrNull { variation ->
+                        variation.equals(rawName, ignoreCase = true) ||
+                        PrescriptionDrugKnowledge.matchesWholeWord(rawName, variation)
+                    }
+                    if (ocrMatched != null) {
+                        clinicalInfo.brandNames.firstOrNull() ?: clinicalInfo.genericName
+                    } else {
+                        rawName
+                    }
+                }
+            }
+        } else {
+            rawName
+        }
+
+        val effectiveRoute = if (route == "Oral" && clinicalInfo?.defaultRoute != null && clinicalInfo.defaultRoute != "Oral") {
+            clinicalInfo.defaultRoute
+        } else {
+            route
+        }
 
         // Ambiguity / Quality verification checks
         val isHandwritingOrAmbiguous = checkHandwritingOrAmbiguity(rawName)
@@ -557,11 +796,11 @@ object PrescriptionParser {
 
         return ExtractedMedicine(
             id = UUID.randomUUID().toString(),
-            medicineName = rawName,
+            medicineName = finalMedicineName,
             strength = strength,
             dosage = dosage,
             dosageUnit = dosageUnit,
-            route = route,
+            route = effectiveRoute,
             frequency = frequency,
             duration = duration,
             startDate = startDateMs,
@@ -570,6 +809,7 @@ object PrescriptionParser {
             specialInstructions = specialInstructions,
             uses = uses,
             warnings = warnings,
+            sideEffects = sideEffects,
             reminderTimes = mutableListOf(), // Never invent reminder times!
             confidence = confidence,
             sourceText = line,
@@ -589,7 +829,7 @@ object PrescriptionParser {
 
         // If strength was found, name is typically before or around the strength
         if (strength != null) {
-            val strengthValue = strength.split(" ")[0]
+            val strengthValue = strength.split(" ")[0].split("/")[0]
             val strengthIdx = text.indexOf(strengthValue, ignoreCase = true)
             if (strengthIdx > 0) {
                 text = text.substring(0, strengthIdx).trim()
@@ -653,12 +893,12 @@ object PrescriptionParser {
     private fun normalizeFrequency(raw: String): String {
         val upper = raw.trim().uppercase(Locale.ROOT)
         return when (upper) {
-            "OD", "QD" -> "Once daily (OD)"
-            "BD", "BID" -> "Twice daily (BD)"
-            "TDS", "TID" -> "Three times daily (TDS)"
-            "QID", "QDS" -> "Four times daily (QID)"
-            "HS", "BT" -> "At bedtime (HS)"
-            "SOS", "PRN" -> "As needed (SOS)"
+            "OD", "QD" -> "Once daily ($upper)"
+            "BD", "BID" -> "Twice daily ($upper)"
+            "TDS", "TID" -> "Three times daily ($upper)"
+            "QID", "QDS" -> "Four times daily ($upper)"
+            "HS", "BT" -> "At bedtime ($upper)"
+            "SOS", "PRN" -> "As needed ($upper)"
             else -> raw.replaceFirstChar { it.uppercase() }
         }
     }

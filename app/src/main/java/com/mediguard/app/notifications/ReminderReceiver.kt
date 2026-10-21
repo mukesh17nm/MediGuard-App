@@ -22,7 +22,11 @@ class ReminderReceiver : BroadcastReceiver() {
         val medicineId = intent.getStringExtra("MEDICINE_ID") ?: ""
         val timeOfDay = intent.getStringExtra("TIME_OF_DAY") ?: ""
 
-        if (action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+        if (action == Intent.ACTION_BOOT_COMPLETED ||
+            action == Intent.ACTION_MY_PACKAGE_REPLACED ||
+            action == Intent.ACTION_TIME_CHANGED ||
+            action == Intent.ACTION_TIMEZONE_CHANGED
+        ) {
             val reminderManager = ReminderManager(context)
             reminderManager.rescheduleAllActiveReminders()
             return

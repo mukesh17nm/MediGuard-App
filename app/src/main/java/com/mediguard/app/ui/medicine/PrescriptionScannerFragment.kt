@@ -57,6 +57,7 @@ class PrescriptionScannerFragment : Fragment() {
     private var currentDocumentUri: Uri? = null
     private var currentMimeType: String = "image/jpeg"
     private var currentFileName: String? = null
+    private var currentDocumentId: String? = null
     private var uploadedObjectPath: String? = null
     private var isUploading = false
     private var cameraTempFile: File? = null
@@ -236,31 +237,51 @@ class PrescriptionScannerFragment : Fragment() {
 
     private fun setupRecentCards() {
         recentAdapter = RecentPrescriptionAdapter { doc ->
+            val localFile = doc.localPath?.let { File(it) }?.takeIf { it.exists() }
+                ?: File(requireContext().filesDir, "prescriptions/${doc.fileName}").takeIf { it.exists() }
+                ?: File(requireContext().cacheDir, "prescriptions/${doc.fileName}").takeIf { it.exists() }
+
+            val localUri = localFile?.let { Uri.fromFile(it) }
+
+            // If this prescription was already parsed or saved, reopen directly
+            if (!doc.ocrText.isNullOrBlank()) {
+                val bundle = Bundle().apply {
+                    putString("ocrText", doc.ocrText)
+                    putString("documentPath", doc.objectPath)
+                    putString("fileName", doc.fileName)
+                    putString("documentId", doc.id)
+                    putBoolean("isReopened", true)
+                    localUri?.let { putString("imageUri", it.toString()) }
+                }
+                findNavController().navigate(R.id.action_scanner_to_review, bundle)
+                return@RecentPrescriptionAdapter
+            }
+
             hasPrescriptionLoaded = true
             currentFileName = doc.fileName
             currentMimeType = doc.mimeType
             uploadedObjectPath = doc.objectPath
+            currentDocumentId = doc.id
 
-            val file = File(doc.objectPath)
-            if (file.exists()) {
-                currentDocumentFile = file
-                currentDocumentUri = Uri.fromFile(file)
+            if (localFile != null && localFile.exists()) {
+                currentDocumentFile = localFile
+                currentDocumentUri = localUri
                 if (doc.mimeType.startsWith("image")) {
-                    val bmp = BitmapFactory.decodeFile(file.absolutePath)
+                    val bmp = BitmapFactory.decodeFile(localFile.absolutePath)
                     if (bmp != null) {
                         binding.ivCapturedPreview.setImageBitmap(bmp)
                     } else {
                         binding.ivCapturedPreview.setImageResource(R.drawable.ic_prescription_doc)
                     }
                 } else {
-                    renderPdfPreviewFromFile(file)
+                    renderPdfPreviewFromFile(localFile)
                 }
             } else {
                 binding.ivCapturedPreview.setImageResource(R.drawable.ic_prescription_doc)
             }
             binding.ivCapturedPreview.visibility = View.VISIBLE
             binding.layoutViewfinderOverlay.visibility = View.GONE
-            Toast.makeText(requireContext(), "Selected ${doc.fileName}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), "Selected ${doc.title ?: doc.fileName}", Toast.LENGTH_SHORT).show()
         }
         binding.rvRecentPrescriptions.adapter = recentAdapter
 
@@ -338,6 +359,8 @@ class PrescriptionScannerFragment : Fragment() {
                         putString("ocrText", ocrResult.text)
                         putString("documentPath", uploadedObjectPath)
                         putString("fileName", currentFileName)
+                        putString("documentId", currentDocumentId)
+                        currentDocumentUri?.let { putString("imageUri", it.toString()) }
                     }
                     findNavController().navigate(R.id.action_scanner_to_review, bundle)
                 }
@@ -366,21 +389,30 @@ class PrescriptionScannerFragment : Fragment() {
     }
 
     private fun handleCapturedFile(file: File, mimeType: String) {
-        currentDocumentFile = file
-        currentDocumentUri = Uri.fromFile(file)
+        val persistentDir = File(requireContext().filesDir, "prescriptions").apply { mkdirs() }
+        val persistentFile = File(persistentDir, file.name)
+        try {
+            if (persistentFile.absolutePath != file.absolutePath) {
+                file.copyTo(persistentFile, overwrite = true)
+            }
+        } catch (_: Exception) {}
+
+        val targetFile = if (persistentFile.exists()) persistentFile else file
+        currentDocumentFile = targetFile
+        currentDocumentUri = Uri.fromFile(targetFile)
         currentMimeType = mimeType
-        currentFileName = file.name
+        currentFileName = targetFile.name
         hasPrescriptionLoaded = true
         uploadedObjectPath = null
 
-        val bmp = BitmapFactory.decodeFile(file.absolutePath)
+        val bmp = BitmapFactory.decodeFile(targetFile.absolutePath)
         if (bmp != null) {
             binding.ivCapturedPreview.setImageBitmap(bmp)
             binding.ivCapturedPreview.visibility = View.VISIBLE
             binding.layoutViewfinderOverlay.visibility = View.GONE
         }
 
-        uploadDocumentToStorage(file.name, file.inputStream())
+        uploadDocumentToStorage(targetFile.name, targetFile.inputStream(), targetFile.absolutePath)
     }
 
     private fun handleCapturedBitmap(bitmap: Bitmap) {
@@ -391,8 +423,9 @@ class PrescriptionScannerFragment : Fragment() {
         uploadedObjectPath = null
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val cachePrescriptionDir = File(requireContext().cacheDir, "prescriptions").apply { mkdirs() }
-            val file = File(cachePrescriptionDir, "prescription_${UUID.randomUUID()}.jpg")
+            val persistentDir = File(requireContext().filesDir, "prescriptions").apply { mkdirs() }
+            val fileName = "prescription_${UUID.randomUUID()}.jpg"
+            val file = File(persistentDir, fileName)
             val stream = FileOutputStream(file)
             bitmap.compress(Bitmap.CompressFormat.JPEG, 92, stream)
             stream.flush()
@@ -405,7 +438,7 @@ class PrescriptionScannerFragment : Fragment() {
 
             val uploadStream = ByteArrayInputStream(file.readBytes())
             withContext(Dispatchers.Main) {
-                uploadDocumentToStorage(file.name, uploadStream)
+                uploadDocumentToStorage(file.name, uploadStream, file.absolutePath)
             }
         }
     }
@@ -421,8 +454,8 @@ class PrescriptionScannerFragment : Fragment() {
         uploadedObjectPath = null
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val cachePrescriptionDir = File(requireContext().cacheDir, "prescriptions").apply { mkdirs() }
-            val localCachedFile = File(cachePrescriptionDir, fileName)
+            val persistentDir = File(requireContext().filesDir, "prescriptions").apply { mkdirs() }
+            val localCachedFile = File(persistentDir, fileName)
 
             try {
                 resolver.openInputStream(uri)?.use { input ->
@@ -447,7 +480,7 @@ class PrescriptionScannerFragment : Fragment() {
                         }
                     }
 
-                    uploadDocumentToStorage(fileName, localCachedFile.inputStream())
+                    uploadDocumentToStorage(fileName, localCachedFile.inputStream(), localCachedFile.absolutePath)
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
@@ -488,10 +521,10 @@ class PrescriptionScannerFragment : Fragment() {
         binding.layoutViewfinderOverlay.visibility = View.GONE
     }
 
-    private fun uploadDocumentToStorage(fileName: String, inputStream: java.io.InputStream) {
+    private fun uploadDocumentToStorage(fileName: String, inputStream: java.io.InputStream, localPath: String? = null) {
         if (isUploading) return
         isUploading = true
-        documentViewModel.uploadPrescription(fileName, inputStream)
+        documentViewModel.uploadPrescription(fileName, inputStream, localPath)
     }
 
     private fun observeViewModel() {
@@ -507,7 +540,7 @@ class PrescriptionScannerFragment : Fragment() {
                         }
                         is UploadState.Success -> {
                             isUploading = false
-                            uploadedObjectPath = state.path
+                            currentDocumentId = state.path
                         }
                         is UploadState.Error -> {
                             isUploading = false

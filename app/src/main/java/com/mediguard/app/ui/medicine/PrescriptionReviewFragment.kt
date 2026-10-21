@@ -41,11 +41,19 @@ class PrescriptionReviewFragment : Fragment() {
         ViewModelFactory(requireActivity().application as com.mediguard.app.MediGuardApplication)
     }
 
+    private val documentViewModel: DocumentViewModel by viewModels {
+        ViewModelFactory(requireActivity().application as com.mediguard.app.MediGuardApplication)
+    }
+
     private lateinit var medicineAdapter: PrescriptionMedicineAdapter
     private val currentMedicines = mutableListOf<ExtractedMedicine>()
     private var currentSummary: PrescriptionSummary? = null
 
-    private var isOcrSectionExpanded = false
+    private var documentId: String? = null
+    private var isReopened: Boolean = false
+    private var currentRawOcrText: String? = null
+
+    private var isEditDetailsExpanded = false
     private var isStep3RemindersActive = false
     private var isSavingInProgress = false
 
@@ -80,7 +88,6 @@ class PrescriptionReviewFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         setupTopBar()
-        setupOcrTextSection()
         setupRecyclerView()
         setupActions()
         loadPrescriptionData()
@@ -106,24 +113,6 @@ class PrescriptionReviewFragment : Fragment() {
                 )
                 .setPositiveButton("Understood", null)
                 .show()
-        }
-    }
-
-    private fun setupOcrTextSection() {
-        binding.layoutOcrHeader.setOnClickListener {
-            isOcrSectionExpanded = !isOcrSectionExpanded
-            binding.layoutOcrContent.visibility = if (isOcrSectionExpanded) View.VISIBLE else View.GONE
-            binding.ivOcrChevron.rotation = if (isOcrSectionExpanded) 180f else 0f
-        }
-
-        binding.btnReparseOcr.setOnClickListener {
-            val editedText = binding.etRawOcrText.text?.toString()?.trim().orEmpty()
-            if (editedText.isBlank()) {
-                Toast.makeText(requireContext(), "OCR text cannot be empty", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            reparseText(editedText)
-            Toast.makeText(requireContext(), "Prescription re-parsed successfully", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -158,6 +147,61 @@ class PrescriptionReviewFragment : Fragment() {
     }
 
     private fun setupActions() {
+        // Collapsible details toggle
+        binding.layoutEditDetailsHeader.setOnClickListener {
+            isEditDetailsExpanded = !isEditDetailsExpanded
+            binding.layoutEditDetailsContent.visibility = if (isEditDetailsExpanded) View.VISIBLE else View.GONE
+            binding.ivEditDetailsChevron.rotation = if (isEditDetailsExpanded) 180f else 0f
+        }
+
+        // Primary 3 Action Buttons (ArogyaAI format)
+        binding.btnSaveHistory.setOnClickListener {
+            executeSaveToHistoryOnly()
+        }
+
+        binding.btnSetReminders.setOnClickListener {
+            // Auto-assign smart default reminder times for any medicine that doesn't have one yet
+            for (med in currentMedicines) {
+                if (med.reminderTimes.isEmpty()) {
+                    val suggested = PrescriptionSummary.suggestTimesForFrequency(med.frequency)
+                    med.reminderTimes.addAll(suggested)
+                }
+                med.isSelectedForReminder = true
+            }
+            switchToStep3()
+        }
+
+        binding.btnAskAi.setOnClickListener {
+            val initialPrompt = "Please explain this medical report in simple language and identify anything that is unclear."
+
+            val stableDocId = documentId ?: java.util.UUID.randomUUID().toString().also { documentId = it }
+            val title = currentSummary?.doctorOrClinic ?: "Prescription Report"
+
+            // Build comprehensive clinical report context including medications and OCR snippet
+            val reportContext = currentSummary?.copy(medicines = currentMedicines.toList())?.generateMarkdownReport()
+                ?: "Prescription Report"
+            val fullContext = buildString {
+                append(reportContext)
+                val rawOcr = currentRawOcrText ?: currentSummary?.rawOcrText
+                if (!rawOcr.isNullOrBlank()) {
+                    append("\n\n=== EXTRACTED OCR TEXT ===\n")
+                    append(rawOcr.take(1500))
+                }
+            }
+
+            val imageUriStr = arguments?.getString("imageUri")
+                ?: arguments?.getString("documentPath")
+
+            val bundle = Bundle().apply {
+                putString("prefill", initialPrompt)
+                putString("prescriptionId", stableDocId)
+                putString("prescriptionTitle", title)
+                putString("prescriptionContext", fullContext)
+                imageUriStr?.let { putString("imageUri", it) }
+            }
+            findNavController().navigate(R.id.nav_talk, bundle)
+        }
+
         binding.btnAddMedicineManually.setOnClickListener {
             showAddMedicineManuallyDialog()
         }
@@ -187,9 +231,26 @@ class PrescriptionReviewFragment : Fragment() {
     }
 
     private fun loadPrescriptionData() {
+        documentId = arguments?.getString("documentId")
+        isReopened = arguments?.getBoolean("isReopened", false) ?: false
+
+        val imageUriStr = arguments?.getString("imageUri")
+        if (!imageUriStr.isNullOrBlank()) {
+            binding.thumbWrap.visibility = View.VISIBLE
+            runCatching {
+                val parsedUri = android.net.Uri.parse(imageUriStr)
+                binding.ivPreviewThumb.setImageURI(parsedUri)
+                binding.thumbWrap.setOnClickListener {
+                    showImagePreviewDialog(parsedUri)
+                }
+            }
+        } else {
+            binding.thumbWrap.visibility = View.GONE
+        }
+
         val ocrText = arguments?.getString("ocrText")
         if (!ocrText.isNullOrBlank()) {
-            binding.etRawOcrText.setText(ocrText)
+            currentRawOcrText = ocrText
             reparseText(ocrText)
         } else {
             // Empty / fallback state
@@ -199,18 +260,77 @@ class PrescriptionReviewFragment : Fragment() {
         }
     }
 
+    private fun showImagePreviewDialog(uri: android.net.Uri) {
+        val dialog = android.app.Dialog(requireContext(), android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val frame = android.widget.FrameLayout(requireContext()).apply {
+            setBackgroundColor(0xEE000000.toInt())
+            val iv = android.widget.ImageView(context).apply {
+                setImageURI(uri)
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            }
+            addView(iv)
+            val closeHint = android.widget.TextView(context).apply {
+                text = "Tap anywhere to close"
+                setTextColor(0xAAFFFFFF.toInt())
+                textSize = 14f
+                gravity = android.view.Gravity.CENTER
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    gravity = android.view.Gravity.BOTTOM
+                    bottomMargin = 64
+                }
+            }
+            addView(closeHint)
+            setOnClickListener { dialog.dismiss() }
+        }
+        dialog.setContentView(frame)
+        dialog.show()
+    }
+
     private fun reparseText(rawText: String) {
+        currentRawOcrText = rawText
         val summary = PrescriptionParser.parsePrescriptionText(rawText)
         currentSummary = summary
         currentMedicines.clear()
         currentMedicines.addAll(summary.medicines)
+
+        // Persist parsed prescription metadata into local Room document entity
+        documentId?.let { docId ->
+            documentViewModel.updatePrescriptionData(
+                documentId = docId,
+                title = summary.doctorOrClinic ?: "Prescription Report",
+                patientName = summary.patientName,
+                diagnosis = summary.diagnosis,
+                prescriptionDate = summary.prescriptionDate,
+                ocrText = rawText,
+                summaryJson = null,
+                medicinesJson = null,
+                medicinesCount = summary.medicines.size,
+                status = if (isReopened) "SAVED" else "SCANNED"
+            )
+        }
 
         // Summary Header & Title
         val isDischargeSlip = !summary.surgeryOrProcedure.isNullOrBlank() ||
                 !summary.ipNo.isNullOrBlank() ||
                 !summary.dischargeDate.isNullOrBlank()
 
-        binding.tvSummaryCardHeader.text = if (isDischargeSlip) "Discharge Report" else "Prescription Report"
+        binding.tvSummaryCardHeader.text = when (summary.documentType) {
+            com.mediguard.app.domain.model.MedicalDocumentType.DISCHARGE_SUMMARY -> "Discharge Report"
+            com.mediguard.app.domain.model.MedicalDocumentType.BLOOD_TEST -> "Blood Test / Lab Report"
+            com.mediguard.app.domain.model.MedicalDocumentType.URINE_TEST -> "Urine Examination Report"
+            com.mediguard.app.domain.model.MedicalDocumentType.IMAGING_REPORT -> "Imaging & Radiology Report"
+            com.mediguard.app.domain.model.MedicalDocumentType.MEDICAL_EXAMINATION -> "Medical Examination Report"
+            com.mediguard.app.domain.model.MedicalDocumentType.LABORATORY_REPORT -> "Laboratory Diagnostic Report"
+            com.mediguard.app.domain.model.MedicalDocumentType.REFERRAL_NOTE -> "Referral Note"
+            else -> if (isDischargeSlip) "Discharge Report" else "Prescription Report"
+        }
 
         // Doctor / Clinic / Hospital
         binding.tvClinicDoctor.text = if (!summary.doctorOrClinic.isNullOrBlank()) {
@@ -297,12 +417,25 @@ class PrescriptionReviewFragment : Fragment() {
             binding.cardDiagnosisMeaning.visibility = View.GONE
         }
 
+        // Render AI Analysis Report Card in Markdown format (ArogyaAI style)
+        val markdownReport = summary.generateMarkdownReport()
+        binding.tvReportMarkdown.text = com.mediguard.app.util.MarkdownRenderer.render(markdownReport)
+        binding.cardReportSummary.visibility = View.VISIBLE
+
         updateMedicinesUi()
     }
 
     private fun updateMedicinesUi() {
         val count = currentMedicines.size
         binding.tvMedicineCountBadge.text = "$count ${if (count == 1) "Medicine" else "Medicines"}"
+        binding.tvMedFoundText.text = "💊 $count medicine${if (count != 1) "s" else ""} detected — tap \"Set Medicine Reminders\" below to add ${if (count > 1) "them all" else "it"} automatically"
+        binding.btnSetReminders.text = if (count > 0) "⏰ Set Medicine Reminders ($count)" else "⏰ Set Medicine Reminders"
+
+        // Dynamically keep Markdown report synced with current medicines list
+        currentSummary?.let { s ->
+            val updated = s.copy(medicines = currentMedicines.toList())
+            binding.tvReportMarkdown.text = com.mediguard.app.util.MarkdownRenderer.render(updated.generateMarkdownReport())
+        }
 
         if (count == 0) {
             binding.layoutEmptyMedicines.visibility = View.VISIBLE
@@ -336,6 +469,24 @@ class PrescriptionReviewFragment : Fragment() {
         binding.tvMedicinesHeaderTitle.text = "Configure Reminder Times"
 
         medicineAdapter.isReminderSelectionMode = true
+
+        // Ensure all medicines are selected and have default reminder times
+        for (med in currentMedicines) {
+            med.isSelectedForReminder = true
+            if (med.reminderTimes.isEmpty()) {
+                val suggested = PrescriptionSummary.suggestTimesForFrequency(med.frequency)
+                med.reminderTimes.addAll(suggested)
+            }
+        }
+        medicineAdapter.submitList(currentMedicines.toList())
+        medicineAdapter.notifyDataSetChanged()
+
+        // Smooth scroll to the medicines & reminder times section
+        binding.root.post {
+            binding.rvExtractedMedicines.parent?.let {
+                binding.layoutStep3Actions.requestFocus()
+            }
+        }
 
         Toast.makeText(
             requireContext(),
@@ -556,15 +707,32 @@ class PrescriptionReviewFragment : Fragment() {
             return
         }
 
-        // Validate that selected medicines have reminder times configured
-        val missingReminder = selected.firstOrNull { it.reminderTimes.isEmpty() }
-        if (missingReminder != null) {
+        // Validate uncertain or low confidence medicines require explicit user confirmation
+        val unconfirmed = selected.filter { it.needsConfirmation }
+        if (unconfirmed.isNotEmpty()) {
+            val names = unconfirmed.joinToString(", ") { it.medicineName }
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Missing Reminder Times")
-                .setMessage("Please configure at least one reminder time for '${missingReminder.medicineName}' or uncheck it.")
-                .setPositiveButton("OK", null)
+                .setTitle("Verification Required")
+                .setMessage(
+                    "The following medicine(s) were flagged with low confidence or unclear handwriting:\n\n" +
+                    "$names\n\n" +
+                    "Please verify the details before setting reminders."
+                )
+                .setPositiveButton("Confirm All") { _, _ ->
+                    unconfirmed.forEach { it.needsConfirmation = false }
+                    validateAndSaveWithReminders()
+                }
+                .setNegativeButton("Review / Edit", null)
                 .show()
             return
+        }
+
+        // Ensure all selected medicines have default reminder times populated
+        for (med in selected) {
+            if (med.reminderTimes.isEmpty()) {
+                val suggested = PrescriptionSummary.suggestTimesForFrequency(med.frequency)
+                med.reminderTimes.addAll(suggested)
+            }
         }
 
         // Notification permission check for Android 13+
@@ -580,6 +748,64 @@ class PrescriptionReviewFragment : Fragment() {
         }
 
         executeSaveMedicines(includeReminders = true)
+    }
+
+    private fun executeSaveToHistoryOnly() {
+        if (isSavingInProgress) return
+        isSavingInProgress = true
+
+        val summaryJson = currentSummary?.let {
+            org.json.JSONObject().apply {
+                put("doctorOrClinic", it.doctorOrClinic)
+                put("patientName", it.patientName)
+                put("prescriptionDate", it.prescriptionDate)
+                put("diagnosis", it.diagnosis)
+                put("surgeryOrProcedure", it.surgeryOrProcedure)
+                put("department", it.department)
+                put("documentType", it.documentType.name)
+                put("markdown", it.generateMarkdownReport())
+            }.toString()
+        }
+
+        val medicinesJson = org.json.JSONArray().apply {
+            currentMedicines.forEach { med ->
+                put(org.json.JSONObject().apply {
+                    put("name", med.medicineName)
+                    put("strength", med.strength)
+                    put("dosage", med.dosage)
+                    put("frequency", med.frequency)
+                    put("duration", med.duration)
+                    put("uses", med.uses)
+                    put("warnings", med.warnings)
+                })
+            }
+        }.toString()
+
+        val stableDocId = documentId ?: UUID.randomUUID().toString().also { documentId = it }
+
+        documentViewModel.updatePrescriptionData(
+            documentId = stableDocId,
+            title = currentSummary?.doctorOrClinic ?: "Prescription Report",
+            patientName = currentSummary?.patientName,
+            diagnosis = currentSummary?.diagnosis,
+            prescriptionDate = currentSummary?.prescriptionDate,
+            ocrText = currentRawOcrText ?: currentSummary?.rawOcrText,
+            summaryJson = summaryJson,
+            medicinesJson = medicinesJson,
+            medicinesCount = currentMedicines.size,
+            status = "SAVED"
+        )
+
+        isSavingInProgress = false
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Prescription Saved to History!")
+            .setMessage("Your prescription document and clinical report have been saved to your health history. No active medicine reminders were scheduled.")
+            .setPositiveButton("Done") { _, _ ->
+                findNavController().navigateUp()
+            }
+            .setCancelable(false)
+            .show()
     }
 
     private fun executeSaveMedicines(includeReminders: Boolean) {
@@ -629,6 +855,22 @@ class PrescriptionReviewFragment : Fragment() {
             val schedules = if (includeReminders) med.reminderTimes else emptyList()
             medicineViewModel.saveMedicine(medicineEntity, schedules)
             savedCount++
+        }
+
+        // Persist prescription status as SAVED in local database
+        documentId?.let { docId ->
+            documentViewModel.updatePrescriptionData(
+                documentId = docId,
+                title = currentSummary?.doctorOrClinic ?: "Prescription Report",
+                patientName = currentSummary?.patientName,
+                diagnosis = currentSummary?.diagnosis,
+                prescriptionDate = currentSummary?.prescriptionDate,
+                ocrText = currentRawOcrText ?: currentSummary?.rawOcrText,
+                summaryJson = null,
+                medicinesJson = null,
+                medicinesCount = currentMedicines.size,
+                status = "SAVED"
+            )
         }
 
         isSavingInProgress = false

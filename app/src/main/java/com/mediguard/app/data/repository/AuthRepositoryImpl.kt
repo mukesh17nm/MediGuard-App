@@ -163,6 +163,11 @@ class AuthRepositoryImpl(private val context: android.content.Context) : AuthRep
 
     private suspend fun performSafeSignOut() {
         try {
+            com.mediguard.app.notifications.ReminderManager(context).cancelAllReminders()
+        } catch (alarmErr: Exception) {
+            android.util.Log.w("AuthRepository", "Failed to cancel alarms on logout: ${alarmErr.message}")
+        }
+        try {
             com.mediguard.app.data.remote.LoginActivityTracker.recordLogout(context)
         } catch (logErr: Exception) {
             android.util.Log.w("AuthRepository", "Failed to record logout event: ${logErr.message}")

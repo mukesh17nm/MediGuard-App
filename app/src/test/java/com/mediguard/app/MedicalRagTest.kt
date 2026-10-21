@@ -57,7 +57,7 @@ class MedicalRagTest {
         assertTrue("Should include base answer", formatted.startsWith("Metformin should be taken with meals"))
         assertTrue("Should include Sources header", formatted.contains("Sources:"))
         assertTrue("Should include FDA title", formatted.contains("FDA DailyMed - Metformin Hydrochloride Tablet"))
-        assertTrue("Should include section tag", formatted.contains("[DOSAGE_AND_ADMINISTRATION]"))
+        assertTrue("Should include clean section title", formatted.contains("Dosage & Administration"))
         assertTrue("Should include FDA URL", formatted.contains("https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a00e57ff"))
         assertTrue("Should include MedlinePlus title", formatted.contains("MedlinePlus - Metformin"))
         assertTrue("Should include MedlinePlus URL", formatted.contains("https://medlineplus.gov/druginfo/meds/a696005.html"))
@@ -76,30 +76,35 @@ class MedicalRagTest {
     }
 
     @Test
-    fun testOfflineFallback_includesMandatoryDisclaimerLabel() {
-        val query = "What should I do if I missed a dose of my blood pressure medicine?"
-        val fallback = ragService.getOfflineFallbackResponse(query)
-
-        assertTrue("Must include [Offline Assistant Mode] header", fallback.contains("[Offline Assistant Mode]"))
-        assertTrue("Must explicitly state network unavailable and not verified against medical literature",
-            fallback.contains("Notice: Network is currently unavailable. This response is an offline template and is not verified against medical reference literature."))
-        assertTrue("Must warn never to double up doses", fallback.contains("Never double up doses"))
+    fun testNetworkOrConfigFailure_returnsFailureResultInsteadOfFakeOfflineText() = kotlinx.coroutines.runBlocking {
+        // Unconfigured service should return Result.failure, not fake [Offline Assistant Mode] template
+        val unconfiguredService = MedicalRagService(
+            baseUrl = "",
+            anonKey = "",
+            geminiApiKey = ""
+        )
+        val result = unconfiguredService.queryMedicalChat("What is paracetamol?")
+        assertTrue("Must return Result.failure on network/config error", result.isFailure)
+        val ex = result.exceptionOrNull()
+        assertNotNull("Exception must not be null", ex)
+        // Ensure no fake offline text is returned
+        assertFalse("Must not produce fake offline assistant template",
+            ex?.message?.contains("[Offline Assistant Mode]") ?: false)
     }
 
     @Test
-    fun testOfflineFallback_emergencyReactionTriggersEmergencyNotice() {
-        val query = "I have a severe allergic reaction and difficulty breathing from my medicine"
-        val fallback = ragService.getOfflineFallbackResponse(query)
-
-        assertTrue("Must include emergency 911 advice", fallback.contains("911") || fallback.contains("emergency"))
-    }
-
-    @Test
-    fun testOfflineFallback_alcoholWarning() {
-        val query = "Can I drink alcohol with my medication?"
-        val fallback = ragService.getOfflineFallbackResponse(query)
-
-        assertTrue("Must warn about alcohol interactions", fallback.contains("Alcohol can interact dangerously"))
+    fun testPrescriptionContextQuery_usesGeminiDirectDirectly() = kotlinx.coroutines.runBlocking {
+        val service = MedicalRagService(
+            baseUrl = "https://mock.supabase.co",
+            anonKey = "mock-key",
+            geminiApiKey = "" // Blank key triggers safe failure
+        )
+        val result = service.queryMedicalChat(
+            question = "What are these medicines for?",
+            prescriptionContext = "Doctor: Dr. Kumar\nDiagnosis: Appendectomy\nMedicines: Augmentin 625mg, Dolo 650mg"
+        )
+        assertTrue("Must return failure cleanly when Gemini key is not configured for direct query", result.isFailure)
+        assertTrue("Must mention Gemini API key configuration", result.exceptionOrNull()?.message?.contains("Gemini API key") == true)
     }
 
     @Test

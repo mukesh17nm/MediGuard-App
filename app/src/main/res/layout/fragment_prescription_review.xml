@@ -176,239 +176,92 @@
                 android:paddingHorizontal="16dp"
                 android:paddingBottom="24dp">
 
-                <!-- 1. Concise Prescription Summary Card -->
-                <!-- 1. Concise Prescription & Discharge Summary Card -->
+                <!-- 0. Scanned Prescription Thumbnail Preview (ArogyaAI style) -->
                 <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardPrescriptionSummary"
+                    android:id="@+id/thumbWrap"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="180dp"
+                    android:layout_marginBottom="12dp"
                     app:cardCornerRadius="16dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="1.2dp"
+                    app:cardElevation="2dp"
+                    app:strokeWidth="1dp"
                     app:strokeColor="?attr/colorSurfaceVariant"
-                    app:cardBackgroundColor="@color/md_theme_light_primaryContainer">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical">
-
-                            <ImageView
-                                android:layout_width="22dp"
-                                android:layout_height="22dp"
-                                android:src="@drawable/ic_prescription_doc"
-                                app:tint="@color/brand_teal"
-                                android:contentDescription="Prescription" />
-
-                            <TextView
-                                android:id="@+id/tvSummaryCardHeader"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:layout_marginStart="8dp"
-                                android:text="Prescription Report"
-                                android:textAppearance="?attr/textAppearanceTitleMedium"
-                                android:textColor="@color/md_theme_light_onPrimaryContainer"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvMedicineCountBadge"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:paddingHorizontal="10dp"
-                                android:paddingVertical="4dp"
-                                android:background="@drawable/bg_chip_active"
-                                android:textColor="@color/brand_teal"
-                                android:textSize="12sp"
-                                android:textStyle="bold"
-                                tools:text="3 Medicines" />
-                        </LinearLayout>
-
-                        <!-- Doctor / Clinic / Hospital Name -->
-                        <TextView
-                            android:id="@+id/tvClinicDoctor"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:textSize="13.5sp"
-                            android:textStyle="bold"
-                            android:textColor="@color/md_theme_light_onPrimaryContainer"
-                            tools:text="Government Hospital, Karaikal" />
-
-                        <!-- Department / Ward (if discharge slip) -->
-                        <TextView
-                            android:id="@+id/tvDepartment"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:textSize="12sp"
-                            android:textColor="@color/brand_teal"
-                            android:textStyle="bold"
-                            android:visibility="gone"
-                            tools:visibility="visible"
-                            tools:text="Department of Oto-Rhino-Laryngology (ENT)" />
-
-                        <!-- Patient & IP No row -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:id="@+id/tvPatientName"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:textSize="12.5sp"
-                                android:textColor="@color/md_theme_light_onPrimaryContainer"
-                                tools:text="Patient: Mukesh" />
-
-                            <TextView
-                                android:id="@+id/tvPatientAgeSex"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textSize="12sp"
-                                android:textColor="@color/md_theme_light_onPrimaryContainer"
-                                android:visibility="gone"
-                                tools:visibility="visible"
-                                tools:text="Male • 21 yrs" />
-                        </LinearLayout>
-
-                        <!-- IP No (if available) -->
-                        <TextView
-                            android:id="@+id/tvIpNo"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:textSize="12sp"
-                            android:textColor="@color/md_theme_light_onPrimaryContainer"
-                            android:visibility="gone"
-                            tools:visibility="visible"
-                            tools:text="IP No: 7799" />
-
-                        <!-- Date row -->
-                        <TextView
-                            android:id="@+id/tvPrescriptionDate"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:textSize="12sp"
-                            android:textColor="@color/md_theme_light_onPrimaryContainer"
-                            tools:text="Date: 15/10/2026" />
-
-                        <!-- Diagnosis -->
-                        <TextView
-                            android:id="@+id/tvPrescriptionDiagnosis"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:textSize="12.5sp"
-                            android:textColor="@color/md_theme_light_onPrimaryContainer"
-                            tools:text="Diagnosis: (R) Chronic Otitis Media" />
-
-                        <!-- Surgery / Procedure (if available) -->
-                        <TextView
-                            android:id="@+id/tvSurgeryProcedure"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:textSize="12.5sp"
-                            android:textColor="@color/md_theme_light_onPrimaryContainer"
-                            android:visibility="gone"
-                            tools:visibility="visible"
-                            tools:text="Treatment Given: Cortical Mastoidectomy + Tympanoplasty" />
-
-                        <!-- Follow-up / Suture Removal (if available) -->
-                        <TextView
-                            android:id="@+id/tvFollowUp"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:textSize="12.5sp"
-                            android:textStyle="bold"
-                            android:textColor="@color/brand_teal"
-                            android:visibility="gone"
-                            tools:visibility="visible"
-                            tools:text="Follow-up: Suture removal on Friday" />
-
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Diagnosis Meaning / Educational Guidance Card -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardDiagnosisMeaning"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    app:cardCornerRadius="16dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="1.2dp"
-                    app:strokeColor="#BAE6FD"
-                    app:cardBackgroundColor="#F0F9FF"
                     android:visibility="gone"
                     tools:visibility="visible">
 
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent">
+
+                        <ImageView
+                            android:id="@+id/ivPreviewThumb"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="centerCrop"
+                            android:contentDescription="Scanned Prescription" />
+
+                        <LinearLayout
+                            android:id="@+id/tvThumbBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|start"
+                            android:layout_margin="10dp"
+                            android:background="@drawable/bg_chip_active"
+                            android:backgroundTint="#CC000000"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="5dp"
+                            android:gravity="center_vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="📋 Scanned Prescription  (Tap to view)"
+                                android:textColor="#FFFFFF"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </FrameLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Medicines Detected Banner (ArogyaAI style) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/layoutMedFoundBanner"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/brand_teal"
+                    app:cardBackgroundColor="@color/banner_med_bg">
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical">
-
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:src="@drawable/ic_flash_tip"
-                                app:tint="#0284C7"
-                                android:contentDescription="Diagnosis Info" />
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:layout_marginStart="8dp"
-                                android:text="What does the diagnosis mean?"
-                                android:textSize="14sp"
-                                android:textStyle="bold"
-                                android:textColor="#0369A1"
-                                android:fontFamily="sans-serif-medium" />
-                        </LinearLayout>
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:padding="12dp">
 
                         <TextView
-                            android:id="@+id/tvDiagnosisMeaning"
+                            android:id="@+id/tvMedFoundText"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:textSize="12.5sp"
-                            android:textColor="#0C4A6E"
-                            android:lineSpacingExtra="3dp"
-                            android:fontFamily="sans-serif"
-                            tools:text="Chronic Otitis Media: Long-standing inflammation or infection of the middle ear and mastoid bone..." />
-
+                            android:textColor="@color/banner_med_text"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:text="💊 Medicines detected — tap &quot;Set Medicine Reminders&quot; below to add them all automatically" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- 2. Original OCR Text Review (Collapsible Card) -->
+                <!-- AI Analysis Report Card (Markdown formatted summary) -->
                 <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardOcrReview"
+                    android:id="@+id/cardReportSummary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="14dp"
                     app:cardCornerRadius="16dp"
-                    app:cardElevation="0dp"
+                    app:cardElevation="2dp"
                     app:strokeWidth="1dp"
                     app:strokeColor="?attr/colorSurfaceVariant"
                     app:cardBackgroundColor="?attr/colorSurface">
@@ -419,96 +272,71 @@
                         android:orientation="vertical"
                         android:padding="16dp">
 
-                        <LinearLayout
-                            android:id="@+id/layoutOcrHeader"
+                        <TextView
+                            android:id="@+id/tvReportMarkdown"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical"
-                            android:clickable="true"
-                            android:focusable="true">
-
-                            <ImageView
-                                android:layout_width="18dp"
-                                android:layout_height="18dp"
-                                android:src="@drawable/ic_flash_tip"
-                                app:tint="@color/brand_teal" />
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:layout_marginStart="8dp"
-                                android:text="Extracted OCR Text (Inspect &amp; Edit)"
-                                android:textAppearance="?attr/textAppearanceBodyMedium"
-                                android:textStyle="bold"
-                                android:textColor="?attr/colorOnSurface" />
-
-                            <ImageView
-                                android:id="@+id/ivOcrChevron"
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:src="@drawable/ic_chevron_down"
-                                app:tint="?attr/colorOnSurfaceVariant" />
-                        </LinearLayout>
-
-                        <!-- Expandable OCR Content -->
-                        <LinearLayout
-                            android:id="@+id/layoutOcrContent"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:orientation="vertical"
-                            android:visibility="gone">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="You can correct any OCR errors or misrecognized medicine names here, then tap Re-parse."
-                                android:textSize="11sp"
-                                android:textColor="?attr/colorOnSurfaceVariant"
-                                android:layout_marginBottom="8dp" />
-
-                            <com.google.android.material.textfield.TextInputLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                app:boxCornerRadiusTopStart="12dp"
-                                app:boxCornerRadiusTopEnd="12dp"
-                                app:boxCornerRadiusBottomStart="12dp"
-                                app:boxCornerRadiusBottomEnd="12dp"
-                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-
-                                <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/etRawOcrText"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:minLines="4"
-                                    android:maxLines="10"
-                                    android:gravity="top|start"
-                                    android:textSize="12sp"
-                                    android:fontFamily="monospace" />
-                            </com.google.android.material.textfield.TextInputLayout>
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnReparseOcr"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:layout_gravity="end"
-                                android:text="Re-parse OCR Text"
-                                app:icon="@drawable/ic_clock_recent"
-                                android:backgroundTint="@color/brand_teal"
-                                android:textColor="#FFFFFF" />
-                        </LinearLayout>
-
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="13.5sp"
+                            android:lineSpacingExtra="4dp"
+                            android:textIsSelectable="true"
+                            android:fontFamily="sans-serif"
+                            tools:text="## 📋 Prescription Summary Report\n\n**Doctor:** Dr. Sharma\n..." />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
+
+                <!-- 3 Action Buttons (ArogyaAI style) -->
+                <LinearLayout
+                    android:id="@+id/layoutActionButtons"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_marginBottom="16dp">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSaveHistory"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginBottom="10dp"
+                        android:text="💾 Save to History"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:textColor="#FFFFFF"
+                        android:backgroundTint="@color/brand_teal"
+                        app:cornerRadius="14dp"
+                        style="@style/Widget.Material3.Button" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSetReminders"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginBottom="10dp"
+                        android:text="⏰ Set Medicine Reminders"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/btn_reminder_text"
+                        android:backgroundTint="@color/btn_reminder_bg"
+                        app:cornerRadius="14dp"
+                        style="@style/Widget.Material3.Button" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAskAi"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:text="💬 Ask AI About This Prescription"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/btn_chat_text"
+                        android:backgroundTint="@color/btn_chat_bg"
+                        app:cornerRadius="14dp"
+                        style="@style/Widget.Material3.Button" />
+                </LinearLayout>
 
                 <!-- Section Header: Extracted Medicines -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="8dp"
                     android:layout_marginBottom="8dp"
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
@@ -518,7 +346,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Extracted Medicines"
+                        android:text="💊 Extracted Medicines"
                         android:textAppearance="?attr/textAppearanceTitleMedium"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface" />
@@ -559,10 +387,11 @@
                         android:textColor="?attr/colorOnSurface" />
 
                     <TextView
+                        android:id="@+id/tvEmptyMedicinesSubtitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Review the OCR text above or tap '+ Add Medicine' to enter details manually."
+                        android:text="No clearly identifiable prescribed medicines found. Please review the document or add a medicine manually if one was prescribed."
                         android:textSize="12sp"
                         android:gravity="center"
                         android:textColor="?attr/colorOnSurfaceVariant" />
@@ -674,6 +503,288 @@
                         android:textColor="?attr/colorOnSurfaceVariant"
                         style="@style/Widget.Material3.Button.TextButton" />
                 </LinearLayout>
+
+                <!-- Collapsible Details / Doctor & Patient Details Section -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardEditDetails"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="16dp"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="?attr/colorSurfaceVariant"
+                    app:cardBackgroundColor="?attr/colorSurface">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <LinearLayout
+                            android:id="@+id/layoutEditDetailsHeader"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:padding="16dp"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="✏️ Doctor &amp; Clinic Details / Metadata"
+                                android:textAppearance="?attr/textAppearanceTitleSmall"
+                                android:textStyle="bold"
+                                android:textColor="?attr/colorOnSurface" />
+
+                            <ImageView
+                                android:id="@+id/ivEditDetailsChevron"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_chevron_down"
+                                app:tint="?attr/colorOnSurfaceVariant" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/layoutEditDetailsContent"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="16dp"
+                            android:paddingBottom="16dp"
+                            android:visibility="gone">
+
+                            <!-- 1. Concise Prescription & Discharge Summary Card -->
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/cardPrescriptionSummary"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                app:cardCornerRadius="16dp"
+                                app:cardElevation="0dp"
+                                app:strokeWidth="1.2dp"
+                                app:strokeColor="?attr/colorSurfaceVariant"
+                                app:cardBackgroundColor="@color/md_theme_light_primaryContainer">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:padding="16dp">
+
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:orientation="horizontal"
+                                        android:gravity="center_vertical">
+
+                                        <ImageView
+                                            android:layout_width="22dp"
+                                            android:layout_height="22dp"
+                                            android:src="@drawable/ic_prescription_doc"
+                                            app:tint="@color/brand_teal"
+                                            android:contentDescription="Prescription" />
+
+                                        <TextView
+                                            android:id="@+id/tvSummaryCardHeader"
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:layout_weight="1"
+                                            android:layout_marginStart="8dp"
+                                            android:text="Prescription Report"
+                                            android:textAppearance="?attr/textAppearanceTitleMedium"
+                                            android:textColor="@color/md_theme_light_onPrimaryContainer"
+                                            android:textStyle="bold" />
+
+                                        <TextView
+                                            android:id="@+id/tvMedicineCountBadge"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:paddingHorizontal="10dp"
+                                            android:paddingVertical="4dp"
+                                            android:background="@drawable/bg_chip_active"
+                                            android:textColor="@color/brand_teal"
+                                            android:textSize="12sp"
+                                            android:textStyle="bold"
+                                            tools:text="3 Medicines" />
+                                    </LinearLayout>
+
+                                    <!-- Doctor / Clinic / Hospital Name -->
+                                    <TextView
+                                        android:id="@+id/tvClinicDoctor"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:textSize="13.5sp"
+                                        android:textStyle="bold"
+                                        android:textColor="@color/md_theme_light_onPrimaryContainer"
+                                        tools:text="Government Hospital, Karaikal" />
+
+                                    <!-- Department / Ward (if discharge slip) -->
+                                    <TextView
+                                        android:id="@+id/tvDepartment"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:textSize="12sp"
+                                        android:textColor="@color/brand_teal"
+                                        android:textStyle="bold"
+                                        android:visibility="gone"
+                                        tools:visibility="visible"
+                                        tools:text="Department of Oto-Rhino-Laryngology (ENT)" />
+
+                                    <!-- Patient & IP No row -->
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dp"
+                                        android:orientation="horizontal">
+
+                                        <TextView
+                                            android:id="@+id/tvPatientName"
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:layout_weight="1"
+                                            android:textSize="12.5sp"
+                                            android:textColor="@color/md_theme_light_onPrimaryContainer"
+                                            tools:text="Patient: Mukesh" />
+
+                                        <TextView
+                                            android:id="@+id/tvPatientAgeSex"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:textSize="12sp"
+                                            android:textColor="@color/md_theme_light_onPrimaryContainer"
+                                            android:visibility="gone"
+                                            tools:visibility="visible"
+                                            tools:text="Male • 21 yrs" />
+                                    </LinearLayout>
+
+                                    <!-- IP No (if available) -->
+                                    <TextView
+                                        android:id="@+id/tvIpNo"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:textSize="12sp"
+                                        android:textColor="@color/md_theme_light_onPrimaryContainer"
+                                        android:visibility="gone"
+                                        tools:visibility="visible"
+                                        tools:text="IP No: 7799" />
+
+                                    <!-- Date row -->
+                                    <TextView
+                                        android:id="@+id/tvPrescriptionDate"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:textSize="12sp"
+                                        android:textColor="@color/md_theme_light_onPrimaryContainer"
+                                        tools:text="Date: 15/10/2026" />
+
+                                    <!-- Diagnosis -->
+                                    <TextView
+                                        android:id="@+id/tvPrescriptionDiagnosis"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:textSize="12.5sp"
+                                        android:textColor="@color/md_theme_light_onPrimaryContainer"
+                                        tools:text="Diagnosis: (R) Chronic Otitis Media" />
+
+                                    <!-- Surgery / Procedure (if available) -->
+                                    <TextView
+                                        android:id="@+id/tvSurgeryProcedure"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:textSize="12.5sp"
+                                        android:textColor="@color/md_theme_light_onPrimaryContainer"
+                                        android:visibility="gone"
+                                        tools:visibility="visible"
+                                        tools:text="Treatment Given: Cortical Mastoidectomy + Tympanoplasty" />
+
+                                    <!-- Follow-up / Suture Removal (if available) -->
+                                    <TextView
+                                        android:id="@+id/tvFollowUp"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:textSize="12.5sp"
+                                        android:textStyle="bold"
+                                        android:textColor="@color/brand_teal"
+                                        android:visibility="gone"
+                                        tools:visibility="visible"
+                                        tools:text="Follow-up: Suture removal on Friday" />
+
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <!-- Diagnosis Meaning / Educational Guidance Card -->
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/cardDiagnosisMeaning"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                app:cardCornerRadius="16dp"
+                                app:cardElevation="0dp"
+                                app:strokeWidth="1.2dp"
+                                app:strokeColor="#BAE6FD"
+                                app:cardBackgroundColor="#F0F9FF"
+                                android:visibility="gone"
+                                tools:visibility="visible">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:padding="16dp">
+
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:orientation="horizontal"
+                                        android:gravity="center_vertical">
+
+                                        <ImageView
+                                            android:layout_width="20dp"
+                                            android:layout_height="20dp"
+                                            android:src="@drawable/ic_flash_tip"
+                                            app:tint="#0284C7"
+                                            android:contentDescription="Diagnosis Info" />
+
+                                        <TextView
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:layout_weight="1"
+                                            android:layout_marginStart="8dp"
+                                            android:text="What does the diagnosis mean?"
+                                            android:textSize="14sp"
+                                            android:textStyle="bold"
+                                            android:textColor="#0369A1"
+                                            android:fontFamily="sans-serif-medium" />
+                                    </LinearLayout>
+
+                                    <TextView
+                                        android:id="@+id/tvDiagnosisMeaning"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:textSize="12.5sp"
+                                        android:textColor="#0C4A6E"
+                                        android:lineSpacingExtra="3dp"
+                                        android:fontFamily="sans-serif"
+                                        tools:text="Chronic Otitis Media: Long-standing inflammation or infection of the middle ear and mastoid bone..." />
+
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>

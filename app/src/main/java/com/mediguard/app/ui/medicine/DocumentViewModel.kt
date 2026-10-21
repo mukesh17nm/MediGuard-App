@@ -14,15 +14,45 @@ class DocumentViewModel(private val repository: DocumentRepository) : ViewModel(
     private val _uploadState = MutableStateFlow<UploadState>(UploadState.Idle)
     val uploadState: StateFlow<UploadState> = _uploadState.asStateFlow()
 
-    fun uploadPrescription(fileName: String, inputStream: InputStream) {
+    fun uploadPrescription(fileName: String, inputStream: InputStream, localPath: String? = null) {
         viewModelScope.launch {
             _uploadState.value = UploadState.Uploading
             try {
-                val path = repository.uploadPrescription(fileName, inputStream)
-                _uploadState.value = UploadState.Success(path)
+                val docId = repository.uploadPrescription(fileName, inputStream, localPath)
+                _uploadState.value = UploadState.Success(docId)
             } catch (e: Exception) {
                 _uploadState.value = UploadState.Error(e.message ?: "Unknown error")
             }
+        }
+    }
+
+    fun updatePrescriptionData(
+        documentId: String,
+        title: String?,
+        patientName: String?,
+        diagnosis: String?,
+        prescriptionDate: String?,
+        ocrText: String?,
+        summaryJson: String?,
+        medicinesJson: String?,
+        medicinesCount: Int,
+        status: String
+    ) {
+        viewModelScope.launch {
+            try {
+                repository.updatePrescriptionData(
+                    documentId = documentId,
+                    title = title,
+                    patientName = patientName,
+                    diagnosis = diagnosis,
+                    prescriptionDate = prescriptionDate,
+                    ocrText = ocrText,
+                    summaryJson = summaryJson,
+                    medicinesJson = medicinesJson,
+                    medicinesCount = medicinesCount,
+                    status = status
+                )
+            } catch (_: Exception) {}
         }
     }
 

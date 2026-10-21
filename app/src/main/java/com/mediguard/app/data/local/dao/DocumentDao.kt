@@ -12,8 +12,26 @@ interface DocumentDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDocument(document: DocumentEntity)
 
-    @Query("SELECT * FROM documents WHERE userId = :userId AND deletedAt IS NULL")
+    @Query("SELECT * FROM documents WHERE userId = :userId AND deletedAt IS NULL ORDER BY createdAt DESC")
     fun getAllDocuments(userId: String): Flow<List<DocumentEntity>>
+
+    @Query("UPDATE documents SET localPath = :localPath, updatedAt = :timestamp WHERE id = :id")
+    suspend fun updateLocalPath(id: String, localPath: String, timestamp: Long = System.currentTimeMillis())
+
+    @Query("UPDATE documents SET title = :title, patientName = :patientName, diagnosis = :diagnosis, prescriptionDate = :prescriptionDate, ocrText = :ocrText, summaryJson = :summaryJson, medicinesJson = :medicinesJson, medicinesCount = :medicinesCount, status = :status, updatedAt = :timestamp WHERE id = :id")
+    suspend fun updatePrescriptionData(
+        id: String,
+        title: String?,
+        patientName: String?,
+        diagnosis: String?,
+        prescriptionDate: String?,
+        ocrText: String?,
+        summaryJson: String?,
+        medicinesJson: String?,
+        medicinesCount: Int,
+        status: String,
+        timestamp: Long = System.currentTimeMillis()
+    )
 
     @Query("SELECT * FROM documents WHERE syncStatus != 'SYNCED' AND userId = :userId")
     suspend fun getUnsyncedDocuments(userId: String): List<DocumentEntity>

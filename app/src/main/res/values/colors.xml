@@ -72,4 +72,12 @@
     <color name="badge_purple_text">#6B21A8</color>
     <color name="badge_neutral_bg">#F3F4F6</color>
     <color name="badge_neutral_text">#374151</color>
+
+    <!-- Prescription Report Summary & Action Colors (matching ArogyaAI format) -->
+    <color name="btn_reminder_bg">#FEF3C7</color>
+    <color name="btn_reminder_text">#92400E</color>
+    <color name="btn_chat_bg">#EFF6FF</color>
+    <color name="btn_chat_text">#1D4ED8</color>
+    <color name="banner_med_bg">#E1F5EE</color>
+    <color name="banner_med_text">#085041</color>
 </resources>

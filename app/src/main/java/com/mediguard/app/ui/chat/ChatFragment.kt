@@ -85,10 +85,22 @@ class ChatFragment : Fragment() {
             clearAttachment()
         }
 
+        binding.btnClosePrescriptionContext.setOnClickListener {
+            viewModel.clearPrescriptionContext()
+        }
+
+        binding.btnRetryMessage.setOnClickListener {
+            viewModel.retryLastMessage()
+        }
+
+        binding.btnDismissChatError.setOnClickListener {
+            viewModel.dismissError()
+        }
+
         binding.btnSend.setOnClickListener {
             val text = binding.etMessage.text.toString().trim()
             if (text.isNotBlank() || !selectedAttachmentName.isNullOrBlank()) {
-                viewModel.sendMessage(text, selectedAttachmentName)
+                viewModel.sendMessage(text, selectedAttachmentName, selectedAttachmentUri?.toString())
                 binding.etMessage.text?.clear()
                 clearAttachment()
             }
@@ -113,6 +125,28 @@ class ChatFragment : Fragment() {
 
         setupNetworkMonitoring()
         observeViewModel()
+
+        // Handle incoming prescription context from Prescription Review or History
+        val pId = arguments?.getString("prescriptionId")
+        val pTitle = arguments?.getString("prescriptionTitle")
+        val pContext = arguments?.getString("prescriptionContext")
+        val pImageUri = arguments?.getString("imageUri")
+
+        if (!pId.isNullOrBlank() && !pContext.isNullOrBlank()) {
+            viewModel.setPrescriptionContext(
+                id = pId,
+                title = pTitle ?: "Prescription",
+                context = pContext,
+                imageUri = pImageUri
+            )
+        }
+
+        // Handle navigation prefill (e.g. from Prescription Review "Ask AI")
+        arguments?.getString("prefill")?.takeIf { it.isNotBlank() }?.let { prefillMsg ->
+            binding.etMessage.setText(prefillMsg)
+            binding.etMessage.setSelection(prefillMsg.length)
+            binding.etMessage.requestFocus()
+        }
     }
 
     private fun setupNetworkMonitoring() {
@@ -284,6 +318,55 @@ class ChatFragment : Fragment() {
                             binding.ivSendIcon.visibility = View.VISIBLE
                             binding.btnSend.isEnabled = true
                             binding.btnSend.alpha = 1.0f
+                        }
+                    }
+                }
+
+                launch {
+                    viewModel.activePrescription.collect { contextState ->
+                        if (contextState != null) {
+                            binding.layoutPrescriptionContext.visibility = View.VISIBLE
+                            binding.tvPrescriptionContextTitle.text = contextState.title
+                            val imageUriStr = contextState.imageUri
+                            if (!imageUriStr.isNullOrBlank()) {
+                                runCatching {
+                                    val uri = Uri.parse(imageUriStr)
+                                    val bmp = if (uri.scheme == "content") {
+                                        requireContext().contentResolver.openInputStream(uri)?.use {
+                                            android.graphics.BitmapFactory.decodeStream(it)
+                                        }
+                                    } else {
+                                        val path = uri.path ?: imageUriStr
+                                        android.graphics.BitmapFactory.decodeFile(path)
+                                    }
+                                    if (bmp != null) {
+                                        binding.ivPrescriptionContextThumb.setImageBitmap(bmp)
+                                    } else {
+                                        binding.ivPrescriptionContextThumb.setImageResource(com.mediguard.app.R.drawable.ic_prescription_doc)
+                                    }
+                                }.onFailure {
+                                    binding.ivPrescriptionContextThumb.setImageResource(com.mediguard.app.R.drawable.ic_prescription_doc)
+                                }
+                            } else {
+                                binding.ivPrescriptionContextThumb.setImageResource(com.mediguard.app.R.drawable.ic_prescription_doc)
+                            }
+                        } else {
+                            binding.layoutPrescriptionContext.visibility = View.GONE
+                        }
+                    }
+                }
+
+                launch {
+                    viewModel.errorMessage.collect { errorMsg ->
+                        if (!errorMsg.isNullOrBlank()) {
+                            binding.tvChatErrorMessage.text = errorMsg
+                            binding.layoutChatError.visibility = View.VISIBLE
+                            binding.tvAssistantStatus.text = "Connection issue"
+                            binding.tvAssistantStatus.setTextColor(Color.parseColor("#DC2626"))
+                            binding.viewStatusDot.setBackgroundColor(Color.parseColor("#DC2626"))
+                        } else {
+                            binding.layoutChatError.visibility = View.GONE
+                            connectivityManager?.let { cm -> updateNetworkStatus(isNetworkAvailable(cm)) }
                         }
                     }
                 }

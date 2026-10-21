@@ -115,19 +115,29 @@ class ReminderManager(private val context: Context) {
         alarmManager.cancel(pendingIntent)
     }
 
+    fun cancelAllReminders() {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val db = AppDatabase.getDatabase(context)
+                val medicines = db.medicineDao().getAllActiveMedicinesWithReminders()
+                for (med in medicines) {
+                    cancelReminder(med.id)
+                }
+            } catch (_: Exception) {
+                // Ignore cancel error on logout
+            }
+        }
+    }
+
     fun rescheduleAllActiveReminders() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val db = AppDatabase.getDatabase(context)
-                val user = com.mediguard.app.data.remote.SupabaseService.client.auth.currentSessionOrNull()?.user
-                val userId = user?.id ?: "guest"
-                val medicines = db.medicineDao().getAllMedicinesList(userId)
+                val medicines = db.medicineDao().getAllActiveMedicinesWithReminders()
                 for (med in medicines) {
-                    if (med.status == "Active" && med.remindersEnabled) {
-                        val schedules = db.medicineDao().getSchedulesForMedicine(med.id, userId)
-                        for (sched in schedules) {
-                            scheduleReminder(med.id, sched.timeOfDay)
-                        }
+                    val schedules = db.medicineDao().getSchedulesForMedicineLegacy(med.id)
+                    for (sched in schedules) {
+                        scheduleReminder(med.id, sched.timeOfDay)
                     }
                 }
             } catch (_: Exception) {
