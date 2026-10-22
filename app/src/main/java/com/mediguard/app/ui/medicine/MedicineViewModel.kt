@@ -22,8 +22,14 @@ class MedicineViewModel(
         viewModelScope.launch {
             repository.saveMedicineWithSchedules(medicine, schedules)
             if (medicine.remindersEnabled && medicine.status == "Active") {
+                val doseInfo = medicine.dose.ifEmpty { medicine.strength }
                 schedules.forEach { time ->
-                    reminderManager.scheduleReminder(medicine.id, time)
+                    reminderManager.scheduleReminder(
+                        medicineId = medicine.id,
+                        timeOfDay = time,
+                        medicineName = medicine.name,
+                        doseInfo = doseInfo
+                    )
                 }
             }
         }
@@ -42,8 +48,14 @@ class MedicineViewModel(
 
             // Reschedule new reminders if active and enabled
             if (medicine.remindersEnabled && medicine.status == "Active") {
+                val doseInfo = medicine.dose.ifEmpty { medicine.strength }
                 schedules.forEach { time ->
-                    reminderManager.scheduleReminder(medicine.id, time)
+                    reminderManager.scheduleReminder(
+                        medicineId = medicine.id,
+                        timeOfDay = time,
+                        medicineName = medicine.name,
+                        doseInfo = doseInfo
+                    )
                 }
             }
         }
@@ -60,8 +72,14 @@ class MedicineViewModel(
             } else if (medicine.remindersEnabled) {
                 // Reactivate alarms if marked active again
                 val schedules = repository.getSchedulesForMedicine(medicine.id)
+                val doseInfo = medicine.dose.ifEmpty { medicine.strength }
                 schedules.forEach { sched ->
-                    reminderManager.scheduleReminder(medicine.id, sched.timeOfDay)
+                    reminderManager.scheduleReminder(
+                        medicineId = medicine.id,
+                        timeOfDay = sched.timeOfDay,
+                        medicineName = medicine.name,
+                        doseInfo = doseInfo
+                    )
                 }
             }
         }

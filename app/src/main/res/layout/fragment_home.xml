@@ -22,7 +22,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="20dp"
-                android:paddingTop="12dp"
+                android:paddingTop="36dp"
                 android:paddingBottom="12dp">
 
                 <LinearLayout
@@ -74,14 +74,15 @@
 
                 <ImageView
                     android:id="@+id/ivNotification"
-                    android:layout_width="530dp"
-                    android:layout_height="27dp"
-                    android:layout_marginEnd="56dp"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginEnd="16dp"
+                    android:padding="2dp"
                     android:src="@android:drawable/ic_popup_reminder"
-                    app:layout_constraintBottom_toBottomOf="@id/ivProfile"
-                    app:layout_constraintEnd_toStartOf="@id/ivProfile"
-                    app:layout_constraintTop_toTopOf="@id/ivProfile"
-                    app:layout_constraintVertical_bias="1.0"
+                    android:contentDescription="Notifications"
+                    app:layout_constraintBottom_toBottomOf="@id/cardProfileAvatar"
+                    app:layout_constraintEnd_toStartOf="@id/cardProfileAvatar"
+                    app:layout_constraintTop_toTopOf="@id/cardProfileAvatar"
                     app:tint="?attr/colorOnSurfaceVariant" />
 
                 <LinearLayout

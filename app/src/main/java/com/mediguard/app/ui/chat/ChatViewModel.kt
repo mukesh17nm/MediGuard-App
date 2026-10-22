@@ -104,10 +104,23 @@ class ChatViewModel(
         val trimmed = content.trim()
         if (trimmed.isBlank() && attachmentName.isNullOrBlank()) return
 
-        val displayContent = if (!attachmentName.isNullOrBlank()) {
-            if (trimmed.isNotBlank()) "[Attached: $attachmentName]\n$trimmed" else "[Attached: $attachmentName]"
-        } else {
-            trimmed
+        val isImageAttachment = !attachmentUri.isNullOrBlank() && run {
+            val nameLower = attachmentName?.lowercase().orEmpty()
+            val uriLower = attachmentUri.lowercase()
+            nameLower.endsWith(".jpg") || nameLower.endsWith(".jpeg") || nameLower.endsWith(".png") ||
+            nameLower.endsWith(".webp") || nameLower.endsWith(".bmp") ||
+            uriLower.contains("image") || uriLower.contains("media") || uriLower.contains("photo") ||
+            (!nameLower.endsWith(".pdf") && !nameLower.endsWith(".txt") && !nameLower.endsWith(".doc"))
+        }
+
+        val displayContent = when {
+            isImageAttachment -> {
+                if (trimmed.isNotBlank()) "[IMAGE:$attachmentUri]\n$trimmed" else "[IMAGE:$attachmentUri]"
+            }
+            !attachmentName.isNullOrBlank() -> {
+                if (trimmed.isNotBlank()) "[Attached: $attachmentName]\n$trimmed" else "[Attached: $attachmentName]"
+            }
+            else -> trimmed
         }
 
         scope.launch {

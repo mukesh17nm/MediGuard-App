@@ -55,10 +55,7 @@ class RegisterFragment : Fragment() {
         }
 
         binding.tvLoginLink.setOnClickListener {
-            findNavController().navigate(R.id.action_register_to_home) // Or a specific action to login if needed, or popBackStack
-            findNavController().popBackStack(R.id.nav_login, false) // Since we came from welcome -> register
-            // Wait, actually better to just pop back to login if it exists, or just navigate to login
-            findNavController().navigate(R.id.nav_login)
+            findNavController().navigate(R.id.action_register_to_login)
         }
 
         viewLifecycleOwner.lifecycleScope.launch {

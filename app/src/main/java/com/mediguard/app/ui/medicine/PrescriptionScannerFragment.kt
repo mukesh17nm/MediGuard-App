@@ -33,10 +33,14 @@ import io.github.jan.supabase.gotrue.auth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.mediguard.app.data.local.entity.DocumentEntity
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
 class PrescriptionScannerFragment : Fragment() {
@@ -234,54 +238,11 @@ class PrescriptionScannerFragment : Fragment() {
     }
 
     private lateinit var recentAdapter: RecentPrescriptionAdapter
+    private var recentDocumentsList: List<DocumentEntity> = emptyList()
 
     private fun setupRecentCards() {
         recentAdapter = RecentPrescriptionAdapter { doc ->
-            val localFile = doc.localPath?.let { File(it) }?.takeIf { it.exists() }
-                ?: File(requireContext().filesDir, "prescriptions/${doc.fileName}").takeIf { it.exists() }
-                ?: File(requireContext().cacheDir, "prescriptions/${doc.fileName}").takeIf { it.exists() }
-
-            val localUri = localFile?.let { Uri.fromFile(it) }
-
-            // If this prescription was already parsed or saved, reopen directly
-            if (!doc.ocrText.isNullOrBlank()) {
-                val bundle = Bundle().apply {
-                    putString("ocrText", doc.ocrText)
-                    putString("documentPath", doc.objectPath)
-                    putString("fileName", doc.fileName)
-                    putString("documentId", doc.id)
-                    putBoolean("isReopened", true)
-                    localUri?.let { putString("imageUri", it.toString()) }
-                }
-                findNavController().navigate(R.id.action_scanner_to_review, bundle)
-                return@RecentPrescriptionAdapter
-            }
-
-            hasPrescriptionLoaded = true
-            currentFileName = doc.fileName
-            currentMimeType = doc.mimeType
-            uploadedObjectPath = doc.objectPath
-            currentDocumentId = doc.id
-
-            if (localFile != null && localFile.exists()) {
-                currentDocumentFile = localFile
-                currentDocumentUri = localUri
-                if (doc.mimeType.startsWith("image")) {
-                    val bmp = BitmapFactory.decodeFile(localFile.absolutePath)
-                    if (bmp != null) {
-                        binding.ivCapturedPreview.setImageBitmap(bmp)
-                    } else {
-                        binding.ivCapturedPreview.setImageResource(R.drawable.ic_prescription_doc)
-                    }
-                } else {
-                    renderPdfPreviewFromFile(localFile)
-                }
-            } else {
-                binding.ivCapturedPreview.setImageResource(R.drawable.ic_prescription_doc)
-            }
-            binding.ivCapturedPreview.visibility = View.VISIBLE
-            binding.layoutViewfinderOverlay.visibility = View.GONE
-            Toast.makeText(requireContext(), "Selected ${doc.title ?: doc.fileName}", Toast.LENGTH_SHORT).show()
+            loadPrescriptionDocument(doc)
         }
         binding.rvRecentPrescriptions.adapter = recentAdapter
 
@@ -289,6 +250,7 @@ class PrescriptionScannerFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 documentViewModel.getRecentDocuments(userId).collect { docs ->
+                    recentDocumentsList = docs
                     if (docs.isEmpty()) {
                         binding.rvRecentPrescriptions.visibility = View.GONE
                         binding.layoutRecentEmptyState.visibility = View.VISIBLE
@@ -302,8 +264,85 @@ class PrescriptionScannerFragment : Fragment() {
         }
 
         binding.btnViewAllRecent.setOnClickListener {
-            binding.rvRecentPrescriptions.smoothScrollToPosition(0)
+            showAllRecentPrescriptionsDialog()
         }
+    }
+
+    private fun loadPrescriptionDocument(doc: DocumentEntity) {
+        val localFile = doc.localPath?.let { File(it) }?.takeIf { it.exists() }
+            ?: File(requireContext().filesDir, "prescriptions/${doc.fileName}").takeIf { it.exists() }
+            ?: File(requireContext().cacheDir, "prescriptions/${doc.fileName}").takeIf { it.exists() }
+
+        val localUri = localFile?.let { Uri.fromFile(it) }
+
+        // If this prescription was already parsed or saved, reopen directly
+        if (!doc.ocrText.isNullOrBlank()) {
+            val bundle = Bundle().apply {
+                putString("ocrText", doc.ocrText)
+                putString("documentPath", doc.objectPath)
+                putString("fileName", doc.fileName)
+                putString("documentId", doc.id)
+                putBoolean("isReopened", true)
+                localUri?.let { putString("imageUri", it.toString()) }
+            }
+            findNavController().navigate(R.id.action_scanner_to_review, bundle)
+            return
+        }
+
+        hasPrescriptionLoaded = true
+        currentFileName = doc.fileName
+        currentMimeType = doc.mimeType
+        uploadedObjectPath = doc.objectPath
+        currentDocumentId = doc.id
+
+        if (localFile != null && localFile.exists()) {
+            currentDocumentFile = localFile
+            currentDocumentUri = localUri
+            if (doc.mimeType.startsWith("image")) {
+                val bmp = BitmapFactory.decodeFile(localFile.absolutePath)
+                if (bmp != null) {
+                    binding.ivCapturedPreview.setImageBitmap(bmp)
+                } else {
+                    binding.ivCapturedPreview.setImageResource(R.drawable.ic_prescription_doc)
+                }
+            } else {
+                renderPdfPreviewFromFile(localFile)
+            }
+        } else {
+            binding.ivCapturedPreview.setImageResource(R.drawable.ic_prescription_doc)
+        }
+        binding.ivCapturedPreview.visibility = View.VISIBLE
+        binding.layoutViewfinderOverlay.visibility = View.GONE
+        Toast.makeText(requireContext(), "Selected ${doc.title ?: doc.fileName}", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showAllRecentPrescriptionsDialog() {
+        if (recentDocumentsList.isEmpty()) {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Recent Prescriptions")
+                .setMessage("No recent prescriptions found yet. Snap a photo or upload a prescription file above to start scanning.")
+                .setPositiveButton("OK", null)
+                .show()
+            return
+        }
+
+        val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
+        val items = recentDocumentsList.map { doc ->
+            val dateStr = dateFormat.format(Date(doc.createdAt))
+            val titleStr = doc.title?.ifBlank { null } ?: doc.fileName
+            val statusStr = if (!doc.ocrText.isNullOrBlank()) "✓ Analyzed" else "Uploaded"
+            "$titleStr ($statusStr • $dateStr)"
+        }.toTypedArray()
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("All Recent Prescriptions (${recentDocumentsList.size})")
+            .setItems(items) { _, which ->
+                if (which in recentDocumentsList.indices) {
+                    loadPrescriptionDocument(recentDocumentsList[which])
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun setupNextButton() {

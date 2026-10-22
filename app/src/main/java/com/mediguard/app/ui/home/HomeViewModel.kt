@@ -214,6 +214,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                         syncStatus = "PENDING_UPDATE"
                     )
                     doseHistoryDao.update(updated)
+                    com.mediguard.app.notifications.ReminderManager(getApplication()).cancelFollowUpReminders(next.medicine.id)
+                    val nm = getApplication<android.app.Application>().getSystemService(android.content.Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+                    nm?.cancel(next.medicine.id.hashCode())
                     com.mediguard.app.data.sync.SyncManager.triggerImmediateSync(getApplication())
                     com.mediguard.app.util.UserActivityTracker.recordEvent(
                         userId = next.history.userId,

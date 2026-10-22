@@ -30,6 +30,7 @@
             android:orientation="vertical">
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardAssistantBubble"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="18dp"
@@ -51,19 +52,37 @@
                     android:fontFamily="sans-serif"
                     android:autoLink="none"
                     android:linksClickable="true"
-                    android:textColorLink="#2563EB" />
+                    android:textColorLink="#2563EB"
+                    android:textIsSelectable="true" />
             </com.google.android.material.card.MaterialCardView>
 
-            <TextView
-                android:id="@+id/tvAssistantTime"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
                 android:layout_marginTop="3dp"
-                android:layout_marginStart="4dp"
-                android:text="09:41 AM"
-                android:textSize="10sp"
-                android:textColor="#9E9E9E"
-                android:fontFamily="sans-serif" />
+                android:layout_marginStart="4dp">
+
+                <TextView
+                    android:id="@+id/tvAssistantTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="09:41 AM"
+                    android:textSize="10sp"
+                    android:textColor="#9E9E9E"
+                    android:fontFamily="sans-serif" />
+
+                <ImageView
+                    android:id="@+id/btnCopyAssistant"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_marginStart="8dp"
+                    android:padding="5dp"
+                    android:src="@drawable/ic_copy"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Copy reply text" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
@@ -85,17 +104,42 @@
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
-            <TextView
-                android:id="@+id/tvUserText"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="I need to know my pill schedule for today."
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="10dp"
-                android:textColor="#064E3B"
-                android:textSize="14sp"
-                android:lineSpacingExtra="2dp"
-                android:fontFamily="sans-serif" />
+                android:orientation="vertical">
+
+                <!-- Uploaded Photo Thumbnail Container -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardUserImage"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="4dp"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/ivUserAttachedImage"
+                        android:layout_width="200dp"
+                        android:layout_height="180dp"
+                        android:scaleType="centerCrop"
+                        android:contentDescription="Attached photo" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView
+                    android:id="@+id/tvUserText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="I need to know my pill schedule for today."
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="10dp"
+                    android:textColor="#064E3B"
+                    android:textSize="14sp"
+                    android:lineSpacingExtra="2dp"
+                    android:fontFamily="sans-serif" />
+            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout

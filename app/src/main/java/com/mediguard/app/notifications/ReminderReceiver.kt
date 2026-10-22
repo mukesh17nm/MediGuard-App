@@ -19,12 +19,17 @@ import java.util.UUID
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
-        val medicineId = intent.getStringExtra("MEDICINE_ID") ?: ""
-        val timeOfDay = intent.getStringExtra("TIME_OF_DAY") ?: ""
+        val medicineId = intent.getStringExtra(ReminderManager.EXTRA_MEDICINE_ID)
+            ?: intent.getStringExtra("MEDICINE_ID") ?: ""
+        val timeOfDay = intent.getStringExtra(ReminderManager.EXTRA_TIME_OF_DAY)
+            ?: intent.getStringExtra("TIME_OF_DAY") ?: ""
+        val fallbackName = intent.getStringExtra(ReminderManager.EXTRA_MEDICINE_NAME)
+        val fallbackDose = intent.getStringExtra(ReminderManager.EXTRA_DOSE_INFO)
 
         if (action == Intent.ACTION_BOOT_COMPLETED ||
             action == Intent.ACTION_MY_PACKAGE_REPLACED ||
             action == Intent.ACTION_TIME_CHANGED ||
+            action == "android.intent.action.TIME_SET" ||
             action == Intent.ACTION_TIMEZONE_CHANGED
         ) {
             val reminderManager = ReminderManager(context)
@@ -37,6 +42,7 @@ class ReminderReceiver : BroadcastReceiver() {
             nm.cancel(medicineId.hashCode())
 
             if (medicineId.isNotEmpty()) {
+                ReminderManager(context).cancelFollowUpReminders(medicineId, timeOfDay.ifEmpty { null })
                 val pendingResult = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
@@ -105,6 +111,7 @@ class ReminderReceiver : BroadcastReceiver() {
             nm.cancel(medicineId.hashCode())
 
             if (medicineId.isNotEmpty()) {
+                ReminderManager(context).cancelFollowUpReminders(medicineId, timeOfDay.ifEmpty { null })
                 val pendingResult = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
@@ -174,6 +181,7 @@ class ReminderReceiver : BroadcastReceiver() {
             nm.cancel(medicineId.hashCode())
 
             if (medicineId.isNotEmpty()) {
+                ReminderManager(context).cancelFollowUpReminders(medicineId, timeOfDay.ifEmpty { null })
                 val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
                 val snoozeIntent = Intent(context, ReminderReceiver::class.java).apply {
                     putExtra("MEDICINE_ID", medicineId)
@@ -203,27 +211,114 @@ class ReminderReceiver : BroadcastReceiver() {
             return
         }
 
-        // Standard alarm trigger
-        if (medicineId.isNotEmpty()) {
+        // Standard alarm trigger (Initial or Smart Follow-Up)
+        if (action == ReminderManager.ACTION_REMINDER_ALARM || medicineId.isNotEmpty()) {
             val pendingResult = goAsync()
+            val followUpIndex = intent.getIntExtra(ReminderManager.EXTRA_FOLLOW_UP_INDEX, 0)
             CoroutineScope(Dispatchers.IO).launch {
                 try {
                     val db = AppDatabase.getDatabase(context)
-                    val medicine = db.medicineDao().getMedicineByIdWithoutUser(medicineId)
+                    val medicine = if (medicineId.isNotEmpty()) {
+                        db.medicineDao().getMedicineByIdWithoutUser(medicineId)
+                    } else null
 
-                    // Only notify if medicine is active and has reminders enabled
-                    if (medicine != null && medicine.status == "Active" && medicine.remindersEnabled) {
-                        val title = medicine.name
-                        val doseInfo = medicine.dose.ifEmpty { medicine.strength }
-                        val message = if (doseInfo.isNotBlank()) "Take $doseInfo • $timeOfDay" else "Time to take your scheduled dose at $timeOfDay"
-
-                        val notificationHelper = NotificationHelper(context)
-                        notificationHelper.showMedicineReminder(medicineId, title, message, timeOfDay)
-
-                        // Re-schedule for the next day
-                        val reminderManager = ReminderManager(context)
-                        reminderManager.scheduleReminder(medicineId, timeOfDay)
+                    // Only notify if medicine is active and has reminders enabled (or if fallback name is provided)
+                    val shouldNotify = if (medicine != null) {
+                        medicine.status == "Active" && medicine.remindersEnabled
+                    } else {
+                        !fallbackName.isNullOrBlank()
                     }
+
+                    if (!shouldNotify) {
+                        ReminderManager(context).cancelFollowUpReminders(medicineId, timeOfDay.ifEmpty { null })
+                        return@launch
+                    }
+
+                    // Check if today's dose was already marked as Taken or Skipped
+                    val cal = Calendar.getInstance().apply {
+                        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                    }
+                    val startOfDay = cal.timeInMillis
+                    val endOfDay = startOfDay + 24L * 60 * 60 * 1000
+                    val todayDoses = if (medicine != null) {
+                        db.doseHistoryDao().getTodayDosesForMedicine(medicine.userId, medicineId, startOfDay, endOfDay)
+                    } else emptyList()
+
+                    val isAlreadyTakenOrSkipped = todayDoses.any {
+                        it.status.equals("Taken", ignoreCase = true) || it.status.equals("Skipped", ignoreCase = true)
+                    }
+
+                    if (isAlreadyTakenOrSkipped) {
+                        // User already took or skipped this dose - cancel follow-ups and do not disturb
+                        ReminderManager(context).cancelFollowUpReminders(medicineId, timeOfDay.ifEmpty { null })
+                        return@launch
+                    }
+
+                    val reminderManager = ReminderManager(context)
+                    val notificationHelper = NotificationHelper(context)
+                    val medName = medicine?.name ?: fallbackName ?: "Medication"
+                    val doseInfo = medicine?.let { it.dose.ifEmpty { it.strength } } ?: fallbackDose ?: ""
+
+                    when (followUpIndex) {
+                        0 -> {
+                            // Primary Scheduled Reminder (e.g. 8:00 PM)
+                            val title = medName
+                            val message = if (doseInfo.isNotBlank()) "Take $doseInfo • $timeOfDay" else "Time to take your scheduled dose at $timeOfDay"
+                            notificationHelper.showMedicineReminder(medicineId, title, message, timeOfDay)
+
+                            // Re-schedule for the next day
+                            reminderManager.scheduleReminder(
+                                medicineId = medicineId,
+                                timeOfDay = timeOfDay,
+                                medicineName = medName,
+                                doseInfo = doseInfo,
+                                forceTomorrow = true
+                            )
+
+                            // Schedule Follow-up #1 in 30 minutes (e.g. 8:30 PM)
+                            reminderManager.scheduleFollowUpReminder(
+                                medicineId = medicineId,
+                                timeOfDay = timeOfDay,
+                                medicineName = medName,
+                                doseInfo = doseInfo,
+                                followUpIndex = 1,
+                                delayMinutes = 30L
+                            )
+                        }
+                        1 -> {
+                            // Follow-up #1 (+30 minutes)
+                            val title = "Reminder (Follow-up): $medName"
+                            val message = if (doseInfo.isNotBlank()) {
+                                "You haven't marked your $timeOfDay dose ($doseInfo) as taken yet. Please take your medicine now."
+                            } else {
+                                "You haven't marked your $timeOfDay dose as taken yet. Please take your medicine now."
+                            }
+                            notificationHelper.showMedicineReminder(medicineId, title, message, timeOfDay)
+
+                            // Schedule Follow-up #2 in another 30 minutes (+60m from scheduled, e.g. 9:00 PM)
+                            reminderManager.scheduleFollowUpReminder(
+                                medicineId = medicineId,
+                                timeOfDay = timeOfDay,
+                                medicineName = medName,
+                                doseInfo = doseInfo,
+                                followUpIndex = 2,
+                                delayMinutes = 30L
+                            )
+                        }
+                        2 -> {
+                            // Follow-up #2 (+60 minutes) - Final reminder in 1-hour window
+                            val title = "Final Reminder: $medName"
+                            val message = if (doseInfo.isNotBlank()) {
+                                "Important: Your $timeOfDay dose ($doseInfo) is still pending. Tap to mark as taken."
+                            } else {
+                                "Important: Your $timeOfDay scheduled dose is still pending. Tap to mark as taken."
+                            }
+                            notificationHelper.showMedicineReminder(medicineId, title, message, timeOfDay)
+                            // Exactly 2 follow-ups completed within 1 hour!
+                        }
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("ReminderReceiver", "Error processing reminder alarm", e)
                 } finally {
                     pendingResult.finish()
                 }

@@ -68,6 +68,11 @@
             android:id="@+id/action_register_to_otp"
             app:destination="@id/nav_otp" />
         <action
+            android:id="@+id/action_register_to_login"
+            app:destination="@id/nav_login"
+            app:popUpTo="@id/nav_register"
+            app:popUpToInclusive="true" />
+        <action
             android:id="@+id/action_register_to_complete_profile"
             app:destination="@id/nav_complete_profile"
             app:popUpTo="@id/nav_welcome"

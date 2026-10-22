@@ -73,24 +73,25 @@ open class MedicalRagService(
                 imageMimeType = imageMimeType
             )
         }
-
-        // Guests (without a session token) cannot authenticate against the secure Edge Function,
-        // so query Gemini Direct immediately to eliminate the ~10s network timeout wait.
-        if (authToken.isNullOrBlank()) {
-            return@withContext queryGeminiDirect(question = question)
+        // If Gemini API Key is available, query Gemini Direct immediately.
+        // This delivers fast responses in 1-2 seconds (eliminating the ~8-10s sequential wait).
+        if (hasGeminiKey) {
+            val directResult = queryGeminiDirect(question = question)
+            if (directResult.isSuccess) {
+                return@withContext directResult
+            }
+            logW(TAG, "Gemini Direct query failed: ${directResult.exceptionOrNull()?.message}. Falling back to Edge Function...")
         }
 
-        // Otherwise, attempt Edge Function first, then fallback to Gemini Direct
+        // Fallback to Edge Function if Gemini Direct is unavailable or key is missing
         val edgeResult = tryQueryEdgeFunction(question, authToken)
         if (edgeResult.isSuccess) {
             val edgeResponse = edgeResult.getOrNull()
-            // If the Edge Function returns insufficient evidence (e.g. medication not in the 291 DB chunks or casual greeting),
-            // seamlessly query Gemini Direct for a friendly, comprehensive clinical answer!
             if (edgeResponse != null && (
                 edgeResponse.answer.contains("insufficient evidence", ignoreCase = true) ||
                 (!edgeResponse.is_grounded && !edgeResponse.requires_emergency && edgeResponse.sources.isEmpty())
             )) {
-                logI(TAG, "Edge function returned insufficient evidence or ungrounded answer. Falling back to Gemini Direct for friendly reply...")
+                logI(TAG, "Edge function returned insufficient evidence or ungrounded answer. Falling back to Gemini Direct...")
                 val geminiResult = queryGeminiDirect(question = question)
                 if (geminiResult.isSuccess) {
                     return@withContext geminiResult
@@ -99,14 +100,8 @@ open class MedicalRagService(
             return@withContext edgeResult
         }
 
-        logI(TAG, "Edge Function unavailable or failed: ${edgeResult.exceptionOrNull()?.message}. Attempting direct Gemini query...")
-        val geminiResult = queryGeminiDirect(question)
-        if (geminiResult.isSuccess) {
-            return@withContext geminiResult
-        }
-
-        // Return the failure so callers handle error/retry cleanly without fake offline responses
-        geminiResult
+        // Return edgeResult failure so caller can retry
+        edgeResult
     }
 
     private fun tryQueryEdgeFunction(

@@ -1,13 +1,23 @@
 package com.mediguard.app.ui.more
 
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.media.Ringtone
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.fragment.app.Fragment
@@ -24,6 +34,8 @@ import com.mediguard.app.data.local.AppDatabase
 import com.mediguard.app.data.remote.SupabaseService
 import com.mediguard.app.data.sync.SyncManager
 import com.mediguard.app.databinding.FragmentMoreBinding
+import com.mediguard.app.notifications.NotificationHelper
+import com.mediguard.app.notifications.NotificationSoundManager
 import com.mediguard.app.ui.auth.AuthState
 import com.mediguard.app.ui.auth.AuthViewModel
 import io.github.jan.supabase.gotrue.auth
@@ -37,6 +49,38 @@ class MoreFragment : Fragment() {
 
     private var _binding: FragmentMoreBinding? = null
     private val binding get() = _binding!!
+
+    private var activeSettingsDialog: AlertDialog? = null
+    private var previewMediaPlayer: MediaPlayer? = null
+    private var previewRingtone: Ringtone? = null
+
+    private val ringtonePickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val uri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            }
+            if (uri != null) {
+                try {
+                    requireContext().contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                } catch (_: Exception) {}
+
+                NotificationSoundManager.setCustomSoundUri(requireContext(), uri)
+                val toneName = NotificationSoundManager.getSoundDisplayName(requireContext())
+                Toast.makeText(requireContext(), "Reminder sound set to: $toneName", Toast.LENGTH_SHORT).show()
+            }
+            showNotificationSettingsDialog()
+        } else {
+            showNotificationSettingsDialog()
+        }
+    }
 
     private val authViewModel: AuthViewModel by viewModels {
         ViewModelFactory(requireActivity().application as MediGuardApplication)
@@ -143,73 +187,7 @@ class MoreFragment : Fragment() {
     private fun setupMenuItems() {
         // Notifications & Sound Preferences
         binding.menuNotifications.setOnClickListener {
-            val soundOptions = arrayOf(
-                "Sound",
-                "Sound + vibration",
-                "Silent"
-            )
-            val currentSoundMode = com.mediguard.app.notifications.NotificationSoundManager.getSoundMode(requireContext())
-            var selectedIdx = currentSoundMode
-            var previewRingtone: android.media.Ringtone? = null
-            val vibrator = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                val vm = requireContext().getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE) as? android.os.VibratorManager
-                vm?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                requireContext().getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator
-            }
-
-            fun stopPreview() {
-                try {
-                    previewRingtone?.stop()
-                    vibrator?.cancel()
-                } catch (_: Exception) {}
-            }
-
-            val dialog = MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Notification Sound & Vibration")
-                .setSingleChoiceItems(soundOptions, selectedIdx) { _, which ->
-                    selectedIdx = which
-                    stopPreview()
-                    when (which) {
-                        0 -> {
-                            // Sound only
-                            val soundUri = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
-                            previewRingtone = android.media.RingtoneManager.getRingtone(requireContext(), soundUri)
-                            previewRingtone?.play()
-                        }
-                        1 -> {
-                            // Sound + vibration
-                            val soundUri = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
-                            previewRingtone = android.media.RingtoneManager.getRingtone(requireContext(), soundUri)
-                            previewRingtone?.play()
-                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                                vibrator?.vibrate(android.os.VibrationEffect.createOneShot(350, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
-                            } else {
-                                @Suppress("DEPRECATION")
-                                vibrator?.vibrate(350)
-                            }
-                        }
-                        2 -> {
-                            // Silent: stops preview
-                            stopPreview()
-                        }
-                    }
-                }
-                .setPositiveButton("Apply") { _, _ ->
-                    stopPreview()
-                    com.mediguard.app.notifications.NotificationSoundManager.setSoundMode(requireContext(), selectedIdx)
-                    Toast.makeText(requireContext(), "Reminder mode updated: ${soundOptions[selectedIdx]}", Toast.LENGTH_SHORT).show()
-                }
-                .setNegativeButton("Cancel") { _, _ ->
-                    stopPreview()
-                }
-                .setOnDismissListener {
-                    stopPreview()
-                }
-                .create()
-
-            dialog.show()
+            showNotificationSettingsDialog()
         }
 
         // Language
@@ -364,7 +342,221 @@ class MoreFragment : Fragment() {
         }
     }
 
+    private fun showNotificationSettingsDialog() {
+        stopAudioPreview()
+        activeSettingsDialog?.dismiss()
+
+        val context = requireContext()
+        val dialogView = layoutInflater.inflate(R.layout.dialog_notification_settings, null)
+
+        val rgSoundMode = dialogView.findViewById<android.widget.RadioGroup>(R.id.rgSoundMode)
+        val rbSoundOnly = dialogView.findViewById<android.widget.RadioButton>(R.id.rbSoundOnly)
+        val rbSoundVibrate = dialogView.findViewById<android.widget.RadioButton>(R.id.rbSoundVibrate)
+        val rbSilent = dialogView.findViewById<android.widget.RadioButton>(R.id.rbSilent)
+
+        val tvToneName = dialogView.findViewById<android.widget.TextView>(R.id.tvToneName)
+        val tvToneType = dialogView.findViewById<android.widget.TextView>(R.id.tvToneType)
+        val btnPreviewTone = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnPreviewTone)
+        val btnChooseLocalSound = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnChooseLocalSound)
+        val btnResetDefaultSound = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnResetDefaultSound)
+
+        val btnTestAlert = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnTestAlert)
+        val btnCancelDialog = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnCancelDialog)
+        val btnApplyDialog = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnApplyDialog)
+
+        val cardExactAlarmStatus = dialogView.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardExactAlarmStatus)
+        val ivExactAlarmIcon = dialogView.findViewById<android.widget.ImageView>(R.id.ivExactAlarmIcon)
+        val tvExactAlarmTitle = dialogView.findViewById<android.widget.TextView>(R.id.tvExactAlarmTitle)
+        val tvExactAlarmSubtitle = dialogView.findViewById<android.widget.TextView>(R.id.tvExactAlarmSubtitle)
+        val tvExactAlarmAction = dialogView.findViewById<android.widget.TextView>(R.id.tvExactAlarmAction)
+
+        val reminderMgr = com.mediguard.app.notifications.ReminderManager(context)
+        val hasExactPermission = reminderMgr.canScheduleExactAlarms()
+
+        if (hasExactPermission) {
+            tvExactAlarmTitle.text = "Exact On-Time Alarms: Active"
+            tvExactAlarmSubtitle.text = "Reminders use precise alarm clock delivery with custom sound"
+            tvExactAlarmAction.visibility = View.GONE
+            cardExactAlarmStatus.setCardBackgroundColor(Color.parseColor("#F0FDF4"))
+            cardExactAlarmStatus.strokeColor = Color.parseColor("#BBF7D0")
+            ivExactAlarmIcon.setImageResource(R.drawable.ic_check_circle_teal)
+            ivExactAlarmIcon.imageTintList = ColorStateList.valueOf(Color.parseColor("#16A34A"))
+        } else {
+            tvExactAlarmTitle.text = "Exact Alarms: Permission Recommended"
+            tvExactAlarmSubtitle.text = "Tap to grant 'Alarms & Reminders' permission in system settings"
+            tvExactAlarmAction.visibility = View.VISIBLE
+            cardExactAlarmStatus.setCardBackgroundColor(Color.parseColor("#FEF3C7"))
+            cardExactAlarmStatus.strokeColor = Color.parseColor("#FDE68A")
+            ivExactAlarmIcon.setImageResource(android.R.drawable.ic_dialog_alert)
+            ivExactAlarmIcon.imageTintList = ColorStateList.valueOf(Color.parseColor("#D97706"))
+            cardExactAlarmStatus.setOnClickListener {
+                reminderMgr.openExactAlarmSettings()
+            }
+        }
+
+        var currentMode = NotificationSoundManager.getSoundMode(context)
+        when (currentMode) {
+            NotificationSoundManager.SOUND_ONLY -> rbSoundOnly.isChecked = true
+            NotificationSoundManager.SOUND_AND_VIBRATION -> rbSoundVibrate.isChecked = true
+            NotificationSoundManager.SILENT -> rbSilent.isChecked = true
+            else -> rbSoundVibrate.isChecked = true
+        }
+
+        fun updateToneDisplay() {
+            val isCustom = NotificationSoundManager.isCustomSoundActive(context)
+            tvToneName.text = NotificationSoundManager.getSoundDisplayName(context)
+            if (isCustom) {
+                tvToneType.text = "Custom local audio tone"
+                btnResetDefaultSound.isEnabled = true
+                btnResetDefaultSound.alpha = 1.0f
+            } else {
+                tvToneType.text = "Signature offline chime • 2.2s"
+                btnResetDefaultSound.isEnabled = false
+                btnResetDefaultSound.alpha = 0.5f
+            }
+        }
+
+        updateToneDisplay()
+
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? android.os.VibratorManager
+            vm?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+        }
+
+        fun playPreview(withVibration: Boolean) {
+            stopAudioPreview()
+            val uri = NotificationSoundManager.getActiveSoundUri(context)
+            try {
+                previewMediaPlayer = MediaPlayer().apply {
+                    setDataSource(context, uri)
+                    setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    prepare()
+                    start()
+                    setOnCompletionListener { mp ->
+                        try { mp.release() } catch (_: Exception) {}
+                        if (previewMediaPlayer == mp) previewMediaPlayer = null
+                    }
+                }
+            } catch (_: Exception) {
+                try {
+                    previewRingtone = RingtoneManager.getRingtone(context, uri)
+                    previewRingtone?.play()
+                } catch (_: Exception) {}
+            }
+
+            if (withVibration) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibrator?.vibrate(android.os.VibrationEffect.createOneShot(350, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator?.vibrate(350)
+                }
+            }
+        }
+
+        rgSoundMode.setOnCheckedChangeListener { _, checkedId ->
+            when (checkedId) {
+                R.id.rbSoundOnly -> {
+                    currentMode = NotificationSoundManager.SOUND_ONLY
+                    playPreview(withVibration = false)
+                }
+                R.id.rbSoundVibrate -> {
+                    currentMode = NotificationSoundManager.SOUND_AND_VIBRATION
+                    playPreview(withVibration = true)
+                }
+                R.id.rbSilent -> {
+                    currentMode = NotificationSoundManager.SILENT
+                    stopAudioPreview()
+                }
+            }
+        }
+
+        btnPreviewTone.setOnClickListener {
+            playPreview(withVibration = (currentMode == NotificationSoundManager.SOUND_AND_VIBRATION))
+        }
+
+        btnChooseLocalSound.setOnClickListener {
+            stopAudioPreview()
+            activeSettingsDialog?.dismiss()
+            activeSettingsDialog = null
+
+            val currentSoundUri = NotificationSoundManager.getCustomSoundUri(context)
+                ?: NotificationSoundManager.getDefaultSoundUri(context)
+            val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION or RingtoneManager.TYPE_ALARM)
+                putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Select Reminder Sound")
+                putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentSoundUri)
+                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+            }
+            ringtonePickerLauncher.launch(intent)
+        }
+
+        btnResetDefaultSound.setOnClickListener {
+            NotificationSoundManager.resetToDefaultSound(context)
+            updateToneDisplay()
+            Toast.makeText(context, "Reset to MediGuard Signature sound", Toast.LENGTH_SHORT).show()
+            playPreview(withVibration = (currentMode == NotificationSoundManager.SOUND_AND_VIBRATION))
+        }
+
+        val dialog = MaterialAlertDialogBuilder(context)
+            .setView(dialogView)
+            .create()
+
+        btnTestAlert.setOnClickListener {
+            stopAudioPreview()
+            NotificationSoundManager.setSoundMode(context, currentMode)
+            NotificationHelper(context).showTestReminder()
+            Toast.makeText(context, "Test reminder alert sent to notification bar!", Toast.LENGTH_SHORT).show()
+        }
+
+        btnCancelDialog.setOnClickListener {
+            stopAudioPreview()
+            dialog.dismiss()
+        }
+
+        btnApplyDialog.setOnClickListener {
+            stopAudioPreview()
+            NotificationSoundManager.setSoundMode(context, currentMode)
+            NotificationHelper(context).showTestReminder()
+            Toast.makeText(context, "Reminder settings saved & alert tested!", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+        }
+
+        dialog.setOnDismissListener {
+            stopAudioPreview()
+            activeSettingsDialog = null
+        }
+
+        activeSettingsDialog = dialog
+        dialog.show()
+    }
+
+    private fun stopAudioPreview() {
+        try {
+            previewMediaPlayer?.stop()
+            previewMediaPlayer?.release()
+        } catch (_: Exception) {}
+        previewMediaPlayer = null
+
+        try {
+            previewRingtone?.stop()
+        } catch (_: Exception) {}
+        previewRingtone = null
+    }
+
     override fun onDestroyView() {
+        stopAudioPreview()
+        activeSettingsDialog?.dismiss()
+        activeSettingsDialog = null
         super.onDestroyView()
         _binding = null
     }

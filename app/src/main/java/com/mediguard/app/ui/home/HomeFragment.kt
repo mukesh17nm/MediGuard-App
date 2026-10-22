@@ -58,6 +58,9 @@ class HomeFragment : Fragment() {
         binding.ivProfile.setOnClickListener {
             findNavController().navigate(R.id.action_home_to_complete_profile)
         }
+        binding.cardProfileAvatar.setOnClickListener {
+            findNavController().navigate(R.id.action_home_to_complete_profile)
+        }
 
         // Notification Bell Click -> Open Reminders / Notification Summary
         binding.ivNotification.setOnClickListener {

@@ -160,7 +160,7 @@ class PrescriptionReviewFragment : Fragment() {
         }
 
         binding.btnSetReminders.setOnClickListener {
-            // Auto-assign smart default reminder times for any medicine that doesn't have one yet
+            // Auto-assign smart default reminder times and save medicines & reminders directly
             for (med in currentMedicines) {
                 if (med.reminderTimes.isEmpty()) {
                     val suggested = PrescriptionSummary.suggestTimesForFrequency(med.frequency)
@@ -168,7 +168,7 @@ class PrescriptionReviewFragment : Fragment() {
                 }
                 med.isSelectedForReminder = true
             }
-            switchToStep3()
+            validateAndSaveWithReminders()
         }
 
         binding.btnAskAi.setOnClickListener {
@@ -218,7 +218,14 @@ class PrescriptionReviewFragment : Fragment() {
         }
 
         binding.btnYesReminders.setOnClickListener {
-            switchToStep3()
+            for (med in currentMedicines) {
+                if (med.reminderTimes.isEmpty()) {
+                    val suggested = PrescriptionSummary.suggestTimesForFrequency(med.frequency)
+                    med.reminderTimes.addAll(suggested)
+                }
+                med.isSelectedForReminder = true
+            }
+            validateAndSaveWithReminders()
         }
 
         binding.btnBackToStep2.setOnClickListener {
@@ -702,13 +709,19 @@ class PrescriptionReviewFragment : Fragment() {
 
     private fun validateAndSaveWithReminders() {
         val selected = currentMedicines.filter { it.isSelectedForReminder }
-        if (selected.isEmpty()) {
-            Toast.makeText(requireContext(), "Please select at least one medicine to save", Toast.LENGTH_LONG).show()
+        val toProcess = if (selected.isEmpty()) {
+            currentMedicines.onEach { it.isSelectedForReminder = true }
+        } else selected
+
+        if (toProcess.isEmpty()) {
+            Toast.makeText(requireContext(), "No medicines detected to save", Toast.LENGTH_LONG).show()
             return
         }
 
-        // Validate uncertain or low confidence medicines require explicit user confirmation
-        val unconfirmed = selected.filter { it.needsConfirmation }
+        // Only prompt if a medicine has unknown clinical info and is truly ambiguous
+        val unconfirmed = toProcess.filter { med ->
+            med.needsConfirmation && PrescriptionDrugKnowledge.findDrugInfo(med.medicineName) == null
+        }
         if (unconfirmed.isNotEmpty()) {
             val names = unconfirmed.joinToString(", ") { it.medicineName }
             MaterialAlertDialogBuilder(requireContext())
@@ -728,7 +741,7 @@ class PrescriptionReviewFragment : Fragment() {
         }
 
         // Ensure all selected medicines have default reminder times populated
-        for (med in selected) {
+        for (med in toProcess) {
             if (med.reminderTimes.isEmpty()) {
                 val suggested = PrescriptionSummary.suggestTimesForFrequency(med.frequency)
                 med.reminderTimes.addAll(suggested)
@@ -875,6 +888,12 @@ class PrescriptionReviewFragment : Fragment() {
 
         isSavingInProgress = false
 
+        Toast.makeText(
+            requireContext(),
+            if (includeReminders) "Added $savedCount medication(s) with reminders!" else "Saved $savedCount medication(s) to history!",
+            Toast.LENGTH_SHORT
+        ).show()
+
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Prescription Saved!")
             .setMessage(
@@ -885,7 +904,14 @@ class PrescriptionReviewFragment : Fragment() {
                 }
             )
             .setPositiveButton("View Medicines") { _, _ ->
-                findNavController().navigate(R.id.nav_medicines)
+                runCatching {
+                    findNavController().navigate(R.id.nav_medicines)
+                }.onFailure {
+                    findNavController().navigateUp()
+                }
+            }
+            .setNegativeButton("Done") { _, _ ->
+                findNavController().navigateUp()
             }
             .setCancelable(false)
             .show()

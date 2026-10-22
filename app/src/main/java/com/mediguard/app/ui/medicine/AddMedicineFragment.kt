@@ -316,6 +316,19 @@ class AddMedicineFragment : Fragment() {
     }
 
     private fun checkAndRequestNotificationPermission() {
+        // Battery Optimization Check
+        val powerManager = requireContext().getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+        if (!powerManager.isIgnoringBatteryOptimizations(requireContext().packageName)) {
+            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                data = Uri.parse("package:${requireContext().packageName}")
+            }
+            try {
+                startActivity(intent)
+            } catch (e: Exception) {
+                // Ignore if device doesn't support the intent
+            }
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val permission = Manifest.permission.POST_NOTIFICATIONS
             when {

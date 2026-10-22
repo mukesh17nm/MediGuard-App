@@ -75,18 +75,44 @@ class NotificationHelper(private val context: Context) {
         val snoozeLabel = runCatching { context.getString(R.string.action_snooze_10m) }.getOrDefault("Snooze 10m")
         val skipLabel = runCatching { context.getString(R.string.action_skip) }.getOrDefault("Skip")
 
+        val activeSoundUri = NotificationSoundManager.getActiveSoundUri(context)
+        val soundMode = NotificationSoundManager.getSoundMode(context)
+        val isSilent = soundMode == NotificationSoundManager.SILENT
+
         val builder = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle(title)
+            .setSmallIcon(R.drawable.ic_notification_bell)
+            .setContentTitle("MediGuard: $title")
             .setContentText(message)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
-            .addAction(android.R.drawable.checkbox_on_background, takenLabel, takenPendingIntent)
+            .addAction(R.drawable.ic_check_circle_teal, takenLabel, takenPendingIntent)
             .addAction(android.R.drawable.ic_popup_sync, snoozeLabel, snoozePendingIntent)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, skipLabel, skipPendingIntent)
 
+        if (!isSilent) {
+            builder.setSound(activeSoundUri)
+            if (soundMode == NotificationSoundManager.SOUND_AND_VIBRATION) {
+                builder.setVibrate(longArrayOf(0, 500, 250, 500))
+            } else {
+                builder.setVibrate(longArrayOf(0))
+            }
+            builder.setDefaults(NotificationCompat.DEFAULT_LIGHTS)
+        }
+
         notificationManager.notify(notificationId, builder.build())
+    }
+
+    fun showTestReminder() {
+        showMedicineReminder(
+            medicineId = "test_reminder_notification",
+            title = "Test Reminder",
+            message = "Your medication reminder alarms and notification sounds are active!",
+            timeOfDay = "Now"
+        )
     }
 
     companion object {

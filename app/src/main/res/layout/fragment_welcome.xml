@@ -5,109 +5,125 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
-    android:background="@drawable/bg_welcome_gradient">
+    android:background="@drawable/bg_auth_ambient">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        android:paddingHorizontal="28dp"
+        android:paddingTop="36dp"
+        android:paddingBottom="28dp">
 
-        <!-- Top Panel with rounded bottom corners -->
-        <com.google.android.material.card.MaterialCardView
+        <!-- Top Squircle Logo Branding -->
+        <ImageView
+            android:id="@+id/ivLogo"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:src="@drawable/mediguard_logo"
+            android:scaleType="fitCenter"
+            android:contentDescription="MediGuard Official Logo" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="MediGuard"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:textColor="#005A43"
+            android:fontFamily="sans-serif-medium" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="SMART CARE  •  HEALTHIER YOU"
+            android:textSize="11sp"
+            android:letterSpacing="0.12"
+            android:textStyle="bold"
+            android:textColor="#00875A"
+            android:fontFamily="sans-serif-medium" />
+
+        <!-- Center 3D Emerald Shield Hero Illustration -->
+        <ImageView
+            android:id="@+id/ivDoctorIllustration"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="2"
-            app:cardCornerRadius="0dp"
-            app:cardElevation="4dp"
-            app:strokeWidth="0dp"
-            app:cardBackgroundColor="?attr/colorSurface">
+            android:layout_height="250dp"
+            android:layout_marginTop="16dp"
+            android:src="@drawable/hero_shield_mediguard"
+            android:scaleType="fitCenter"
+            android:contentDescription="MediGuard Healthcare Shield Hero" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="vertical"
-                android:gravity="center"
-                android:paddingTop="48dp"
-                android:paddingBottom="36dp"
-                android:paddingStart="24dp"
-                android:paddingEnd="24dp"
-                android:background="@drawable/bg_white_rounded_bottom">
-
-                <!-- Official MediGuard Logo Branding -->
-                <ImageView
-                    android:id="@+id/ivLogo"
-                    android:layout_width="220dp"
-                    android:layout_height="220dp"
-                    android:src="@drawable/mediguard_logo"
-                    android:scaleType="fitCenter"
-                    android:contentDescription="MediGuard Official Logo" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Middle Healthcare Hero Illustration area -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="3"
-            android:orientation="vertical"
+        <!-- Heading: Your health, better protected -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
             android:gravity="center"
-            android:paddingTop="24dp"
-            android:paddingStart="32dp"
-            android:paddingEnd="32dp"
-            android:paddingBottom="16dp">
+            android:text="Your health,"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:textColor="#0F172A"
+            android:fontFamily="sans-serif-medium" />
 
-            <!-- High-quality local Healthcare Hero Graphic -->
-            <ImageView
-                android:id="@+id/ivDoctorIllustration"
-                android:layout_width="match_parent"
-                android:layout_height="240dp"
-                android:src="@drawable/hero_healthcare"
-                android:scaleType="centerInside"
-                android:contentDescription="MediGuard Healthcare Hero" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="better protected"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:textColor="#00875A"
+            android:fontFamily="sans-serif-medium" />
 
-        </LinearLayout>
+        <!-- Subtitle Description -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:text="Smart medicine support, reminders,\nand AI-powered guidance."
+            android:textSize="14sp"
+            android:textColor="#64748B"
+            android:lineSpacingExtra="3dp"
+            android:fontFamily="sans-serif" />
 
-        <!-- Bottom Section -->
-        <LinearLayout
+        <View
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="2"
-            android:orientation="vertical"
-            android:gravity="center|bottom"
-            android:paddingStart="32dp"
-            android:paddingEnd="32dp"
-            android:paddingBottom="36dp">
+            android:layout_weight="1"
+            android:minHeight="20dp" />
 
-            <!-- Get Started Button -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnRegister"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:text="Get Started"
-                android:textColor="#FFFFFF"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:fontFamily="sans-serif-medium"
-                app:backgroundTint="?attr/colorPrimary"
-                app:cornerRadius="50dp"
-                app:elevation="4dp"
-                style="@style/Widget.Material3.Button" />
+        <!-- Get Started Pill Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRegister"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:text="Get Started  →"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
+            app:backgroundTint="#00875A"
+            app:cornerRadius="27dp"
+            app:elevation="3dp"
+            style="@style/Widget.Material3.Button" />
 
-            <!-- Log In Text Link -->
-            <TextView
-                android:id="@+id/btnLogin"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:layout_gravity="center"
-                android:text="Already have an account? Log In"
-                android:textSize="14sp"
-                android:textColor="?attr/colorPrimary"
-                android:fontFamily="sans-serif-medium"
-                android:clickable="true"
-                android:focusable="true" />
-
-        </LinearLayout>
+        <!-- Log In Link -->
+        <TextView
+            android:id="@+id/btnLogin"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:text="Already have an account? Log In"
+            android:textSize="14sp"
+            android:textColor="#00875A"
+            android:fontFamily="sans-serif-medium"
+            android:clickable="true"
+            android:focusable="true" />
 
     </LinearLayout>
 </ScrollView>
