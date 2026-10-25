@@ -62,28 +62,26 @@ class MedicineAdapter(
             // Actual schedule times
             if (scheduleTimes.isNotEmpty()) {
                 binding.tvTimes.text = scheduleTimes.joinToString(" • ")
+            } else if (medicine.frequency.isNotBlank()) {
+                binding.tvTimes.text = medicine.frequency
             } else {
-                binding.tvTimes.text = when {
-                    medicine.frequency.contains("3") -> "08:00 AM • 01:00 PM • 08:00 PM"
-                    medicine.frequency.contains("2") -> "08:00 AM • 08:00 PM"
-                    medicine.frequency.contains("1") -> "08:00 AM"
-                    else -> "Scheduled Daily"
-                }
+                binding.tvTimes.text = "Scheduled Daily"
             }
 
             // Status pill styling
+            val context = binding.root.context
             val isCompleted = medicine.status.equals("Completed", ignoreCase = true)
             if (isCompleted) {
-                binding.cardStatusPill.setCardBackgroundColor(Color.parseColor("#F3F4F6"))
-                binding.tvStatus.setTextColor(Color.parseColor("#6B7280"))
-                binding.cardPillIcon.setCardBackgroundColor(Color.parseColor("#E0E7FF"))
+                binding.cardStatusPill.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(context, com.mediguard.app.R.color.badge_neutral_bg))
+                binding.tvStatus.setTextColor(androidx.core.content.ContextCompat.getColor(context, com.mediguard.app.R.color.badge_neutral_text))
+                binding.viewStatusDot.setBackgroundResource(com.mediguard.app.R.drawable.bg_circle_gray)
             } else {
-                binding.cardStatusPill.setCardBackgroundColor(Color.parseColor("#DCFCE7"))
-                binding.tvStatus.setTextColor(Color.parseColor("#10B981"))
-                binding.cardPillIcon.setCardBackgroundColor(Color.parseColor("#DCFCE7"))
+                binding.cardStatusPill.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(context, com.mediguard.app.R.color.badge_success_bg))
+                binding.tvStatus.setTextColor(androidx.core.content.ContextCompat.getColor(context, com.mediguard.app.R.color.badge_success_text))
+                binding.viewStatusDot.setBackgroundResource(com.mediguard.app.R.drawable.bg_circle_green)
             }
 
-            // Display tablet photo or default vector
+            // Display tablet photo or styled form vector icon matching screenshot
             val instructions = medicine.instructions.orEmpty()
             var photoLoaded = false
             if (instructions.startsWith("IMG:")) {
@@ -105,22 +103,39 @@ class MedicineAdapter(
             }
 
             if (!photoLoaded) {
-                binding.ivPillIcon.setImageResource(android.R.drawable.ic_menu_agenda)
-                binding.ivPillIcon.scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+                val form = "${medicine.unit} ${medicine.instructions}".lowercase(Locale.ROOT)
+                val name = medicine.name.lowercase(Locale.ROOT)
                 val density = binding.root.context.resources.displayMetrics.density
-                val size24dp = (24 * density).toInt()
-                val lp = android.widget.FrameLayout.LayoutParams(size24dp, size24dp).apply {
+                val size26dp = (26 * density).toInt()
+                val lp = android.widget.FrameLayout.LayoutParams(size26dp, size26dp).apply {
                     gravity = android.view.Gravity.CENTER
                 }
                 binding.ivPillIcon.layoutParams = lp
-                if (isCompleted) {
-                    binding.ivPillIcon.imageTintList = ColorStateList.valueOf(Color.parseColor("#4F46E5"))
-                } else {
-                    binding.ivPillIcon.imageTintList = ColorStateList.valueOf(Color.parseColor("#10B981"))
+                binding.ivPillIcon.scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+
+                when {
+                    form.contains("inject") || form.contains("syringe") || name.contains("insulin") -> {
+                        binding.cardPillIcon.setCardBackgroundColor(Color.parseColor("#E8F0FE"))
+                        binding.ivPillIcon.setImageResource(com.mediguard.app.R.drawable.ic_syringe)
+                        binding.ivPillIcon.imageTintList = ColorStateList.valueOf(Color.parseColor("#2563EB"))
+                    }
+                    form.contains("drop") || form.contains("syrup") || name.contains("para") || form.contains("tablet") -> {
+                        binding.cardPillIcon.setCardBackgroundColor(Color.parseColor("#FEF3E2"))
+                        binding.ivPillIcon.setImageResource(com.mediguard.app.R.drawable.ic_pills_multi)
+                        binding.ivPillIcon.imageTintList = ColorStateList.valueOf(Color.parseColor("#F59E0B"))
+                    }
+                    else -> {
+                        binding.cardPillIcon.setCardBackgroundColor(Color.parseColor("#E8F8F0"))
+                        binding.ivPillIcon.setImageResource(com.mediguard.app.R.drawable.ic_pill_capsule)
+                        binding.ivPillIcon.imageTintList = ColorStateList.valueOf(Color.parseColor("#00875A"))
+                    }
                 }
             }
 
             binding.ivMenu.setOnClickListener {
+                onMenuClick(medicine, it)
+            }
+            binding.cardMenu.setOnClickListener {
                 onMenuClick(medicine, it)
             }
 

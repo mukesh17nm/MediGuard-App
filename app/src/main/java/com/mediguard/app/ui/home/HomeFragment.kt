@@ -79,6 +79,11 @@ class HomeFragment : Fragment() {
             binding.swipeRefreshLayout.isRefreshing = false
         }
 
+        // Today's Medication "See all" -> Navigates to History
+        binding.layoutSeeAllMedication.setOnClickListener {
+            findNavController().navigate(R.id.nav_history)
+        }
+
         // Next Dose "See all" -> Navigates to History
         binding.tvSeeAllNextDose.setOnClickListener {
             findNavController().navigate(R.id.nav_history)
@@ -298,7 +303,16 @@ class HomeFragment : Fragment() {
                                 if (localUser != null) {
                                     db.userDao().insertUser(localUser.copy(profilePhotoPath = userAvatarFile.absolutePath))
                                 }
-                            } catch (_: Exception) {}
+                            } catch (_: Exception) {
+                                // If not in Supabase storage, check if this is a first-time Google sign-in
+                                val authUser = SupabaseService.client.auth.currentSessionOrNull()?.user
+                                if (authUser != null) {
+                                    com.mediguard.app.util.GoogleAvatarHelper.syncGoogleAvatarOnFirstLogin(requireContext(), authUser)
+                                    if (userAvatarFile.exists()) {
+                                        loadedBmp = BitmapFactory.decodeFile(userAvatarFile.absolutePath)
+                                    }
+                                }
+                            }
                         }
                     }
 

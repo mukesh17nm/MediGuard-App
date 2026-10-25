@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginVertical="8dp"
+    android:layout_marginVertical="6dp"
     app:cardCornerRadius="16dp"
     app:cardElevation="0dp"
     app:strokeWidth="1dp"
@@ -16,62 +16,88 @@
         android:layout_height="wrap_content"
         android:padding="16dp">
 
-        <!-- Pill Icon -->
+        <!-- Form Icon Rounded Square -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardPillIcon"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            app:cardCornerRadius="24dp"
-            app:cardBackgroundColor="#DCFCE7"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            app:cardCornerRadius="16dp"
+            app:cardBackgroundColor="@color/badge_success_bg"
             app:cardElevation="0dp"
             app:strokeWidth="0dp"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
+
             <ImageView
                 android:id="@+id/ivPillIcon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:layout_gravity="center"
-                android:src="@android:drawable/ic_menu_agenda"
-                app:tint="#10B981" />
+                android:src="@drawable/ic_pill_capsule"
+                app:tint="@color/brand_teal" />
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Options Menu -->
-        <ImageView
-            android:id="@+id/ivMenu"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:src="@android:drawable/ic_menu_more"
-            android:padding="2dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            app:tint="?attr/colorOnSurfaceVariant"
+        <!-- Right Chevron Circular Action Button -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardMenu"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            app:cardCornerRadius="16dp"
+            app:cardBackgroundColor="?attr/colorSurfaceVariant"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="@+id/tvMedicineName" />
+            app:layout_constraintBottom_toBottomOf="@+id/tvMedicineName">
 
-        <!-- Status Pill -->
+            <ImageView
+                android:id="@+id/ivMenu"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_chevron_right"
+                app:tint="?attr/colorOnSurface"
+                android:contentDescription="Details" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Status Pill (Dot + Text) -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardStatusPill"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="12dp"
+            android:layout_marginEnd="10dp"
             app:cardCornerRadius="12dp"
-            app:cardBackgroundColor="#DCFCE7"
+            app:cardBackgroundColor="@color/badge_success_bg"
             app:cardElevation="0dp"
             app:strokeWidth="0dp"
-            app:layout_constraintEnd_toStartOf="@id/ivMenu"
+            app:layout_constraintEnd_toStartOf="@id/cardMenu"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="@+id/tvMedicineName">
-            <TextView
-                android:id="@+id/tvStatus"
+
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="4dp"
-                android:text="Active"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:textColor="#10B981"/>
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp">
+
+                <View
+                    android:id="@+id/viewStatusDot"
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:background="@drawable/bg_circle_green"
+                    android:layout_marginEnd="6dp" />
+
+                <TextView
+                    android:id="@+id/tvStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Active"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/badge_success_text"/>
+            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Title -->
@@ -79,25 +105,27 @@
             android:id="@+id/tvMedicineName"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:text="Amoxicillin"
+            android:layout_marginStart="14dp"
+            android:text="Bi complex"
             android:textSize="16sp"
             android:textStyle="bold"
-            android:textColor="#1A1A2E"
+            android:textColor="?attr/colorOnSurface"
+            android:singleLine="true"
+            android:ellipsize="end"
             app:layout_constraintStart_toEndOf="@id/cardPillIcon"
             app:layout_constraintEnd_toStartOf="@id/cardStatusPill"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Dosage -->
+        <!-- Dosage & Frequency -->
         <TextView
             android:id="@+id/tvDosage"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:text="500mg • 3 times/day"
-            android:textSize="14sp"
-            android:textColor="#616161"
-            android:layout_marginTop="4dp"
+            android:layout_marginStart="14dp"
+            android:text="500 mg • 1 time/day"
+            android:textSize="13sp"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:layout_marginTop="3dp"
             app:layout_constraintStart_toEndOf="@id/cardPillIcon"
             app:layout_constraintEnd_toStartOf="@id/cardStatusPill"
             app:layout_constraintTop_toBottomOf="@id/tvMedicineName" />
@@ -105,11 +133,11 @@
         <!-- Time Row -->
         <ImageView
             android:id="@+id/ivClock"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:src="@android:drawable/ic_menu_recent_history"
-            app:tint="#757575"
-            android:layout_marginTop="16dp"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:src="@drawable/ic_nav_history"
+            app:tint="@color/brand_teal"
+            android:layout_marginTop="12dp"
             app:layout_constraintStart_toStartOf="@id/tvMedicineName"
             app:layout_constraintTop_toBottomOf="@id/tvDosage"/>
             
@@ -117,10 +145,11 @@
             android:id="@+id/tvTimes"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="Morning, Afternoon, Night"
-            android:textSize="14sp"
-            android:textColor="#616161"
+            android:layout_marginStart="6dp"
+            android:text="08:00 AM"
+            android:textSize="13sp"
+            android:textStyle="normal"
+            android:textColor="?attr/colorOnSurface"
             app:layout_constraintStart_toEndOf="@id/ivClock"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="@id/ivClock"
@@ -129,11 +158,11 @@
         <!-- Date Row -->
         <ImageView
             android:id="@+id/ivCalendar"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
             android:src="@android:drawable/ic_menu_today"
-            app:tint="#757575"
-            android:layout_marginTop="12dp"
+            app:tint="?attr/colorOnSurfaceVariant"
+            android:layout_marginTop="8dp"
             app:layout_constraintStart_toStartOf="@id/tvMedicineName"
             app:layout_constraintTop_toBottomOf="@id/tvTimes"/>
             
@@ -141,10 +170,10 @@
             android:id="@+id/tvDates"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="1 Oct 2026 - 10 Oct 2026"
-            android:textSize="14sp"
-            android:textColor="#757575"
+            android:layout_marginStart="6dp"
+            android:text="12 Oct 2026 – 23 Oct 2026"
+            android:textSize="13sp"
+            android:textColor="?attr/colorOnSurfaceVariant"
             app:layout_constraintStart_toEndOf="@id/ivCalendar"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="@id/ivCalendar"

@@ -81,6 +81,33 @@ class AdminViewModel(
     private val _systemHealth = MutableStateFlow<Map<String, String>>(emptyMap())
     val systemHealth: StateFlow<Map<String, String>> = _systemHealth.asStateFlow()
 
+    private val _adminDocuments = MutableStateFlow<List<com.mediguard.app.data.remote.dto.DocumentDto>>(emptyList())
+    val adminDocuments: StateFlow<List<com.mediguard.app.data.remote.dto.DocumentDto>> = _adminDocuments.asStateFlow()
+
+    private val _documentsLoading = MutableStateFlow(false)
+    val documentsLoading: StateFlow<Boolean> = _documentsLoading.asStateFlow()
+
+    private val _documentsError = MutableStateFlow<String?>(null)
+    val documentsError: StateFlow<String?> = _documentsError.asStateFlow()
+
+    private val _adminChatUsers = MutableStateFlow<List<com.mediguard.app.data.remote.dto.AdminChatUserSummary>>(emptyList())
+    val adminChatUsers: StateFlow<List<com.mediguard.app.data.remote.dto.AdminChatUserSummary>> = _adminChatUsers.asStateFlow()
+
+    private val _chatUsersLoading = MutableStateFlow(false)
+    val chatUsersLoading: StateFlow<Boolean> = _chatUsersLoading.asStateFlow()
+
+    private val _chatUsersError = MutableStateFlow<String?>(null)
+    val chatUsersError: StateFlow<String?> = _chatUsersError.asStateFlow()
+
+    private val _adminChatMessages = MutableStateFlow<List<com.mediguard.app.data.remote.dto.MessageDto>>(emptyList())
+    val adminChatMessages: StateFlow<List<com.mediguard.app.data.remote.dto.MessageDto>> = _adminChatMessages.asStateFlow()
+
+    private val _chatMessagesLoading = MutableStateFlow(false)
+    val chatMessagesLoading: StateFlow<Boolean> = _chatMessagesLoading.asStateFlow()
+
+    private val _chatMessagesError = MutableStateFlow<String?>(null)
+    val chatMessagesError: StateFlow<String?> = _chatMessagesError.asStateFlow()
+
     private val _currentRangeDays = MutableStateFlow(30)
     val currentRangeDays: StateFlow<Int> = _currentRangeDays.asStateFlow()
 
@@ -407,6 +434,63 @@ class AdminViewModel(
             adminRepository.checkSystemHealth().onSuccess {
                 _systemHealth.value = it
             }
+        }
+    }
+
+    fun loadAdminDocuments(searchQuery: String? = null, filterUserId: String? = null) {
+        viewModelScope.launch {
+            _documentsLoading.value = true
+            _documentsError.value = null
+            adminRepository.getAdminDocuments(searchQuery, filterUserId).onSuccess {
+                _adminDocuments.value = it
+            }.onFailure {
+                val err = sanitizeErrorMessage(it)
+                _documentsError.value = err
+                _messageEvent.emit("Prescriptions error: $err")
+            }
+            _documentsLoading.value = false
+        }
+    }
+
+    suspend fun getAdminSignedPrescriptionUrl(objectPath: String, targetUserId: String, reason: String): Result<String> {
+        return adminRepository.getAdminSignedPrescriptionUrl(objectPath, targetUserId, reason)
+    }
+
+    fun loadAdminChatUsers() {
+        viewModelScope.launch {
+            _chatUsersLoading.value = true
+            _chatUsersError.value = null
+            adminRepository.getAdminChatUsers().onSuccess {
+                _adminChatUsers.value = it
+            }.onFailure {
+                val err = sanitizeErrorMessage(it)
+                _chatUsersError.value = err
+                _messageEvent.emit("Chat threads error: $err")
+            }
+            _chatUsersLoading.value = false
+        }
+    }
+
+    fun loadAdminChatMessages(targetUserId: String, reason: String) {
+        viewModelScope.launch {
+            _chatMessagesLoading.value = true
+            _chatMessagesError.value = null
+            // Log access attempt with reason
+            adminRepository.logAdminContentAccess(
+                targetUserId = targetUserId,
+                contentType = "CHAT_VIEW",
+                resourceId = targetUserId,
+                reason = reason,
+                outcome = "SUCCESS"
+            )
+            adminRepository.getAdminChatMessages(targetUserId).onSuccess {
+                _adminChatMessages.value = it
+            }.onFailure {
+                val err = sanitizeErrorMessage(it)
+                _chatMessagesError.value = err
+                _messageEvent.emit("Chat messages error: $err")
+            }
+            _chatMessagesLoading.value = false
         }
     }
 }

@@ -583,17 +583,8 @@ class PrescriptionReviewFragment : Fragment() {
     }
 
     private fun parseTime12H(timeStr: String): Pair<Int, Int> {
-        val trimmed = timeStr.trim().uppercase(Locale.US)
-        val match = Regex("""^(\d{1,2}):(\d{2})\s*(AM|PM)$""").matchEntire(trimmed)
-        if (match != null) {
-            var hour = match.groupValues[1].toIntOrNull() ?: 8
-            val minute = match.groupValues[2].toIntOrNull() ?: 0
-            val amPm = match.groupValues[3]
-            if (amPm == "PM" && hour < 12) hour += 12
-            if (amPm == "AM" && hour == 12) hour = 0
-            return Pair(hour, minute)
-        }
-        return Pair(8, 0)
+        val parsed = com.mediguard.app.util.TimeParser.parseTimeToHourMinute(timeStr)
+        return Pair(parsed.hour24, parsed.minute)
     }
 
     private fun showEditMedicineDialog(medicine: ExtractedMedicine, position: Int) {

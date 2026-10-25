@@ -8,7 +8,8 @@ import com.mediguard.app.data.local.dao.MessageDao
 import com.mediguard.app.data.local.entity.MessageEntity
 import com.mediguard.app.data.remote.SupabaseService
 import io.github.jan.supabase.gotrue.auth
-import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
+import com.mediguard.app.data.remote.dto.toDto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -75,7 +76,8 @@ class ChatViewModel(
                               "• **Check food & alcohol interactions** — stay safe with your prescriptions\n\n" +
                               "How can I assist you with your health today?",
                     isFromUser = false,
-                    timestamp = System.currentTimeMillis()
+                    timestamp = System.currentTimeMillis(),
+                    syncStatus = "LOCAL_ONLY"
                 )
                 messageDao.insertMessage(welcomeMsg)
             }
@@ -128,14 +130,19 @@ class ChatViewModel(
             _errorMessage.value = null
             try {
                 val uid = authRepository.getEffectiveUserId()
+                val isRegistered = uid != "guest" && runCatching { java.util.UUID.fromString(uid) }.isSuccess
+                val syncStatus = if (isRegistered) "PENDING_INSERT" else "LOCAL_ONLY"
                 val userMsg = MessageEntity(
                     userId = uid,
                     content = displayContent,
                     isFromUser = true,
-                    timestamp = System.currentTimeMillis()
+                    timestamp = System.currentTimeMillis(),
+                    syncStatus = syncStatus
                 )
                 messageDao.insertMessage(userMsg)
-                syncMessageToRemote(userMsg)
+                if (isRegistered) {
+                    syncMessageToRemote(userMsg)
+                }
 
                 val activeCtx = _activePrescription.value
                 val effectiveUri = attachmentUri ?: activeCtx?.imageUri
@@ -167,10 +174,13 @@ class ChatViewModel(
                         userId = uid,
                         content = replyText,
                         isFromUser = false,
-                        timestamp = System.currentTimeMillis()
+                        timestamp = System.currentTimeMillis(),
+                        syncStatus = syncStatus
                     )
                     messageDao.insertMessage(aiMsg)
-                    syncMessageToRemote(aiMsg)
+                    if (isRegistered) {
+                        syncMessageToRemote(aiMsg)
+                    }
                     _lastFailedMessage.value = null
                     _lastFailedAttachment.value = null
                     _lastFailedAttachmentUri.value = null
@@ -203,6 +213,8 @@ class ChatViewModel(
             _errorMessage.value = null
             try {
                 val uid = authRepository.getEffectiveUserId()
+                val isRegistered = uid != "guest" && runCatching { java.util.UUID.fromString(uid) }.isSuccess
+                val syncStatus = if (isRegistered) "PENDING_INSERT" else "LOCAL_ONLY"
                 val activeCtx = _activePrescription.value
                 val sessionToken = runCatching {
                     SupabaseService.client.auth.currentSessionOrNull()?.accessToken
@@ -233,10 +245,13 @@ class ChatViewModel(
                         userId = uid,
                         content = replyText,
                         isFromUser = false,
-                        timestamp = System.currentTimeMillis()
+                        timestamp = System.currentTimeMillis(),
+                        syncStatus = syncStatus
                     )
                     messageDao.insertMessage(aiMsg)
-                    syncMessageToRemote(aiMsg)
+                    if (isRegistered) {
+                        syncMessageToRemote(aiMsg)
+                    }
                     _lastFailedMessage.value = null
                     _lastFailedAttachment.value = null
                     _lastFailedAttachmentUri.value = null
@@ -341,7 +356,8 @@ class ChatViewModel(
                           "• **Check food & alcohol interactions** — stay safe with your prescriptions\n\n" +
                           "How can I assist you with your health today?",
                 isFromUser = false,
-                timestamp = System.currentTimeMillis()
+                timestamp = System.currentTimeMillis(),
+                syncStatus = "LOCAL_ONLY"
             )
             messageDao.insertMessage(welcomeMsg)
         }
@@ -353,17 +369,14 @@ class ChatViewModel(
                 val user = SupabaseService.client.auth.currentSessionOrNull()?.user
                 val isUuid = user != null && runCatching { java.util.UUID.fromString(user.id) }.isSuccess
                 if (isUuid && user != null) {
-                    val dto = com.mediguard.app.data.remote.dto.MessageDto(
-                        userId = user.id,
-                        content = msg.content,
-                        isFromUser = msg.isFromUser,
-                        timestamp = msg.timestamp,
-                        createdAt = java.time.Instant.ofEpochMilli(msg.timestamp).toString()
-                    )
-                    SupabaseService.client.from("messages").insert(dto)
+                    val dto = msg.toDto()
+                    SupabaseService.client.postgrest["messages"].upsert(dto)
+                    messageDao.updateSyncStatusByTimestamp(msg.userId, msg.timestamp, "SYNCED")
                 }
-            } catch (_: Exception) {
-                // Offline or local-only; Room preserves message safely
+            } catch (e: Exception) {
+                // If offline or network error, message remains PENDING_INSERT in Room for SyncWorker to retry
+                android.util.Log.w("ChatViewModel", "Message remote sync deferred to SyncWorker: ${e.message?.take(80)}")
+                application?.let { com.mediguard.app.data.sync.SyncManager.triggerImmediateSync(it) }
             }
         }
     }

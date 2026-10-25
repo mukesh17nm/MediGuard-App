@@ -89,6 +89,19 @@ class HistoryFragment : Fragment() {
                 .show()
         }
 
+        // View Calendar Picker
+        binding.btnViewCalendar.setOnClickListener {
+            val picker = com.google.android.material.datepicker.MaterialDatePicker.Builder.datePicker()
+                .setTitleText("Select Date for Adherence History")
+                .setSelection(viewModel.getSelectedDateMillis())
+                .build()
+
+            picker.addOnPositiveButtonClickListener { selection ->
+                viewModel.selectTimestamp(selection)
+            }
+            picker.show(childFragmentManager, "ADHERENCE_DATE_PICKER")
+        }
+
         observeViewModel()
     }
 

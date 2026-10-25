@@ -85,6 +85,14 @@ class AdminDashboardFragment : Fragment() {
     }
 
     private fun setupCardInteractions() {
+        binding.cardAdminPrescriptions.setOnClickListener {
+            safeNavigate(R.id.action_admin_dashboard_to_prescriptions)
+        }
+
+        binding.cardAdminChats.setOnClickListener {
+            safeNavigate(R.id.action_admin_dashboard_to_chats)
+        }
+
         binding.cardTotalUsers.setOnClickListener {
             safeNavigate(R.id.action_admin_dashboard_to_users)
         }
@@ -227,29 +235,55 @@ class AdminDashboardFragment : Fragment() {
                 safeNavigate(R.id.action_admin_dashboard_to_send_notification)
             }
             .setNegativeButton("Sign Out") { _, _ ->
-                authViewModel.logout()
-                safeNavigateToWelcome()
+                performAdminSignOut()
             }
             .setNeutralButton("Close", null)
             .show()
     }
 
     private fun showMoreMenuDialog() {
-        val options = arrayOf("Send Broadcast Notification", "Sent Notifications History", "Admin Audit Log", "Sign Out")
+        val options = arrayOf(
+            "Prescription Viewer",
+            "MediGuard Talk Chats",
+            "Send Broadcast Notification",
+            "Sent Notifications History",
+            "Admin Audit Log",
+            "Sign Out"
+        )
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Administrative Actions")
             .setItems(options) { _, which ->
                 when (which) {
-                    0 -> safeNavigate(R.id.action_admin_dashboard_to_send_notification)
-                    1 -> safeNavigate(R.id.action_admin_dashboard_to_notifications)
-                    2 -> safeNavigate(R.id.action_admin_dashboard_to_reports)
-                    3 -> {
-                        authViewModel.logout()
-                        safeNavigateToWelcome()
-                    }
+                    0 -> safeNavigate(R.id.action_admin_dashboard_to_prescriptions)
+                    1 -> safeNavigate(R.id.action_admin_dashboard_to_chats)
+                    2 -> safeNavigate(R.id.action_admin_dashboard_to_send_notification)
+                    3 -> safeNavigate(R.id.action_admin_dashboard_to_notifications)
+                    4 -> safeNavigate(R.id.action_admin_dashboard_to_reports)
+                    5 -> performAdminSignOut()
                 }
             }
             .show()
+    }
+
+    private fun performAdminSignOut() {
+        lifecycleScope.launch {
+            try {
+                binding.progressAdminDashboard.visibility = View.VISIBLE
+                withContext(Dispatchers.IO) {
+                    try {
+                        SupabaseService.client.auth.signOut(io.github.jan.supabase.gotrue.SignOutScope.LOCAL)
+                    } catch (_: Exception) {}
+                    try {
+                        SupabaseService.client.auth.clearSession()
+                    } catch (_: Exception) {}
+                }
+                authViewModel.forceLogout()
+            } catch (_: Exception) {
+            } finally {
+                binding.progressAdminDashboard.visibility = View.GONE
+                safeNavigateToWelcome()
+            }
+        }
     }
 
     private fun verifyAdminAccess() {
@@ -268,15 +302,31 @@ class AdminDashboardFragment : Fragment() {
                         .decodeSingleOrNull<ProfileDto>()
                 }
 
+                // If user is a verified regular patient, safely route them to patient home without wiping their session
+                if (profile?.role == "USER" && profile.isSuspended != true) {
+                    if (isAdded) {
+                        val navOptions = androidx.navigation.NavOptions.Builder()
+                            .setPopUpTo(R.id.nav_graph, true)
+                            .build()
+                        findNavController().navigate(R.id.nav_home, null, navOptions)
+                    }
+                    return@launch
+                }
+
                 // Fail closed check
                 if (profile == null || profile.role != "ADMIN" || profile.isSuspended == true) {
-                    Toast.makeText(
-                        requireContext(),
-                        "Access Denied: Verified administrator privileges required",
-                        Toast.LENGTH_LONG
-                    ).show()
-                    authViewModel.forceLogout()
-                    safeNavigateToWelcome()
+                    if (isAdded && findNavController().currentDestination?.id == R.id.nav_admin_dashboard) {
+                        Toast.makeText(
+                            requireContext(),
+                            "Access Denied: Verified administrator privileges required",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        withContext(Dispatchers.IO) {
+                            try { SupabaseService.client.auth.clearSession() } catch (_: Exception) {}
+                        }
+                        authViewModel.forceLogout()
+                        safeNavigateToWelcome()
+                    }
                 }
             } catch (_: Exception) {
             }
@@ -294,10 +344,13 @@ class AdminDashboardFragment : Fragment() {
 
     private fun safeNavigateToWelcome() {
         if (!isAdded) return
-        val navController = findNavController()
-        if (navController.currentDestination?.id == R.id.nav_admin_dashboard) {
-            navController.navigate(R.id.action_admin_to_welcome)
-        }
+        try {
+            val navController = findNavController()
+            val navOptions = androidx.navigation.NavOptions.Builder()
+                .setPopUpTo(R.id.nav_graph, true)
+                .build()
+            navController.navigate(R.id.nav_welcome, null, navOptions)
+        } catch (_: Exception) {}
     }
 
     override fun onDestroyView() {

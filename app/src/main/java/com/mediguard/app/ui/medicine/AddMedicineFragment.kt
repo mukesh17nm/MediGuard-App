@@ -19,7 +19,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
@@ -89,6 +91,40 @@ class AddMedicineFragment : Fragment() {
 
         binding.toolbar.setNavigationOnClickListener {
             findNavController().navigateUp()
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.saveResult.collect { result ->
+                    when (result) {
+                        is SaveMedicineResult.Loading -> {
+                            binding.btnSave.isEnabled = false
+                        }
+                        is SaveMedicineResult.Success -> {
+                            binding.btnSave.isEnabled = true
+                            viewModel.resetSaveResult()
+                            Toast.makeText(
+                                requireContext(),
+                                if (result.isUpdate) "Medicine updated successfully!" else "Medicine saved successfully!",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            findNavController().navigateUp()
+                        }
+                        is SaveMedicineResult.Error -> {
+                            binding.btnSave.isEnabled = true
+                            viewModel.resetSaveResult()
+                            MaterialAlertDialogBuilder(requireContext())
+                                .setTitle("Save Failed")
+                                .setMessage(result.message)
+                                .setPositiveButton("OK", null)
+                                .show()
+                        }
+                        is SaveMedicineResult.Idle -> {
+                            binding.btnSave.isEnabled = true
+                        }
+                    }
+                }
+            }
         }
 
         // Setup reminder time picker and chips
@@ -228,6 +264,14 @@ class AddMedicineFragment : Fragment() {
                 }
                 sortReminderTimes()
                 renderReminderChips()
+            } else if (medicine.remindersEnabled) {
+                // If schedules were missing, infer default times from frequency
+                selectedReminderTimes.clear()
+                val inferredTimes = com.mediguard.app.notifications.ReminderManager(requireContext())
+                    .inferDefaultTimesFromFrequency(medicine.frequency)
+                selectedReminderTimes.addAll(inferredTimes)
+                sortReminderTimes()
+                renderReminderChips()
             }
         }
     }
@@ -316,9 +360,22 @@ class AddMedicineFragment : Fragment() {
     }
 
     private fun checkAndRequestNotificationPermission() {
+        // Exact Alarm Check (Android 12+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val alarmManager = requireContext().getSystemService(android.app.AlarmManager::class.java)
+            if (alarmManager != null && !alarmManager.canScheduleExactAlarms()) {
+                try {
+                    val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                        data = Uri.parse("package:${requireContext().packageName}")
+                    }
+                    startActivity(intent)
+                } catch (_: Exception) {}
+            }
+        }
+
         // Battery Optimization Check
-        val powerManager = requireContext().getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
-        if (!powerManager.isIgnoringBatteryOptimizations(requireContext().packageName)) {
+        val powerManager = requireContext().getSystemService(android.content.Context.POWER_SERVICE) as? android.os.PowerManager
+        if (powerManager != null && !powerManager.isIgnoringBatteryOptimizations(requireContext().packageName)) {
             val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                 data = Uri.parse("package:${requireContext().packageName}")
             }
@@ -426,42 +483,12 @@ class AddMedicineFragment : Fragment() {
     }
 
     private fun parseTime12H(timeStr: String): Pair<Int, Int> {
-        val trimmed = timeStr.trim().uppercase(Locale.US)
-        val match = Regex("""^(\d{1,2}):(\d{2})\s*(AM|PM)$""").matchEntire(trimmed)
-        if (match != null) {
-            var hour = match.groupValues[1].toIntOrNull() ?: 8
-            val minute = match.groupValues[2].toIntOrNull() ?: 0
-            val amPm = match.groupValues[3]
-            if (amPm == "PM" && hour < 12) hour += 12
-            if (amPm == "AM" && hour == 12) hour = 0
-            return Pair(hour, minute)
-        }
-        return Pair(8, 0)
+        val parsed = com.mediguard.app.util.TimeParser.parseTimeToHourMinute(timeStr)
+        return Pair(parsed.hour24, parsed.minute)
     }
 
     private fun normalizeTime12H(raw: String): String {
-        val trimmed = raw.trim().uppercase(Locale.US)
-        when {
-            trimmed.contains("MORNING") -> return "08:00 AM"
-            trimmed.contains("AFTERNOON") -> return "01:00 PM"
-            trimmed.contains("NIGHT") -> return "08:00 PM"
-        }
-        val match = Regex("""^(\d{1,2}):(\d{2})\s*(AM|PM)$""").matchEntire(trimmed)
-        if (match != null) {
-            val hour = match.groupValues[1].toIntOrNull() ?: 8
-            val minute = match.groupValues[2].toIntOrNull() ?: 0
-            val amPm = match.groupValues[3]
-            return String.format(Locale.US, "%02d:%02d %s", hour, minute, amPm)
-        }
-        val match24 = Regex("""^(\d{1,2}):(\d{2})$""").matchEntire(trimmed)
-        if (match24 != null) {
-            val h24 = match24.groupValues[1].toIntOrNull() ?: 8
-            val minute = match24.groupValues[2].toIntOrNull() ?: 0
-            val isPm = h24 >= 12
-            val h12 = if (h24 % 12 == 0) 12 else h24 % 12
-            return String.format(Locale.US, "%02d:%02d %s", h12, minute, if (isPm) "PM" else "AM")
-        }
-        return raw
+        return com.mediguard.app.util.TimeParser.normalizeTime12H(raw)
     }
 
     private fun sortReminderTimes() {
@@ -576,7 +603,6 @@ class AddMedicineFragment : Fragment() {
                 updatedAt = System.currentTimeMillis()
             )
             viewModel.updateMedicine(updatedMedicine, selectedReminderTimes)
-            Toast.makeText(requireContext(), "Medicine updated successfully!", Toast.LENGTH_SHORT).show()
         } else {
             val medicine = MedicineEntity(
                 id = UUID.randomUUID().toString(),
@@ -598,9 +624,7 @@ class AddMedicineFragment : Fragment() {
                 deletedAt = null
             )
             viewModel.saveMedicine(medicine, selectedReminderTimes)
-            Toast.makeText(requireContext(), "Medicine saved successfully!", Toast.LENGTH_SHORT).show()
         }
-        findNavController().navigateUp()
     }
 
     override fun onDestroyView() {

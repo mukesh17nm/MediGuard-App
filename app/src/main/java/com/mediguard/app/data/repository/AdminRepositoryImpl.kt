@@ -18,6 +18,8 @@ import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.rpc
+import io.github.jan.supabase.storage.storage
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
@@ -551,5 +553,193 @@ class AdminRepositoryImpl(private val context: Context) : AdminRepository {
         }
 
         Result.success(health)
+    }
+
+    override suspend fun getAdminDocuments(
+        searchQuery: String?,
+        filterUserId: String?
+    ): Result<List<com.mediguard.app.data.remote.dto.DocumentDto>> = withContext(Dispatchers.IO) {
+        try {
+            val list = SupabaseService.client.postgrest["documents"]
+                .select {
+                    if (!filterUserId.isNullOrBlank()) {
+                        filter { eq("user_id", filterUserId) }
+                    }
+                    order("created_at", Order.DESCENDING)
+                }
+                .decodeList<com.mediguard.app.data.remote.dto.DocumentDto>()
+
+            var filtered = list
+            if (!searchQuery.isNullOrBlank()) {
+                val q = searchQuery.trim().lowercase(Locale.ROOT)
+                filtered = filtered.filter {
+                    it.fileName.lowercase(Locale.ROOT).contains(q) ||
+                    it.userId.lowercase(Locale.ROOT).contains(q)
+                }
+            }
+            Result.success(filtered)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun getAdminSignedPrescriptionUrl(
+        objectPath: String,
+        targetUserId: String,
+        reason: String
+    ): Result<String> = withContext(Dispatchers.IO) {
+        val cleanPath = objectPath.trim().removePrefix("/").removePrefix("prescriptions/").removePrefix("/")
+        try {
+            if (reason.isBlank()) {
+                return@withContext Result.failure(IllegalArgumentException("A legitimate clinical review reason is required."))
+            }
+
+            // 1. Mandatory server-side authorization and audit logging
+            val auditResult = logAdminContentAccess(
+                targetUserId = targetUserId,
+                contentType = "PRESCRIPTION_VIEW",
+                resourceId = cleanPath,
+                reason = reason,
+                outcome = "SUCCESS"
+            )
+
+            // Stop if the required audit operation fails
+            if (auditResult.isFailure) {
+                return@withContext Result.failure(
+                    auditResult.exceptionOrNull()
+                        ?: IllegalStateException(
+                            "Unable to record the required access audit."
+                        )
+                )
+            }
+
+            // 2. Short-lived signed URL generation (10 minutes)
+            val signedUrl = SupabaseService.client.storage["prescriptions"]
+                .createSignedUrl(cleanPath, expiresIn = 10.minutes)
+
+            Result.success(signedUrl)
+        } catch (e: Exception) {
+            val isNotFound = e.message?.contains("not_found", ignoreCase = true) == true ||
+                e.message?.contains("Object not found", ignoreCase = true) == true ||
+                e.message?.contains("NoSuchKey", ignoreCase = true) == true ||
+                e.message?.contains("404", ignoreCase = true) == true
+
+            val outcome = if (isNotFound) "FILE_NOT_FOUND" else "DENIED: ${e.message?.take(100)}"
+
+            // Audit access failure
+            try {
+                logAdminContentAccess(
+                    targetUserId = targetUserId,
+                    contentType = "PRESCRIPTION_VIEW",
+                    resourceId = cleanPath,
+                    reason = reason,
+                    outcome = outcome
+                )
+            } catch (_: Exception) {}
+
+            if (isNotFound) {
+                Result.failure(java.io.FileNotFoundException("Prescription image file not found in storage ($cleanPath)"))
+            } else {
+                Result.failure(e)
+            }
+        }
+    }
+
+    override suspend fun getAdminChatUsers(): Result<List<com.mediguard.app.data.remote.dto.AdminChatUserSummary>> = withContext(Dispatchers.IO) {
+        try {
+            // 1. Try dedicated high-performance aggregation RPC
+            var summaries: List<com.mediguard.app.data.remote.dto.AdminChatUserSummary> = try {
+                SupabaseService.client.postgrest.rpc("get_admin_chat_users")
+                    .decodeList<com.mediguard.app.data.remote.dto.AdminChatUserSummary>()
+            } catch (_: Exception) {
+                // Fallback: group from messages table directly
+                val allMsgs = SupabaseService.client.postgrest["messages"]
+                    .select {
+                        order("created_at", Order.DESCENDING)
+                        limit(500)
+                    }
+                    .decodeList<com.mediguard.app.data.remote.dto.MessageDto>()
+
+                allMsgs.groupBy { it.userId }.mapNotNull { (uid, msgs) ->
+                    // Exclude empty threads or threads where user hasn't sent any messages
+                    if (msgs.none { it.isFromUser }) return@mapNotNull null
+                    val latest = msgs.firstOrNull()
+                    com.mediguard.app.data.remote.dto.AdminChatUserSummary(
+                        userId = uid,
+                        messageCount = msgs.size.toLong(),
+                        lastMessageAt = latest?.createdAt,
+                        lastMessagePreview = latest?.content?.take(120)
+                    )
+                }
+            }
+
+            // 2. Enrich summaries with user profile names and emails
+            val profiles = try {
+                SupabaseService.client.postgrest["profiles"]
+                    .select()
+                    .decodeList<com.mediguard.app.data.remote.dto.ProfileDto>()
+                    .associateBy { it.id }
+            } catch (_: Exception) {
+                emptyMap()
+            }
+
+            // Filter out administrator accounts from patient talk viewer
+            val patientSummaries = summaries.filter { summary ->
+                val prof = profiles[summary.userId]
+                prof?.role != "ADMIN"
+            }
+
+            patientSummaries.forEach { summary ->
+                val prof = profiles[summary.userId]
+                summary.userDisplayName = prof?.fullName ?: prof?.displayName ?: "Patient (${summary.userId.take(8)})"
+                summary.userEmail = prof?.email
+            }
+
+            Result.success(patientSummaries)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun getAdminChatMessages(
+        targetUserId: String,
+        limit: Int
+    ): Result<List<com.mediguard.app.data.remote.dto.MessageDto>> = withContext(Dispatchers.IO) {
+        try {
+            val list = SupabaseService.client.postgrest["messages"]
+                .select {
+                    filter { eq("user_id", targetUserId) }
+                    order("created_at", Order.ASCENDING)
+                    limit(limit.toLong())
+                }
+                .decodeList<com.mediguard.app.data.remote.dto.MessageDto>()
+            Result.success(list)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun logAdminContentAccess(
+        targetUserId: String,
+        contentType: String,
+        resourceId: String,
+        reason: String,
+        outcome: String
+    ): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val params = buildJsonObject {
+                put("p_target_user_id", targetUserId)
+                put("p_content_type", contentType)
+                put("p_resource_id", resourceId)
+                put("p_reason", reason)
+                put("p_outcome", outcome)
+            }
+            val result = SupabaseService.client.postgrest.rpc("log_admin_content_access", params)
+            val logId = result.data ?: ""
+            Result.success(logId)
+        } catch (e: Exception) {
+            // If Migration 12 has not yet been applied, catch gracefully
+            Result.failure(e)
+        }
     }
 }

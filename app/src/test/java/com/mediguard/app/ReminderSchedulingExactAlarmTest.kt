@@ -61,30 +61,24 @@ class ReminderSchedulingExactAlarmTest {
 
     @Test
     fun testTimeOfDayRegexParsing() {
-        val amPmRegex = Regex("""(\d{1,2})(?::(\d{2}))?\s*(AM|PM)""", RegexOption.IGNORE_CASE)
+        val parsed1 = com.mediguard.app.util.TimeParser.parseTimeToHourMinute("08:00 AM")
+        assertEquals(8, parsed1.hour24)
+        assertEquals(0, parsed1.minute)
 
-        val match1 = amPmRegex.find("08:00 AM")
-        assertTrue(match1 != null)
-        assertEquals("08", match1!!.groupValues[1])
-        assertEquals("00", match1.groupValues[2])
-        assertEquals("AM", match1.groupValues[3].uppercase(Locale.US))
+        val parsed2 = com.mediguard.app.util.TimeParser.parseTimeToHourMinute("08:30 PM")
+        assertEquals(20, parsed2.hour24)
+        assertEquals(30, parsed2.minute)
 
-        val match2 = amPmRegex.find("08:30 PM")
-        assertTrue(match2 != null)
-        assertEquals("08", match2!!.groupValues[1])
-        assertEquals("30", match2.groupValues[2])
-        assertEquals("PM", match2.groupValues[3].uppercase(Locale.US))
+        val parsed3 = com.mediguard.app.util.TimeParser.parseTimeToHourMinute("12:00 PM")
+        assertEquals(12, parsed3.hour24)
+        assertEquals(0, parsed3.minute)
 
-        val match3 = amPmRegex.find("12:00 PM")
-        assertTrue(match3 != null)
-        assertEquals("12", match3!!.groupValues[1])
-        assertEquals("00", match3.groupValues[2])
-        assertEquals("PM", match3.groupValues[3].uppercase(Locale.US))
+        val parsed4 = com.mediguard.app.util.TimeParser.parseTimeToHourMinute("12:15 AM")
+        assertEquals(0, parsed4.hour24)
+        assertEquals(15, parsed4.minute)
 
-        val match4 = amPmRegex.find("12:15 AM")
-        assertTrue(match4 != null)
-        assertEquals("12", match4!!.groupValues[1])
-        assertEquals("15", match4.groupValues[2])
-        assertEquals("AM", match4.groupValues[3].uppercase(Locale.US))
+        val parsed5 = com.mediguard.app.util.TimeParser.parseTimeToHourMinute("5.00 p.m")
+        assertEquals(17, parsed5.hour24)
+        assertEquals(0, parsed5.minute)
     }
 }

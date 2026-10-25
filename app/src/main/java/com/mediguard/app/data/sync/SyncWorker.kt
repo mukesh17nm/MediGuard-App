@@ -9,10 +9,12 @@ import com.mediguard.app.data.remote.dto.MedicineDto
 import com.mediguard.app.data.remote.dto.ScheduleDto
 import com.mediguard.app.data.remote.dto.DoseHistoryDto
 import com.mediguard.app.data.remote.dto.DocumentDto
+import com.mediguard.app.data.remote.dto.MessageDto
 import com.mediguard.app.data.remote.dto.ProfileDto
 import com.mediguard.app.data.remote.dto.toDto
 import com.mediguard.app.data.remote.dto.toEntity
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.storage.storage
 import io.github.jan.supabase.gotrue.auth
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
@@ -55,7 +57,7 @@ class SyncWorker(
                             db.medicineDao().hardDeleteMedicine(medicine.id, userId)
                         } else {
                             client.postgrest["medicines"].upsert(medicine.toDto())
-                            db.medicineDao().insertMedicine(medicine.copy(syncStatus = "SYNCED"))
+                            db.medicineDao().updateSyncStatus(medicine.id, userId, "SYNCED")
                         }
                     } catch (e: Exception) {
                         android.util.Log.e("SyncWorker", "Error syncing medicine ${medicine.id}: ${e.message}")
@@ -74,7 +76,7 @@ class SyncWorker(
                         if (localMed == null) {
                             db.medicineDao().insertMedicine(remoteMed.toEntity(syncStatus = "SYNCED"))
                         } else if (localMed.syncStatus == "SYNCED" || remoteMed.updatedAtEpochMs > localMed.updatedAt) {
-                            db.medicineDao().insertMedicine(remoteMed.toEntity(syncStatus = "SYNCED"))
+                            db.medicineDao().updateMedicine(remoteMed.toEntity(syncStatus = "SYNCED"))
                         }
                     }
                 } catch (e: Exception) {
@@ -106,33 +108,63 @@ class SyncWorker(
                 }
 
                 // --- 3. SCHEDULES SYNC ---
+                // Auto-reconcile active medicines with remindersEnabled = true that have 0 schedules in Room
+                try {
+                    val activeMeds = db.medicineDao().getAllActiveMedicinesWithReminders()
+                    val reminderManager = com.mediguard.app.notifications.ReminderManager(applicationContext)
+                    for (med in activeMeds) {
+                        val localScheds = db.medicineDao().getSchedulesForMedicineLegacy(med.id)
+                        if (localScheds.isEmpty() && med.userId == userId) {
+                            reminderManager.reconcileMissingSchedules(med)
+                        }
+                    }
+                } catch (_: Exception) {}
+
                 val pendingSchedules = db.scheduleDao().getUnsyncedSchedules(userId)
                 for (sched in pendingSchedules) {
                     if (!isValidUuid(sched.id) || !isValidUuid(sched.medicineId) || sched.userId != userId) {
+                        android.util.Log.w("SyncWorker", "Skipping schedule id=${sched.id}: invalid UUID or user mismatch")
                         continue
                     }
                     try {
-                        if (sched.syncStatus == "PENDING_DELETE") {
+                        if (sched.syncStatus == "PENDING_DELETE" || sched.deletedAt != null) {
                             client.postgrest["medicine_schedules"].delete { filter { eq("id", sched.id) } }
                             db.scheduleDao().hardDeleteSchedule(sched.id, userId)
                         } else {
                             client.postgrest["medicine_schedules"].upsert(sched.toDto())
-                            db.scheduleDao().insert(sched.copy(syncStatus = "SYNCED"))
+                            db.scheduleDao().updateSyncStatus(sched.id, userId, "SYNCED")
                         }
                     } catch (e: Exception) {
+                        android.util.Log.e("SyncWorker", "Schedule push failed for schedule id=${sched.id} (medId=${sched.medicineId}, status=${sched.syncStatus}): ${e.javaClass.simpleName} - ${e.message?.take(150)}")
                         syncErrors = true
                     }
                 }
                 try {
                     val remoteSchedules = client.postgrest["medicine_schedules"].select { filter { eq("user_id", userId) } }.decodeList<ScheduleDto>()
                     for (remoteSched in remoteSchedules) {
-                        if (!isValidUuid(remoteSched.id)) continue
+                        if (!isValidUuid(remoteSched.id)) {
+                            android.util.Log.w("SyncWorker", "Skipping remote schedule with invalid UUID")
+                            continue
+                        }
+                        if (remoteSched.deletedAt != null) {
+                            db.scheduleDao().hardDeleteSchedule(remoteSched.id, userId)
+                            continue
+                        }
                         val localSched = db.scheduleDao().getScheduleById(remoteSched.id, userId)
-                        if (localSched == null || localSched.syncStatus == "SYNCED" || remoteSched.updatedAtEpochMs > localSched.updatedAt) {
-                            db.scheduleDao().insert(remoteSched.toEntity(syncStatus = "SYNCED"))
+                        if (localSched == null) {
+                            val localMed = db.medicineDao().getMedicineById(remoteSched.medicineId, userId)
+                                ?: db.medicineDao().getMedicineByIdWithoutUser(remoteSched.medicineId)
+                            if (localMed != null) {
+                                db.scheduleDao().insert(remoteSched.toEntity(syncStatus = "SYNCED"))
+                            } else {
+                                android.util.Log.w("SyncWorker", "Skipping remote schedule id=${remoteSched.id}: local parent medicine not found")
+                            }
+                        } else if (localSched.syncStatus == "SYNCED" || remoteSched.updatedAtEpochMs > localSched.updatedAt) {
+                            db.scheduleDao().update(remoteSched.toEntity(syncStatus = "SYNCED"))
                         }
                     }
                 } catch (e: Exception) {
+                    android.util.Log.e("SyncWorker", "Schedule pull failed: ${e.javaClass.simpleName} - ${e.message?.take(150)}")
                     syncErrors = true
                 }
 
@@ -148,9 +180,10 @@ class SyncWorker(
                             db.doseHistoryDao().hardDeleteHistory(hist.id, userId)
                         } else {
                             client.postgrest["dose_history"].upsert(hist.toDto())
-                            db.doseHistoryDao().insert(hist.copy(syncStatus = "SYNCED"))
+                            db.doseHistoryDao().updateSyncStatus(hist.id, userId, "SYNCED")
                         }
                     } catch (e: Exception) {
+                        android.util.Log.e("SyncWorker", "Error syncing dose history ${hist.id}: ${e.message}", e)
                         syncErrors = true
                     }
                 }
@@ -191,6 +224,41 @@ class SyncWorker(
                 }
 
                 // --- 5. DOCUMENTS SYNC ---
+                // A. Reconcile & backfill local prescription files to Supabase Storage if missing
+                val allUserDocs = db.documentDao().getAllDocumentsList(userId)
+                for (doc in allUserDocs) {
+                    if (doc.syncStatus == "PENDING_DELETE" || !isValidUuid(doc.id)) continue
+                    val localFile = (doc.localPath?.let { java.io.File(it) })?.takeIf { it.exists() && it.isFile }
+                        ?: java.io.File(applicationContext.filesDir, "prescriptions/${doc.fileName}").takeIf { it.exists() && it.isFile }
+                        ?: java.io.File(applicationContext.cacheDir, "prescriptions/${doc.fileName}").takeIf { it.exists() && it.isFile }
+                        ?: java.io.File(applicationContext.filesDir, doc.fileName).takeIf { it.exists() && it.isFile }
+                        ?: java.io.File(applicationContext.cacheDir, doc.fileName).takeIf { it.exists() && it.isFile }
+
+                    if (localFile != null) {
+                        val normalizedPath = if (doc.objectPath.startsWith("guest/")) {
+                            "$userId/${doc.id}/${doc.fileName}"
+                        } else {
+                            doc.objectPath
+                        }
+                        try {
+                            val bytes = localFile.readBytes()
+                            client.storage["prescriptions"].upload(normalizedPath, bytes, upsert = true)
+
+                            val effectiveDoc = doc.copy(
+                                objectPath = normalizedPath,
+                                localPath = localFile.absolutePath,
+                                syncStatus = "SYNCED"
+                            )
+                            client.postgrest["documents"].upsert(effectiveDoc.toDto())
+                            db.documentDao().insertDocument(effectiveDoc)
+                        } catch (e: Exception) {
+                            android.util.Log.w("SyncWorker", "Prescription storage reconciliation error for ${doc.id}: ${e.message?.take(80)}")
+                            syncErrors = true
+                        }
+                    }
+                }
+
+                // B. Handle pending document deletes or pending inserts
                 val pendingDocs = db.documentDao().getUnsyncedDocuments(userId)
                 for (doc in pendingDocs) {
                     if (!isValidUuid(doc.id) || doc.userId != userId) {
@@ -201,8 +269,34 @@ class SyncWorker(
                             client.postgrest["documents"].delete { filter { eq("id", doc.id) } }
                             db.documentDao().hardDeleteDocument(doc.id, userId)
                         } else {
-                            client.postgrest["documents"].upsert(doc.toDto())
-                            db.documentDao().insertDocument(doc.copy(syncStatus = "SYNCED"))
+                            var effectiveDoc = doc
+                            if (doc.objectPath.startsWith("guest/")) {
+                                val normalizedPath = "$userId/${doc.id}/${doc.fileName}"
+                                effectiveDoc = doc.copy(objectPath = normalizedPath)
+                            }
+
+                            val localFile = (effectiveDoc.localPath?.let { java.io.File(it) })?.takeIf { it.exists() && it.isFile }
+                                ?: java.io.File(applicationContext.filesDir, "prescriptions/${effectiveDoc.fileName}").takeIf { it.exists() && it.isFile }
+                                ?: java.io.File(applicationContext.cacheDir, "prescriptions/${effectiveDoc.fileName}").takeIf { it.exists() && it.isFile }
+                                ?: java.io.File(applicationContext.filesDir, effectiveDoc.fileName).takeIf { it.exists() && it.isFile }
+                                ?: java.io.File(applicationContext.cacheDir, effectiveDoc.fileName).takeIf { it.exists() && it.isFile }
+
+                            if (localFile != null) {
+                                try {
+                                    val bytes = localFile.readBytes()
+                                    client.storage["prescriptions"].upload(effectiveDoc.objectPath, bytes, upsert = true)
+                                } catch (storageEx: Exception) {
+                                    android.util.Log.w("SyncWorker", "Prescription storage upload failed: ${storageEx.message?.take(80)}")
+                                    syncErrors = true
+                                    continue
+                                }
+                                client.postgrest["documents"].upsert(effectiveDoc.toDto())
+                                db.documentDao().insertDocument(effectiveDoc.copy(syncStatus = "SYNCED", localPath = localFile.absolutePath))
+                            } else {
+                                // If local file is not on this device, sync metadata record
+                                client.postgrest["documents"].upsert(effectiveDoc.toDto())
+                                db.documentDao().insertDocument(effectiveDoc.copy(syncStatus = "SYNCED"))
+                            }
                         }
                     } catch (e: Exception) {
                         syncErrors = true
@@ -219,6 +313,42 @@ class SyncWorker(
                     }
                 } catch (e: Exception) {
                     syncErrors = true
+                }
+
+                // --- 6. CHAT MESSAGES SYNC ---
+                if (isValidUuid(userId)) {
+                    // 1. Push pending local messages to remote using deterministic UUID upsert
+                    val pendingMsgs = db.messageDao().getUnsyncedMessages(userId)
+                    for (msg in pendingMsgs) {
+                        try {
+                            val dto = msg.toDto()
+                            client.postgrest["messages"].upsert(dto)
+                            db.messageDao().updateSyncStatus(msg.id, "SYNCED")
+                        } catch (e: Exception) {
+                            android.util.Log.w("SyncWorker", "Chat message sync failed: ${e.message?.take(80)}")
+                            syncErrors = true
+                        }
+                    }
+
+                    // 2. Pull remote messages from cloud
+                    try {
+                        val remoteMsgs = client.postgrest["messages"].select {
+                            filter { eq("user_id", userId) }
+                            order("created_at", io.github.jan.supabase.postgrest.query.Order.ASCENDING)
+                            limit(100)
+                        }.decodeList<MessageDto>()
+
+                        for (remoteMsg in remoteMsgs) {
+                            val entity = remoteMsg.toEntity(syncStatus = "SYNCED")
+                            val existing = db.messageDao().getMessageByTimestamp(userId, entity.timestamp)
+                            if (existing == null) {
+                                db.messageDao().insertMessage(entity)
+                            }
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.w("SyncWorker", "Chat remote fetch failed: ${e.message?.take(80)}")
+                        syncErrors = true
+                    }
                 }
 
                 if (syncErrors) {

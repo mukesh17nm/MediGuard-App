@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Prescription OCR annotation (one line per prescription image)",
+  "type": "object",
+  "required": ["id", "synthetic", "ground_truth", "prediction"],
+  "properties": {
+    "id": {"type": "string", "description": "Opaque ID. Never a patient name, MRN, phone number or date of birth."},
+    "synthetic": {"type": "boolean"},
+    "consent_reference": {"type": "string", "description": "Required when synthetic=false: ID of the signed consent record, stored elsewhere."},
+    "image_file": {"type": "string", "description": "File name of the de-identified image (names, addresses, IDs, phone numbers, barcodes redacted)."},
+    "annotator_ids": {"type": "array", "items": {"type": "string"}, "description": "At least two independent annotators for real data."},
+    "adjudicated_by": {"type": "string", "description": "Pharmacist or clinician who resolved disagreements, for real data."},
+    "ground_truth": {
+      "type": "object",
+      "description": "Manually verified values. null = field absent from the prescription (not 'unknown').",
+      "properties": {
+        "medicine_name": {"type": ["string", "null"]}, "strength": {"type": ["string", "null"]}, "dose": {"type": ["string", "null"]},
+        "frequency": {"type": ["string", "null"]}, "duration": {"type": ["string", "null"]}, "diagnosis": {"type": ["string", "null"]}
+      }
+    },
+    "illegible_fields": {"type": "array", "items": {"enum": ["medicine_name", "strength", "dose", "frequency", "duration", "diagnosis"]},
+                         "description": "Fields even a human cannot read; excluded from accuracy, but the OCR must not guess them confidently."},
+    "prediction": {
+      "type": "object",
+      "description": "OCR/model output. Each field: null, a string, or {text, confidence in 0..1}."
+    }
+  }
+}

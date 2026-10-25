@@ -4,40 +4,52 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFC">
+    android:background="?attr/colorSurface">
 
-    <!-- Top App Bar -->
     <!-- Top App Bar with integrated MediGuard status -->
     <LinearLayout
         android:id="@+id/chatToolbar"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="60dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingStart="8dp"
         android:paddingEnd="12dp"
-        android:background="#FFFFFF"
+        android:background="?attr/colorSurface"
         android:elevation="2dp"
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageButton
             android:id="@+id/btnBack"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:src="@android:drawable/ic_menu_revert"
-            android:tint="#1A1A2E"
+            app:tint="?attr/colorPrimary"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Back"
-            android:padding="10dp" />
+            android:padding="8dp" />
 
-        <ImageView
-            android:id="@+id/ivToolbarAvatar"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:src="@drawable/ic_mediguard_robot"
+        <!-- Bot Avatar Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:layout_marginStart="4dp"
-            android:contentDescription="MediGuard AI" />
+            app:cardCornerRadius="20dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1.5dp"
+            app:strokeColor="?attr/colorPrimary"
+            app:cardBackgroundColor="?attr/colorSurfaceVariant">
 
+            <ImageView
+                android:id="@+id/ivToolbarAvatar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:src="@drawable/img_mediguard_ai_bot"
+                android:contentDescription="MediGuard AI" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Name & Status -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -51,7 +63,7 @@
                 android:text="MediGuard Talk"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                android:textColor="#1A1A2E"
+                android:textColor="?attr/colorOnSurface"
                 android:fontFamily="sans-serif-medium" />
 
             <LinearLayout
@@ -75,27 +87,29 @@
                     android:layout_height="wrap_content"
                     android:text="Online"
                     android:textSize="11.5sp"
-                    android:textColor="#15803D"
+                    android:textColor="#10B981"
                     android:fontFamily="sans-serif-medium" />
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Search Button -->
         <ImageButton
             android:id="@+id/btnSearch"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:src="@android:drawable/ic_menu_search"
-            android:tint="#1A1A2E"
+            android:src="@drawable/ic_search"
+            app:tint="#475569"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Search"
             android:padding="8dp" />
 
+        <!-- Menu Button -->
         <ImageButton
             android:id="@+id/btnMenu"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:src="@android:drawable/ic_menu_more"
-            android:tint="#1A1A2E"
+            android:src="@drawable/ic_more_vert"
+            app:tint="#475569"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Menu"
             android:padding="8dp" />
@@ -165,7 +179,7 @@
             android:contentDescription="Clear prescription context" />
     </LinearLayout>
 
-    <!-- Chat Messages RecyclerView (Maximizes conversation space) -->
+    <!-- Chat Messages RecyclerView -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvChat"
         android:layout_width="match_parent"
@@ -177,6 +191,409 @@
         app:layout_constraintTop_toBottomOf="@id/layoutPrescriptionContext"
         app:layout_constraintBottom_toTopOf="@id/layoutChatError"
         tools:listitem="@layout/item_chat_message" />
+
+    <!-- Welcome & Suggestions View (Shown when conversation is empty) -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/layoutWelcomeSuggestions"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="16dp"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        app:layout_constraintTop_toBottomOf="@id/layoutPrescriptionContext"
+        app:layout_constraintBottom_toTopOf="@id/layoutChatError">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_horizontal">
+
+            <!-- Centered Date Badge -->
+            <TextView
+                android:id="@+id/tvChatDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="5dp"
+                android:background="@drawable/bg_pill_grey"
+                android:text="Today, 23 Oct 2026"
+                android:textSize="12sp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:fontFamily="sans-serif-medium" />
+
+            <!-- MediGuard AI Welcome Message Bubble -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="14dp"
+                android:gravity="top">
+
+                <!-- Bot Avatar Icon -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="1dp"
+                    app:strokeWidth="1.5dp"
+                    app:strokeColor="?attr/colorPrimary"
+                    app:cardBackgroundColor="?attr/colorSurfaceVariant">
+
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/img_mediguard_ai_bot"
+                        android:contentDescription="MediGuard Robot" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Message Bubble Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="10dp"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="?attr/colorOutlineVariant"
+                    app:cardBackgroundColor="?attr/colorSurfaceVariant">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Hello there! 👋"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            android:textColor="?attr/colorOnSurface"
+                            android:fontFamily="sans-serif-medium" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="I am MediGuard AI, your friendly clinical AI assistant, here to help you with medical information, medicine doubts, and health guidance."
+                            android:textSize="14sp"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:lineSpacingExtra="3dp"
+                            android:fontFamily="sans-serif" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="If you have any questions related to medicines, health conditions, lab reports, or general wellness, please feel free to ask. I'm here to assist you with those."
+                            android:textSize="14sp"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:lineSpacingExtra="3dp"
+                            android:fontFamily="sans-serif" />
+
+                        <TextView
+                            android:id="@+id/tvWelcomeTimestamp"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="end"
+                            android:layout_marginTop="8dp"
+                            android:text="5:55 PM"
+                            android:textSize="11sp"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:fontFamily="sans-serif" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <!-- "You can try asking" Suggestion Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:cardBackgroundColor="?attr/colorSurfaceVariant">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <!-- Header with Lightbulb -->
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="12dp">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:src="@drawable/ic_lightbulb"
+                            app:tint="?attr/colorPrimary"
+                            android:contentDescription="Suggestions" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="You can try asking"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            android:textColor="?attr/colorOnSurface"
+                            android:fontFamily="sans-serif-medium" />
+                    </LinearLayout>
+
+                    <!-- Suggestion 1: Tell me about this medicine -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardSuggestMedicine"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        app:cardCornerRadius="12dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="1dp"
+                        app:strokeColor="?attr/colorOutlineVariant"
+                        app:cardBackgroundColor="?attr/colorSurface"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="10dp">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:layout_width="34dp"
+                                android:layout_height="34dp"
+                                app:cardCornerRadius="17dp"
+                                app:cardBackgroundColor="@color/badge_success_bg"
+                                app:strokeWidth="0dp"
+                                app:cardElevation="0dp">
+                                <ImageView
+                                    android:layout_width="18dp"
+                                    android:layout_height="18dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/ic_pill_capsule"
+                                    app:tint="@color/badge_success_text"
+                                    android:contentDescription="Medicine" />
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginStart="12dp"
+                                android:text="Tell me about this medicine"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold"
+                                android:textColor="?attr/colorOnSurface"
+                                android:fontFamily="sans-serif-medium" />
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="?attr/colorOnSurfaceVariant"
+                                android:contentDescription="Select" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Suggestion 2: Explain my lab report -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardSuggestReport"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        app:cardCornerRadius="12dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="1dp"
+                        app:strokeColor="?attr/colorOutlineVariant"
+                        app:cardBackgroundColor="?attr/colorSurface"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="10dp">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:layout_width="34dp"
+                                android:layout_height="34dp"
+                                app:cardCornerRadius="17dp"
+                                app:cardBackgroundColor="@color/badge_info_bg"
+                                app:strokeWidth="0dp"
+                                app:cardElevation="0dp">
+                                <ImageView
+                                    android:layout_width="18dp"
+                                    android:layout_height="18dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/ic_doc_report"
+                                    app:tint="@color/badge_info_text"
+                                    android:contentDescription="Lab report" />
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginStart="12dp"
+                                android:text="Explain my lab report"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold"
+                                android:textColor="?attr/colorOnSurface"
+                                android:fontFamily="sans-serif-medium" />
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="?attr/colorOnSurfaceVariant"
+                                android:contentDescription="Select" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Suggestion 3: What are the side effects? -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardSuggestSideEffects"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        app:cardCornerRadius="12dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="1dp"
+                        app:strokeColor="?attr/colorOutlineVariant"
+                        app:cardBackgroundColor="?attr/colorSurface"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="10dp">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:layout_width="34dp"
+                                android:layout_height="34dp"
+                                app:cardCornerRadius="17dp"
+                                app:cardBackgroundColor="@color/badge_purple_bg"
+                                app:strokeWidth="0dp"
+                                app:cardElevation="0dp">
+                                <ImageView
+                                    android:layout_width="18dp"
+                                    android:layout_height="18dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/ic_stethoscope"
+                                    app:tint="@color/badge_purple_text"
+                                    android:contentDescription="Side effects" />
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginStart="12dp"
+                                android:text="What are the side effects?"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold"
+                                android:textColor="?attr/colorOnSurface"
+                                android:fontFamily="sans-serif-medium" />
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="?attr/colorOnSurfaceVariant"
+                                android:contentDescription="Select" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Suggestion 4: General health tips -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardSuggestTips"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:cardCornerRadius="12dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="1dp"
+                        app:strokeColor="?attr/colorOutlineVariant"
+                        app:cardBackgroundColor="?attr/colorSurface"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="10dp">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:layout_width="34dp"
+                                android:layout_height="34dp"
+                                app:cardCornerRadius="17dp"
+                                app:cardBackgroundColor="@color/badge_neutral_bg"
+                                app:strokeWidth="0dp"
+                                app:cardElevation="0dp">
+                                <ImageView
+                                    android:layout_width="18dp"
+                                    android:layout_height="18dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/ic_leaf"
+                                    app:tint="@color/badge_neutral_text"
+                                    android:contentDescription="Health tips" />
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginStart="12dp"
+                                android:text="General health tips"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold"
+                                android:textColor="?attr/colorOnSurface"
+                                android:fontFamily="sans-serif-medium" />
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="?attr/colorOnSurfaceVariant"
+                                android:contentDescription="Select" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <!-- Chat Error & Retry Banner -->
     <LinearLayout
@@ -251,7 +668,8 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/ic_paperclip"
-            app:tint="#00695C" />
+            app:tint="#00695C"
+            android:contentDescription="Attachment" />
 
         <TextView
             android:id="@+id/tvAttachmentName"
@@ -285,7 +703,7 @@
         android:gravity="center_vertical"
         android:paddingHorizontal="12dp"
         android:paddingVertical="10dp"
-        android:background="#FFFFFF"
+        android:background="?attr/colorSurface"
         android:elevation="6dp"
         app:layout_constraintBottom_toBottomOf="parent">
 
@@ -295,11 +713,12 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:src="@drawable/ic_paperclip"
+            app:tint="?attr/colorOnSurfaceVariant"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Attach file"
             android:padding="10dp" />
 
-        <!-- Input Pill -->
+        <!-- Input Pill Container with EditText and Mic Icon -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -310,24 +729,46 @@
             app:cardCornerRadius="22dp"
             app:cardElevation="0dp"
             app:strokeWidth="1dp"
-            app:strokeColor="#E2E8F0"
-            app:cardBackgroundColor="#F1F5F9">
+            app:strokeColor="?attr/colorOutlineVariant"
+            app:cardBackgroundColor="?attr/colorSurfaceVariant">
 
-            <EditText
-                android:id="@+id/etMessage"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="44dp"
-                android:background="@null"
-                android:hint="Ask MediGuard..."
-                android:textColorHint="#94A3B8"
-                android:textColor="#1A1A2E"
-                android:textSize="14sp"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="10dp"
-                android:inputType="textCapSentences|textMultiLine"
-                android:maxLines="4"
-                android:fontFamily="sans-serif" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="10dp">
+
+                <EditText
+                    android:id="@+id/etMessage"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="44dp"
+                    android:background="@null"
+                    android:hint="Ask MediGuard..."
+                    android:textColorHint="?attr/colorOnSurfaceVariant"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="14sp"
+                    android:paddingVertical="10dp"
+                    android:inputType="textCapSentences|textMultiLine"
+                    android:maxLines="4"
+                    android:fontFamily="sans-serif" />
+
+                <!-- Speech to text Mic Button -->
+                <ImageView
+                    android:id="@+id/btnMic"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:src="@drawable/ic_mic"
+                    app:tint="?attr/colorOnSurfaceVariant"
+                    android:padding="3dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="Voice Input" />
+            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Circular Send Button -->
@@ -338,7 +779,7 @@
             app:cardCornerRadius="23dp"
             app:cardElevation="2dp"
             app:strokeWidth="0dp"
-            app:cardBackgroundColor="#00695C"
+            app:cardBackgroundColor="#00674F"
             android:clickable="true"
             android:focusable="true"
             android:stateListAnimator="@animator/animator_press_scale">
@@ -352,7 +793,7 @@
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:layout_gravity="center"
-                    android:src="@android:drawable/ic_menu_send"
+                    android:src="@drawable/ic_send_plane"
                     app:tint="#FFFFFF"
                     android:contentDescription="Send" />
 

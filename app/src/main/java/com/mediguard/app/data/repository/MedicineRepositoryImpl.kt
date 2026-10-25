@@ -13,15 +13,34 @@ class MedicineRepositoryImpl(
     private val context: android.content.Context
 ) : MedicineRepository {
     override suspend fun saveMedicineWithSchedules(medicine: MedicineEntity, schedules: List<String>) {
-        val medId = medicineDao.insertMedicineWithSchedules(
-            medicine.copy(syncStatus = "PENDING_INSERT", updatedAt = System.currentTimeMillis()), 
-            schedules
+        val currentAuthUserId = SupabaseService.client.auth.currentSessionOrNull()?.user?.id
+        val effectiveUserId = if (!currentAuthUserId.isNullOrBlank() && (medicine.userId == "guest" || medicine.userId == "local_user")) {
+            currentAuthUserId
+        } else {
+            medicine.userId
+        }
+        val effectiveSyncStatus = if (effectiveUserId == "guest" || effectiveUserId == "local_user") "LOCAL_ONLY" else "PENDING_INSERT"
+        val effectiveMedicine = medicine.copy(
+            userId = effectiveUserId,
+            syncStatus = effectiveSyncStatus,
+            updatedAt = System.currentTimeMillis()
         )
-        
+        val reminderManager = com.mediguard.app.notifications.ReminderManager(context)
+        val effectiveSchedules = if (schedules.isEmpty() && effectiveMedicine.remindersEnabled && effectiveMedicine.status == "Active") {
+            reminderManager.inferDefaultTimesFromFrequency(effectiveMedicine.frequency)
+        } else {
+            schedules
+        }
+
+        val medId = medicineDao.insertMedicineWithSchedules(
+            effectiveMedicine,
+            effectiveSchedules
+        )
+
         // Generate today's dose_history entries safely without duplicates
         val db = com.mediguard.app.data.local.AppDatabase.getDatabase(context)
-        val scheduleEntities = medicineDao.getSchedulesForMedicine(medId, medicine.userId)
-        
+        val scheduleEntities = medicineDao.getSchedulesForMedicine(medId, effectiveMedicine.userId)
+
         val todayCal = java.util.Calendar.getInstance()
         todayCal.set(java.util.Calendar.HOUR_OF_DAY, 0)
         todayCal.set(java.util.Calendar.MINUTE, 0)
@@ -80,21 +99,7 @@ class MedicineRepositoryImpl(
     }
 
     private fun parseScheduleTimeToTodayMs(timeStr: String): Long {
-        val cal = java.util.Calendar.getInstance()
-        cal.set(java.util.Calendar.SECOND, 0)
-        cal.set(java.util.Calendar.MILLISECOND, 0)
-        try {
-            val format = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.US)
-            val date = format.parse(timeStr.trim())
-            if (date != null) {
-                val timeCal = java.util.Calendar.getInstance()
-                timeCal.time = date
-                cal.set(java.util.Calendar.HOUR_OF_DAY, timeCal.get(java.util.Calendar.HOUR_OF_DAY))
-                cal.set(java.util.Calendar.MINUTE, timeCal.get(java.util.Calendar.MINUTE))
-                return cal.timeInMillis
-            }
-        } catch (_: Exception) {}
-        return System.currentTimeMillis()
+        return com.mediguard.app.util.TimeParser.parseScheduleTimeToTodayMs(timeStr)
     }
 
     override fun getAllMedicines(): Flow<List<MedicineEntity>> {
@@ -104,23 +109,50 @@ class MedicineRepositoryImpl(
 
     override suspend fun getMedicineById(id: String): MedicineEntity? {
         val userId = SupabaseService.client.auth.currentUserOrNull()?.id ?: "guest"
-        return medicineDao.getMedicineById(id, userId)
+        val med = medicineDao.getMedicineById(id, userId)
+        if (med != null) return med
+        return medicineDao.getMedicineByIdWithoutUser(id)
     }
 
     override suspend fun getSchedulesForMedicine(medicineId: String): List<ScheduleEntity> {
-        val userId = SupabaseService.client.auth.currentUserOrNull()?.id ?: "guest"
-        return medicineDao.getSchedulesForMedicine(medicineId, userId)
+        val userId = SupabaseService.client.auth.currentUserOrNull()?.id
+        val list = if (userId != null) {
+            medicineDao.getSchedulesForMedicine(medicineId, userId)
+        } else {
+            emptyList()
+        }
+        if (list.isNotEmpty()) return list
+        return medicineDao.getSchedulesForMedicineLegacy(medicineId)
     }
 
     override suspend fun updateMedicineWithSchedules(medicine: MedicineEntity, schedules: List<String>) {
-        val medId = medicineDao.updateMedicineWithSchedules(
-            medicine.copy(syncStatus = "PENDING_UPDATE", updatedAt = System.currentTimeMillis()),
+        val currentAuthUserId = SupabaseService.client.auth.currentSessionOrNull()?.user?.id
+        val effectiveUserId = if (!currentAuthUserId.isNullOrBlank() && (medicine.userId == "guest" || medicine.userId == "local_user")) {
+            currentAuthUserId
+        } else {
+            medicine.userId
+        }
+        val effectiveSyncStatus = if (effectiveUserId == "guest" || effectiveUserId == "local_user") "LOCAL_ONLY" else "PENDING_UPDATE"
+        val effectiveMedicine = medicine.copy(
+            userId = effectiveUserId,
+            syncStatus = effectiveSyncStatus,
+            updatedAt = System.currentTimeMillis()
+        )
+        val reminderManager = com.mediguard.app.notifications.ReminderManager(context)
+        val effectiveSchedules = if (schedules.isEmpty() && effectiveMedicine.remindersEnabled && effectiveMedicine.status == "Active") {
+            reminderManager.inferDefaultTimesFromFrequency(effectiveMedicine.frequency)
+        } else {
             schedules
+        }
+
+        val medId = medicineDao.updateMedicineWithSchedules(
+            effectiveMedicine,
+            effectiveSchedules
         )
 
         // Generate today's dose_history entries safely without duplicates
         val db = com.mediguard.app.data.local.AppDatabase.getDatabase(context)
-        val scheduleEntities = medicineDao.getSchedulesForMedicine(medId, medicine.userId)
+        val scheduleEntities = medicineDao.getSchedulesForMedicine(medId, effectiveMedicine.userId)
 
         val todayCal = java.util.Calendar.getInstance()
         todayCal.set(java.util.Calendar.HOUR_OF_DAY, 0)
@@ -135,6 +167,10 @@ class MedicineRepositoryImpl(
             medicine.startDate <= endOfDay && (medicine.endDate == null || medicine.endDate >= startOfDay)
 
         if (isEligibleToday) {
+            // Clean up any stale uncompleted pending doses for today so new schedules take immediate effect
+            db.doseHistoryDao().markPendingTodayDosesDeleted(medicine.userId, medId, startOfDay, endOfDay)
+            db.doseHistoryDao().hardDeleteUnsyncedPendingTodayDoses(medicine.userId, medId, startOfDay, endOfDay)
+
             val newDoses = mutableListOf<com.mediguard.app.data.local.entity.DoseHistoryEntity>()
             for (sched in scheduleEntities) {
                 val existing = db.doseHistoryDao().getHistoryForScheduleAndDate(medicine.userId, sched.id, startOfDay, endOfDay)

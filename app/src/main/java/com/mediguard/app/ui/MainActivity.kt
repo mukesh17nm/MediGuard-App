@@ -28,10 +28,11 @@ import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
-    
+
     private lateinit var binding: ActivityMainBinding
     private var isVerifyingAuth = false
     private var lastVerifiedUserId: String? = null
+    private var currentVerifiedRole: String? = null
     private var errorDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,6 +55,15 @@ class MainActivity : AppCompatActivity() {
             .findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         val navController = navHostFragment.navController
         binding.bottomNavView.setupWithNavController(navController)
+        binding.bottomNavView.setOnItemReselectedListener {
+            // Safe no-op on reselection to prevent crashes and duplicate transactions on rapid clicks
+        }
+
+        val savedUserId = SupabaseService.client.auth.currentSessionOrNull()?.user?.id
+        if (savedUserId != null) {
+            currentVerifiedRole = getSharedPreferences("auth_prefs", MODE_PRIVATE)
+                .getString("verified_role_$savedUserId", null)
+        }
 
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -65,35 +75,45 @@ class MainActivity : AppCompatActivity() {
         intent?.let { intentVal ->
             SupabaseService.client.handleDeeplinks(intentVal)
             intentVal.data?.let { uri ->
-                when (uri.host) {
-                    "home" -> navController.navigate(R.id.nav_home)
-                    "medicines" -> navController.navigate(R.id.nav_medicines)
-                    "talk" -> navController.navigate(R.id.nav_talk)
-                    "complete_profile" -> navController.navigate(R.id.nav_complete_profile)
-                    else -> {}
+                if (currentVerifiedRole != "ADMIN") {
+                    when (uri.host) {
+                        "home" -> navController.navigate(R.id.nav_home)
+                        "medicines" -> navController.navigate(R.id.nav_medicines)
+                        "talk" -> navController.navigate(R.id.nav_talk)
+                        "complete_profile" -> navController.navigate(R.id.nav_complete_profile)
+                        else -> {}
+                    }
                 }
             }
         }
 
         navController.addOnDestinationChangedListener { _, destination, _ ->
-            when (destination.id) {
-                R.id.nav_welcome,
-                R.id.nav_login,
-                R.id.nav_register,
-                R.id.nav_otp,
+            val isAdminDestination = when (destination.id) {
                 R.id.nav_admin_dashboard,
                 R.id.nav_admin_users,
                 R.id.nav_admin_user_details,
                 R.id.nav_admin_feedback,
                 R.id.nav_admin_reports,
                 R.id.nav_admin_send_notification,
+                R.id.nav_admin_prescriptions,
+                R.id.nav_admin_chats -> true
+                else -> false
+            }
+
+            val isAuthOrSystemDestination = when (destination.id) {
+                R.id.nav_welcome,
+                R.id.nav_login,
+                R.id.nav_register,
+                R.id.nav_otp,
                 R.id.nav_notifications,
-                R.id.nav_account_suspended -> {
-                    binding.bottomNavView.visibility = View.GONE
-                }
-                else -> {
-                    binding.bottomNavView.visibility = View.VISIBLE
-                }
+                R.id.nav_account_suspended -> true
+                else -> false
+            }
+
+            if (currentVerifiedRole == "ADMIN" || isAdminDestination || isAuthOrSystemDestination) {
+                binding.bottomNavView.visibility = View.GONE
+            } else {
+                binding.bottomNavView.visibility = View.VISIBLE
             }
         }
 
@@ -105,9 +125,9 @@ class MainActivity : AppCompatActivity() {
                             val userId = status.session.user?.id ?: ""
                             if (userId.isNotBlank()) {
                                 val currentDestinationId = navController.currentDestination?.id
-                                if (currentDestinationId == R.id.nav_welcome || 
-                                    currentDestinationId == R.id.nav_login || 
-                                    currentDestinationId == R.id.nav_register || 
+                                if (currentDestinationId == R.id.nav_welcome ||
+                                    currentDestinationId == R.id.nav_login ||
+                                    currentDestinationId == R.id.nav_register ||
                                     currentDestinationId == R.id.nav_otp) {
                                     verifyAndNavigateSession(userId)
                                 }
@@ -116,14 +136,16 @@ class MainActivity : AppCompatActivity() {
                         is SessionStatus.NotAuthenticated -> {
                             // User logged out or session invalidated
                             lastVerifiedUserId = null
+                            currentVerifiedRole = null
+                            getSharedPreferences("auth_prefs", MODE_PRIVATE).edit().clear().apply()
                             isVerifyingAuth = false
                             binding.authLoadingOverlay.visibility = View.GONE
                             dismissVerificationDialog()
 
                             val currentDestinationId = navController.currentDestination?.id
-                            if (currentDestinationId != R.id.nav_welcome && 
-                                currentDestinationId != R.id.nav_login && 
-                                currentDestinationId != R.id.nav_register && 
+                            if (currentDestinationId != R.id.nav_welcome &&
+                                currentDestinationId != R.id.nav_login &&
+                                currentDestinationId != R.id.nav_register &&
                                 currentDestinationId != R.id.nav_otp) {
                                 val navOptions = NavOptions.Builder()
                                     .setPopUpTo(R.id.nav_graph, true)
@@ -168,15 +190,57 @@ class MainActivity : AppCompatActivity() {
                 binding.authLoadingOverlay.visibility = View.GONE
                 isVerifyingAuth = false
 
+                val currentSessionUser = SupabaseService.client.auth.currentSessionOrNull()?.user
+                if (currentSessionUser != null) {
+                    com.mediguard.app.util.GoogleAvatarHelper.syncGoogleAvatarOnFirstLogin(this@MainActivity, currentSessionUser)
+                    // Claim any unauthenticated guest medicines, schedules, and history into the user account
+                    com.mediguard.app.data.local.GuestDataClaimManager(this@MainActivity).claimGuestData("guest", userId)
+                    com.mediguard.app.data.local.GuestDataClaimManager(this@MainActivity).claimGuestData("local_user", userId)
+                    com.mediguard.app.notifications.ReminderManager(this@MainActivity).rescheduleAllActiveReminders()
+                    com.mediguard.app.data.sync.SyncManager.triggerImmediateSync(this@MainActivity)
+                }
+
                 val destination = RoleNavigationResolver.resolve(profile)
+
+                val currentDestinationId = navController.currentDestination?.id
+                val isAlreadyOnAdminScreen = when (currentDestinationId) {
+                    R.id.nav_admin_dashboard,
+                    R.id.nav_admin_users,
+                    R.id.nav_admin_user_details,
+                    R.id.nav_admin_feedback,
+                    R.id.nav_admin_reports,
+                    R.id.nav_admin_send_notification,
+                    R.id.nav_admin_prescriptions,
+                    R.id.nav_admin_chats -> true
+                    else -> false
+                }
+
+                if (destination == RoleNavigationDestination.ADMIN_DASHBOARD && isAlreadyOnAdminScreen) {
+                    // Keep administrator role and active admin screen stable across session refresh
+                    lastVerifiedUserId = userId
+                    currentVerifiedRole = "ADMIN"
+                    return@launch
+                }
+
                 applyResolvedDestination(userId, profile, destination, navController)
             } catch (e: Exception) {
                 binding.authLoadingOverlay.visibility = View.GONE
                 isVerifyingAuth = false
 
+                val cachedRole = currentVerifiedRole
+                    ?: getSharedPreferences("auth_prefs", MODE_PRIVATE).getString("verified_role_$userId", null)
+
+                if (cachedRole == "ADMIN") {
+                    // Never fall back to Patient silently when role loading fails. Show clear error and retry.
+                    currentVerifiedRole = "ADMIN"
+                    applyResolvedDestination(userId, null, RoleNavigationDestination.VERIFICATION_FAILED_RETRY, navController)
+                    return@launch
+                }
+
                 val db = AppDatabase.getDatabase(this@MainActivity)
                 val localUser = db.userDao().getUserById(userId)
-                val cachedPatientExists = localUser != null && localUser.id == userId && localUser.phone.isNotBlank() && !localUser.dob.isNullOrBlank()
+                val cachedPatientExists = (cachedRole == "USER" || cachedRole == null) &&
+                    localUser != null && localUser.id == userId && localUser.phone.isNotBlank() && !localUser.dob.isNullOrBlank()
 
                 val destination = RoleNavigationResolver.resolve(
                     profile = null,
@@ -194,21 +258,39 @@ class MainActivity : AppCompatActivity() {
         destination: RoleNavigationDestination,
         navController: androidx.navigation.NavController
     ) {
+        val currentSessionUser = SupabaseService.client.auth.currentSessionOrNull()?.user
+        if (currentSessionUser == null || currentSessionUser.id != userId) {
+            return
+        }
+
         val navOptions = NavOptions.Builder()
-            .setPopUpTo(R.id.nav_welcome, true)
+            .setPopUpTo(R.id.nav_graph, true)
             .build()
 
         when (destination) {
             RoleNavigationDestination.ADMIN_DASHBOARD -> {
+                if (profile?.role != "ADMIN") return
                 lastVerifiedUserId = userId
+                currentVerifiedRole = "ADMIN"
+                getSharedPreferences("auth_prefs", MODE_PRIVATE).edit()
+                    .putString("verified_role_$userId", "ADMIN")
+                    .apply()
                 navController.navigate(R.id.nav_admin_dashboard, null, navOptions)
             }
             RoleNavigationDestination.ACCOUNT_SUSPENDED -> {
                 lastVerifiedUserId = userId
+                currentVerifiedRole = null
+                getSharedPreferences("auth_prefs", MODE_PRIVATE).edit()
+                    .remove("verified_role_$userId")
+                    .apply()
                 navController.navigate(R.id.nav_account_suspended, null, navOptions)
             }
             RoleNavigationDestination.PATIENT_HOME -> {
                 lastVerifiedUserId = userId
+                currentVerifiedRole = "USER"
+                getSharedPreferences("auth_prefs", MODE_PRIVATE).edit()
+                    .putString("verified_role_$userId", "USER")
+                    .apply()
                 if (profile != null) {
                     val db = AppDatabase.getDatabase(this@MainActivity)
                     db.userDao().insertUser(profile.toEntity(syncStatus = "SYNCED"))
@@ -217,6 +299,10 @@ class MainActivity : AppCompatActivity() {
             }
             RoleNavigationDestination.PATIENT_COMPLETE_PROFILE -> {
                 lastVerifiedUserId = userId
+                currentVerifiedRole = "USER"
+                getSharedPreferences("auth_prefs", MODE_PRIVATE).edit()
+                    .putString("verified_role_$userId", "USER")
+                    .apply()
                 if (profile != null) {
                     val db = AppDatabase.getDatabase(this@MainActivity)
                     db.userDao().insertUser(profile.toEntity(syncStatus = "SYNCED"))
@@ -308,12 +394,14 @@ class MainActivity : AppCompatActivity() {
                 .findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
             navHostFragment?.let { host ->
                 intentVal.data?.let { uri ->
-                    when (uri.host) {
-                        "home" -> host.navController.navigate(R.id.nav_home)
-                        "medicines" -> host.navController.navigate(R.id.nav_medicines)
-                        "talk" -> host.navController.navigate(R.id.nav_talk)
-                        "complete_profile" -> host.navController.navigate(R.id.nav_complete_profile)
-                        else -> {}
+                    if (currentVerifiedRole != "ADMIN") {
+                        when (uri.host) {
+                            "home" -> host.navController.navigate(R.id.nav_home)
+                            "medicines" -> host.navController.navigate(R.id.nav_medicines)
+                            "talk" -> host.navController.navigate(R.id.nav_talk)
+                            "complete_profile" -> host.navController.navigate(R.id.nav_complete_profile)
+                            else -> {}
+                        }
                     }
                 }
             }

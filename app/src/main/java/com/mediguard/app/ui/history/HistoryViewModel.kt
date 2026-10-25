@@ -139,6 +139,20 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         loadHistoryForCurrentSelection()
     }
 
+    fun getSelectedDateMillis(): Long = currentCalendar.timeInMillis
+
+    fun selectTimestamp(timeMs: Long) {
+        val targetCal = Calendar.getInstance().apply { timeInMillis = timeMs }
+        val now = Calendar.getInstance()
+        if (targetCal.after(now)) {
+            targetCal.time = now.time
+        }
+        currentCalendar.set(Calendar.YEAR, targetCal.get(Calendar.YEAR))
+        currentCalendar.set(Calendar.MONTH, targetCal.get(Calendar.MONTH))
+        currentCalendar.set(Calendar.DAY_OF_MONTH, targetCal.get(Calendar.DAY_OF_MONTH))
+        loadHistoryForCurrentSelection()
+    }
+
     fun clearHistoryForCurrentPeriod() {
         viewModelScope.launch {
             val currentUserId = com.mediguard.app.data.remote.SupabaseService.client.auth.currentSessionOrNull()?.user?.id ?: "guest"
@@ -274,72 +288,65 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
     private suspend fun ensureTodayDoses() {
         try {
             val currentUserId = com.mediguard.app.data.remote.SupabaseService.client.auth.currentSessionOrNull()?.user?.id ?: "guest"
-            val today = Calendar.getInstance()
-            today.set(Calendar.HOUR_OF_DAY, 0)
-            today.set(Calendar.MINUTE, 0)
-            today.set(Calendar.SECOND, 0)
-            today.set(Calendar.MILLISECOND, 0)
-            val startOfDay = today.timeInMillis
-            today.add(Calendar.DAY_OF_YEAR, 1)
-            val endOfDay = today.timeInMillis
-
+            val now = System.currentTimeMillis()
             val activeMeds = medicineDao.getAllMedicinesList(currentUserId)
-            for (med in activeMeds) {
-                if (med.status != "Active") continue
-                if (med.startDate > endOfDay) continue
-                if (med.endDate != null && med.endDate < startOfDay) continue
 
-                val schedules = medicineDao.getSchedulesForMedicine(med.id, currentUserId)
-                for (sched in schedules) {
-                    val existing = doseHistoryDao.getHistoryForScheduleAndDate(currentUserId, sched.id, startOfDay, endOfDay)
-                    if (existing == null) {
-                        val scheduledTimeMs = parseScheduleTimeToTodayMs(sched.timeOfDay)
-                        val history = DoseHistoryEntity(
-                            id = java.util.UUID.randomUUID().toString(),
-                            userId = med.userId,
-                            medicineId = med.id,
-                            scheduleId = sched.id,
-                            scheduledTimeMs = scheduledTimeMs,
-                            actualActionTimeMs = null,
-                            status = "Pending",
-                            syncStatus = "PENDING_INSERT",
-                            createdAt = System.currentTimeMillis(),
-                            updatedAt = System.currentTimeMillis()
-                        )
-                        doseHistoryDao.insert(history)
+            // Check past 7 days up to today to automatically record missed/pending doses for each date
+            val dayCal = Calendar.getInstance()
+            for (daysAgo in 6 downTo 0) {
+                dayCal.timeInMillis = now - (daysAgo * 24L * 60 * 60 * 1000L)
+                dayCal.set(Calendar.HOUR_OF_DAY, 0)
+                dayCal.set(Calendar.MINUTE, 0)
+                dayCal.set(Calendar.SECOND, 0)
+                dayCal.set(Calendar.MILLISECOND, 0)
+                val dayStart = dayCal.timeInMillis
+                val dayEnd = dayStart + 24L * 60 * 60 * 1000L
+
+                for (med in activeMeds) {
+                    if (med.status != "Active") continue
+                    if (med.startDate > dayEnd) continue
+                    if (med.endDate != null && med.endDate < dayStart) continue
+
+                    val schedules = medicineDao.getSchedulesForMedicine(med.id, currentUserId).ifEmpty {
+                        medicineDao.getSchedulesForMedicineLegacy(med.id)
+                    }
+                    for (sched in schedules) {
+                        val scheduledTimeMs = com.mediguard.app.util.TimeParser.parseScheduleTimeToDayMs(sched.timeOfDay, dayStart)
+                        val existing = doseHistoryDao.getHistoryForScheduleAndDate(currentUserId, sched.id, dayStart, dayEnd)
+                        if (existing == null) {
+                            val isPastDose = scheduledTimeMs + (60 * 60 * 1000L) < now
+                            val initialStatus = if (isPastDose) "Missed" else "Pending"
+                            val history = DoseHistoryEntity(
+                                id = java.util.UUID.randomUUID().toString(),
+                                userId = med.userId,
+                                medicineId = med.id,
+                                scheduleId = sched.id,
+                                scheduledTimeMs = scheduledTimeMs,
+                                actualActionTimeMs = null,
+                                status = initialStatus,
+                                syncStatus = "PENDING_INSERT",
+                                createdAt = now,
+                                updatedAt = now
+                            )
+                            doseHistoryDao.insert(history)
+                        } else if (existing.status == "Pending" && existing.scheduledTimeMs != scheduledTimeMs) {
+                            // Automatically heal any pending dose whose scheduledTime was wrongly parsed previously (e.g. defaulted to 8:00 AM)
+                            val isPastDose = scheduledTimeMs + (60 * 60 * 1000L) < now
+                            val healedStatus = if (isPastDose) "Missed" else "Pending"
+                            doseHistoryDao.update(existing.copy(scheduledTimeMs = scheduledTimeMs, status = healedStatus, updatedAt = now))
+                        }
                     }
                 }
             }
+
+            // Automatically transition any past pending doses (older than 60 minutes) to "Missed"
+            val graceThresholdMs = now - (60 * 60 * 1000L)
+            doseHistoryDao.markPastPendingDosesAsMissed(graceThresholdMs)
         } catch (_: Exception) {}
     }
 
-    private fun parseScheduleTimeToTodayMs(timeStr: String): Long {
-        val cal = Calendar.getInstance()
-        cal.set(Calendar.SECOND, 0)
-        cal.set(Calendar.MILLISECOND, 0)
-        try {
-            val format12 = SimpleDateFormat("hh:mm a", Locale.US)
-            val date = format12.parse(timeStr.trim())
-            if (date != null) {
-                val timeCal = Calendar.getInstance().apply { time = date }
-                cal.set(Calendar.HOUR_OF_DAY, timeCal.get(Calendar.HOUR_OF_DAY))
-                cal.set(Calendar.MINUTE, timeCal.get(Calendar.MINUTE))
-                return cal.timeInMillis
-            }
-        } catch (_: Exception) {}
-
-        try {
-            val format24 = SimpleDateFormat("HH:mm", Locale.US)
-            val date = format24.parse(timeStr.trim())
-            if (date != null) {
-                val timeCal = Calendar.getInstance().apply { time = date }
-                cal.set(Calendar.HOUR_OF_DAY, timeCal.get(Calendar.HOUR_OF_DAY))
-                cal.set(Calendar.MINUTE, timeCal.get(Calendar.MINUTE))
-                return cal.timeInMillis
-            }
-        } catch (_: Exception) {}
-
-        return System.currentTimeMillis()
+    private fun parseScheduleTimeToDayMs(timeStr: String, dayStartMs: Long): Long {
+        return com.mediguard.app.util.TimeParser.parseScheduleTimeToDayMs(timeStr, dayStartMs)
     }
 
     private fun calculateRangeAndLabel(

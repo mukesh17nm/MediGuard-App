@@ -97,23 +97,38 @@ class MedicinesFragment : Fragment() {
             updateFilterChipStyles()
             applyFilterAndSearch()
         }
+
+        binding.cardHeaderSearch.setOnClickListener {
+            binding.etSearch.requestFocus()
+        }
     }
 
     private fun updateFilterChipStyles() {
+        val activeCount = rawMedicines.count { it.status.equals("Active", ignoreCase = true) }
+        val completedCount = rawMedicines.count { it.status.equals("Completed", ignoreCase = true) }
+        val allCount = rawMedicines.size
+
+        binding.tvChipAll.text = "All ($allCount)"
+        binding.tvChipActive.text = "Active ($activeCount)"
+        binding.tvChipCompleted.text = "Completed ($completedCount)"
+
         setChipStyle(binding.chipAll, selectedFilter == MedicineFilter.ALL)
         setChipStyle(binding.chipActive, selectedFilter == MedicineFilter.ACTIVE)
         setChipStyle(binding.chipCompleted, selectedFilter == MedicineFilter.COMPLETED)
     }
 
     private fun setChipStyle(card: MaterialCardView, isSelected: Boolean) {
-        val selectedBg = Color.parseColor("#00695C")
-        val unselectedBg = Color.parseColor("#F5F7FA")
-        val selectedTextColor = Color.WHITE
-        val unselectedTextColor = Color.parseColor("#6B7280")
+        val context = card.context
+        val isDark = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+        val selectedBg = if (isDark) Color.parseColor("#2DD4BF") else Color.parseColor("#00674F")
+        val unselectedBg = if (isDark) Color.parseColor("#1E293B") else Color.parseColor("#FFFFFF")
+        val selectedTextColor = if (isDark) Color.parseColor("#0F172A") else Color.WHITE
+        val unselectedTextColor = if (isDark) Color.parseColor("#E2E8F0") else Color.parseColor("#00674F")
 
         card.setCardBackgroundColor(if (isSelected) selectedBg else unselectedBg)
-        card.strokeWidth = if (isSelected) 0 else 2
-        card.strokeColor = Color.parseColor("#E0E0E0")
+        card.strokeWidth = if (isSelected) 0 else 1
+        card.strokeColor = if (isSelected) 0 else if (isDark) Color.parseColor("#334155") else Color.parseColor("#E2E8F0")
 
         val textView = card.getChildAt(0) as? TextView
         textView?.setTextColor(if (isSelected) selectedTextColor else unselectedTextColor)
@@ -124,6 +139,7 @@ class MedicinesFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.allMedicines.collect { medicines ->
                     rawMedicines = medicines
+                    updateFilterChipStyles()
                     loadScheduleTimesForMedicines(medicines)
                     applyFilterAndSearch()
                 }

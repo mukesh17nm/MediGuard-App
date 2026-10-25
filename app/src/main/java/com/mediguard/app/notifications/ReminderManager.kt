@@ -31,6 +31,16 @@ class ReminderManager(private val context: Context) {
     }
 
     /**
+     * Checks if battery optimization is disabled for this app.
+     * When battery optimization is enabled, OEM OS power managers (e.g. ColorOS, MIUI, OneUI)
+     * may batch background alarms into maintenance windows causing 2-15 minute delays.
+     */
+    fun isBatteryOptimizationExempt(): Boolean {
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        return powerManager?.isIgnoringBatteryOptimizations(context.packageName) ?: true
+    }
+
+    /**
      * Directs the user to the system "Alarms & reminders" settings screen to allow exact alarms.
      */
     fun openExactAlarmSettings() {
@@ -67,18 +77,20 @@ class ReminderManager(private val context: Context) {
         timeOfDay: String,
         medicineName: String? = null,
         doseInfo: String? = null,
-        forceTomorrow: Boolean = false
+        forceTomorrow: Boolean = false,
+        allowImmediateCatchUp: Boolean = false
     ): Boolean {
+        val normalizedTime = com.mediguard.app.util.TimeParser.normalizeTime12H(timeOfDay)
         val intent = Intent(context, ReminderReceiver::class.java).apply {
             action = ACTION_REMINDER_ALARM
             flags = Intent.FLAG_RECEIVER_FOREGROUND
             putExtra(EXTRA_MEDICINE_ID, medicineId)
-            putExtra(EXTRA_TIME_OF_DAY, timeOfDay)
+            putExtra(EXTRA_TIME_OF_DAY, normalizedTime)
             if (!medicineName.isNullOrBlank()) putExtra(EXTRA_MEDICINE_NAME, medicineName)
             if (!doseInfo.isNullOrBlank()) putExtra(EXTRA_DOSE_INFO, doseInfo)
         }
 
-        val requestCode = getRequestCode(medicineId, timeOfDay)
+        val requestCode = getRequestCode(medicineId, normalizedTime)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             requestCode,
@@ -96,13 +108,13 @@ class ReminderManager(private val context: Context) {
                 calendar.add(Calendar.DAY_OF_YEAR, 1)
                 calendar.timeInMillis
             }
-            diffFromNow in 0..59_999L -> {
-                // The user scheduled for the current minute (e.g. testing right now).
-                // Trigger in 3 seconds so the test notification appears immediately!
-                now + 3000L
+            allowImmediateCatchUp && diffFromNow in 0..(2 * 60 * 1000L) -> {
+                // The user just selected this minute or within the last 2 minutes in the active UI picker.
+                // Trigger promptly in 2 seconds so the test/reminder notification is delivered.
+                now + 2000L
             }
             scheduledMs <= now -> {
-                // Past time today (more than 1 minute ago). Schedule for tomorrow.
+                // Past time today. Schedule for tomorrow at this exact scheduled time.
                 calendar.add(Calendar.DAY_OF_YEAR, 1)
                 calendar.timeInMillis
             }
@@ -180,8 +192,23 @@ class ReminderManager(private val context: Context) {
         if (timeOfDay != null) {
             cancelSingleReminder(medicineId, timeOfDay)
         } else {
-            // Cancel standard slots
-            val commonSlots = listOf("08:00 AM", "01:00 PM", "08:00 PM", "Morning", "Afternoon", "Night")
+            // Cancel any active schedules for this medicine from Room asynchronously
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val db = AppDatabase.getDatabase(context)
+                    val schedules = db.medicineDao().getSchedulesForMedicineLegacy(medicineId)
+                    for (sched in schedules) {
+                        cancelSingleReminder(medicineId, sched.timeOfDay)
+                    }
+                } catch (_: Exception) {}
+            }
+
+            // Also cancel standard common slots synchronously as immediate safety net
+            val commonSlots = listOf(
+                "08:00 AM", "01:00 PM", "08:00 PM",
+                "08:00", "13:00", "20:00",
+                "Morning", "Afternoon", "Night"
+            )
             commonSlots.forEach { slot -> cancelSingleReminder(medicineId, slot) }
 
             // Also cancel legacy request code
@@ -210,6 +237,20 @@ class ReminderManager(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         alarmManager.cancel(pendingIntent)
+        pendingIntent.cancel()
+
+        // Cancel show intent
+        val showIntent = Intent(context, com.mediguard.app.ui.MainActivity::class.java)
+        val showPendingIntent = PendingIntent.getActivity(
+            context,
+            requestCode,
+            showIntent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (showPendingIntent != null) {
+            alarmManager.cancel(showPendingIntent)
+            showPendingIntent.cancel()
+        }
 
         // Cancel legacy intent without action
         val legacyIntent = Intent(context, ReminderReceiver::class.java)
@@ -217,9 +258,12 @@ class ReminderManager(private val context: Context) {
             context,
             requestCode,
             legacyIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
         )
-        alarmManager.cancel(legacyPendingIntent)
+        if (legacyPendingIntent != null) {
+            alarmManager.cancel(legacyPendingIntent)
+            legacyPendingIntent.cancel()
+        }
 
         // Cancel any pending smart follow-up alarms for this medicine & slot
         cancelFollowUpReminders(medicineId, timeOfDay)
@@ -242,23 +286,63 @@ class ReminderManager(private val context: Context) {
     fun rescheduleAllActiveReminders() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val db = AppDatabase.getDatabase(context)
-                val medicines = db.medicineDao().getAllActiveMedicinesWithReminders()
-                for (med in medicines) {
-                    val schedules = db.medicineDao().getSchedulesForMedicineLegacy(med.id)
-                    for (sched in schedules) {
-                        val doseInfo = med.dose.ifEmpty { med.strength }
-                        scheduleReminder(
-                            medicineId = med.id,
-                            timeOfDay = sched.timeOfDay,
-                            medicineName = med.name,
-                            doseInfo = doseInfo
-                        )
-                    }
-                }
-            } catch (_: Exception) {
-                // Ignore reschedule error on boot
+                rescheduleAllActiveRemindersSuspend()
+            } catch (e: Exception) {
+                android.util.Log.e("ReminderManager", "Failed to reschedule active reminders: ${e.message}")
             }
+        }
+    }
+
+    suspend fun rescheduleAllActiveRemindersSuspend() {
+        val db = AppDatabase.getDatabase(context)
+        val medicines = db.medicineDao().getAllActiveMedicinesWithReminders()
+        for (med in medicines) {
+            var schedules = db.medicineDao().getSchedulesForMedicineLegacy(med.id)
+            if (schedules.isEmpty() && med.remindersEnabled) {
+                schedules = reconcileMissingSchedules(med)
+            }
+            for (sched in schedules) {
+                val doseInfo = med.dose.ifEmpty { med.strength }
+                scheduleReminder(
+                    medicineId = med.id,
+                    timeOfDay = sched.timeOfDay,
+                    medicineName = med.name,
+                    doseInfo = doseInfo
+                )
+            }
+        }
+    }
+
+    suspend fun reconcileMissingSchedules(med: com.mediguard.app.data.local.entity.MedicineEntity): List<com.mediguard.app.data.local.entity.ScheduleEntity> {
+        val db = AppDatabase.getDatabase(context)
+        val times = inferDefaultTimesFromFrequency(med.frequency)
+        val newSchedules = times.map { time ->
+            com.mediguard.app.data.local.entity.ScheduleEntity(
+                id = java.util.UUID.randomUUID().toString(),
+                userId = med.userId,
+                medicineId = med.id,
+                timeOfDay = time,
+                syncStatus = "PENDING_INSERT",
+                createdAt = System.currentTimeMillis(),
+                updatedAt = System.currentTimeMillis(),
+                deletedAt = null
+            )
+        }
+        db.medicineDao().insertSchedules(newSchedules)
+        return newSchedules
+    }
+
+    fun inferDefaultTimesFromFrequency(frequency: String?): List<String> {
+        val freq = frequency?.lowercase(Locale.ROOT).orEmpty()
+        return when {
+            freq.contains("3") || freq.contains("three") || freq.contains("thrice") || freq.contains("tid") ->
+                listOf("08:00 AM", "01:00 PM", "08:00 PM")
+            freq.contains("4") || freq.contains("four") || freq.contains("qid") ->
+                listOf("08:00 AM", "12:00 PM", "04:00 PM", "08:00 PM")
+            freq.contains("2") || freq.contains("two") || freq.contains("twice") || freq.contains("bid") ->
+                listOf("08:00 AM", "08:00 PM")
+            else ->
+                listOf("08:00 AM")
         }
     }
 
@@ -270,17 +354,18 @@ class ReminderManager(private val context: Context) {
         followUpIndex: Int,
         delayMinutes: Long = 30L
     ): Boolean {
+        val normalizedTime = com.mediguard.app.util.TimeParser.normalizeTime12H(timeOfDay)
         val intent = Intent(context, ReminderReceiver::class.java).apply {
             action = ACTION_REMINDER_ALARM
             flags = Intent.FLAG_RECEIVER_FOREGROUND
             putExtra(EXTRA_MEDICINE_ID, medicineId)
-            putExtra(EXTRA_TIME_OF_DAY, timeOfDay)
+            putExtra(EXTRA_TIME_OF_DAY, normalizedTime)
             putExtra(EXTRA_FOLLOW_UP_INDEX, followUpIndex)
             if (!medicineName.isNullOrBlank()) putExtra(EXTRA_MEDICINE_NAME, medicineName)
             if (!doseInfo.isNullOrBlank()) putExtra(EXTRA_DOSE_INFO, doseInfo)
         }
 
-        val requestCode = getFollowUpRequestCode(medicineId, timeOfDay, followUpIndex)
+        val requestCode = getFollowUpRequestCode(medicineId, normalizedTime, followUpIndex)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             requestCode,
@@ -362,52 +447,16 @@ class ReminderManager(private val context: Context) {
     }
 
     private fun getRequestCode(medicineId: String, timeOfDay: String): Int {
-        val raw = (medicineId.hashCode() * 31) + timeOfDay.trim().lowercase(Locale.ROOT).hashCode()
+        val normalized = com.mediguard.app.util.TimeParser.normalizeTime12H(timeOfDay)
+        val raw = (medicineId.hashCode() * 31) + normalized.hashCode()
         return raw and 0x7FFFFFFF
     }
 
-    private fun getCalendarForTime(timeOfDay: String): Calendar {
+    fun getCalendarForTime(timeOfDay: String): Calendar {
         val calendar = Calendar.getInstance()
-        val trimmed = timeOfDay.trim().uppercase(Locale.US)
-
-        // 1. Try 12-hour AM/PM format (e.g. "08:00 AM", "8:30 PM", "8 AM", "Take at 08:00 AM")
-        val amPmRegex = Regex("""(\d{1,2})(?::(\d{2}))?\s*(AM|PM)""", RegexOption.IGNORE_CASE)
-        val matchAmPm = amPmRegex.find(trimmed)
-        if (matchAmPm != null) {
-            var hour = matchAmPm.groupValues[1].toIntOrNull() ?: 8
-            val minute = matchAmPm.groupValues[2].takeIf { it.isNotEmpty() }?.toIntOrNull() ?: 0
-            val amPm = matchAmPm.groupValues[3].uppercase(Locale.US)
-            if (amPm == "PM" && hour < 12) hour += 12
-            if (amPm == "AM" && hour == 12) hour = 0
-            calendar.set(Calendar.HOUR_OF_DAY, hour)
-            calendar.set(Calendar.MINUTE, minute)
-            calendar.set(Calendar.SECOND, 0)
-            calendar.set(Calendar.MILLISECOND, 0)
-            return calendar
-        }
-
-        // 2. Try 24-hour format (e.g. "08:00", "20:00")
-        val h24Regex = Regex("""\b([01]?\d|2[0-3]):([0-5]\d)\b""")
-        val matchH24 = h24Regex.find(trimmed)
-        if (matchH24 != null) {
-            val hour = matchH24.groupValues[1].toIntOrNull() ?: 8
-            val minute = matchH24.groupValues[2].toIntOrNull() ?: 0
-            calendar.set(Calendar.HOUR_OF_DAY, hour)
-            calendar.set(Calendar.MINUTE, minute)
-            calendar.set(Calendar.SECOND, 0)
-            calendar.set(Calendar.MILLISECOND, 0)
-            return calendar
-        }
-
-        // 3. Fallback for named slots
-        when {
-            trimmed.contains("MORNING") || trimmed.contains("BREAKFAST") -> calendar.set(Calendar.HOUR_OF_DAY, 8)
-            trimmed.contains("AFTERNOON") || trimmed.contains("LUNCH") -> calendar.set(Calendar.HOUR_OF_DAY, 13)
-            trimmed.contains("EVENING") -> calendar.set(Calendar.HOUR_OF_DAY, 18)
-            trimmed.contains("NIGHT") || trimmed.contains("DINNER") || trimmed.contains("BED") -> calendar.set(Calendar.HOUR_OF_DAY, 20)
-            else -> calendar.set(Calendar.HOUR_OF_DAY, 8)
-        }
-        calendar.set(Calendar.MINUTE, 0)
+        val parsed = com.mediguard.app.util.TimeParser.parseTimeToHourMinute(timeOfDay)
+        calendar.set(Calendar.HOUR_OF_DAY, parsed.hour24)
+        calendar.set(Calendar.MINUTE, parsed.minute)
         calendar.set(Calendar.SECOND, 0)
         calendar.set(Calendar.MILLISECOND, 0)
         return calendar

@@ -18,7 +18,7 @@ object ThemePreferences {
 
     fun getThemeMode(context: Context): Int {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getInt(KEY_THEME_MODE, MODE_SYSTEM)
+        return prefs.getInt(KEY_THEME_MODE, MODE_LIGHT)
     }
 
     fun setThemeMode(context: Context, mode: Int) {

@@ -31,4 +31,9 @@ interface AdminRepository {
     suspend fun getRecentLoginActivity(limit: Int = 50, filterUserId: String? = null): Result<List<LoginActivityDto>>
     suspend fun getAdminAuditLogs(limit: Int = 50, filterUserId: String? = null): Result<List<AdminAuditLogDto>>
     suspend fun checkSystemHealth(): Result<Map<String, String>>
+    suspend fun getAdminDocuments(searchQuery: String? = null, filterUserId: String? = null): Result<List<com.mediguard.app.data.remote.dto.DocumentDto>>
+    suspend fun getAdminSignedPrescriptionUrl(objectPath: String, targetUserId: String, reason: String): Result<String>
+    suspend fun getAdminChatUsers(): Result<List<com.mediguard.app.data.remote.dto.AdminChatUserSummary>>
+    suspend fun getAdminChatMessages(targetUserId: String, limit: Int = 100): Result<List<com.mediguard.app.data.remote.dto.MessageDto>>
+    suspend fun logAdminContentAccess(targetUserId: String, contentType: String, resourceId: String, reason: String, outcome: String = "SUCCESS"): Result<String>
 }

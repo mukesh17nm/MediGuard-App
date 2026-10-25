@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC TEST FIXTURE. "Testadrine" is an invented medicine. Not real label text. -->
+<document xmlns="urn:hl7-org:v3">
+  <setId root="00000000-0000-4000-8000-000000000001"/>
+  <versionNumber value="3"/>
+  <effectiveTime value="20260101"/>
+  <title>TESTADRINE (SYNTHETIC) TABLET</title>
+  <author><assignedEntity><representedOrganization><name>Synthetic Labs</name></representedOrganization></assignedEntity></author>
+  <component><structuredBody>
+    <component><section><code code="34067-9" displayName="INDICATIONS AND USAGE"/><title>1 INDICATIONS AND USAGE</title><text>Synthetic indication sentence for parser testing only.</text></section></component>
+    <component><section><code code="34070-3" displayName="CONTRAINDICATIONS"/><title>4 CONTRAINDICATIONS</title><text>Synthetic contraindication sentence.</text></section></component>
+    <component><section><code code="34084-4" displayName="ADVERSE REACTIONS"/><title>6 ADVERSE REACTIONS</title><text>Synthetic adverse reaction sentence.</text></section></component>
+    <component><section><code code="43678-2"/><title>3 DOSAGE FORMS AND STRENGTHS</title><text>Synthetic 10 mg tablet.</text></section></component>
+    <component><section>
+      <subject><manufacturedProduct><manufacturedMedicine>
+        <name>Testadrine</name><formCode displayName="TABLET"/>
+        <ingredient classCode="ACTIB"><quantity><numerator value="10" unit="mg"/></quantity><ingredientSubstance><name>TESTADRINE HYDROCHLORIDE</name></ingredientSubstance></ingredient>
+      </manufacturedMedicine>
+      <consumedIn><substanceAdministration><routeCode displayName="ORAL"/></substanceAdministration></consumedIn>
+      </manufacturedProduct></subject>
+    </section></component>
+  </structuredBody></component>
+</document>

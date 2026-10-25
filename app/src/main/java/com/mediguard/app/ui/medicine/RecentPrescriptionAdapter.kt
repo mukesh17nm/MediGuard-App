@@ -38,7 +38,14 @@ class RecentPrescriptionAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(item: DocumentEntity) {
-            binding.tvDocFileName.text = item.title ?: item.fileName
+            val displayName = if (!item.title.isNullOrBlank()) {
+                item.title
+            } else if (item.fileName.startsWith("prescription_")) {
+                "Prescription"
+            } else {
+                item.fileName
+            }
+            binding.tvDocFileName.text = displayName
             binding.tvDocDate.text = dateFormat.format(Date(item.createdAt))
 
             val context = binding.root.context

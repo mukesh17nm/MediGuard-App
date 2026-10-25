@@ -16,6 +16,9 @@ class MediGuardApplication : Application() {
         // Initialize high-priority notification channels immediately
         com.mediguard.app.notifications.NotificationSoundManager.setupNotificationChannels(this)
         
+        // Reschedule all active reminders on app startup to guard against OEM alarm resets
+        com.mediguard.app.notifications.ReminderManager(this).rescheduleAllActiveReminders()
+
         // Schedule periodic sync
         com.mediguard.app.data.sync.SyncManager.schedulePeriodicSync(this)
 

@@ -44,6 +44,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Locale
 
 class MoreFragment : Fragment() {
 
@@ -100,6 +101,16 @@ class MoreFragment : Fragment() {
         // Profile Header Navigation
         binding.cardProfileHeader.setOnClickListener {
             findNavController().navigate(R.id.action_more_to_complete_profile)
+        }
+
+        // Initialize user display synchronously from session to prevent any UI flicker
+        val cachedAuthUser = SupabaseService.client.auth.currentSessionOrNull()?.user
+        if (cachedAuthUser != null) {
+            binding.tvProfileEmail.text = cachedAuthUser.email ?: ""
+            val nameMeta = cachedAuthUser.userMetadata?.get("full_name")?.toString()?.removeSurrounding("\"")
+            if (!nameMeta.isNullOrBlank()) {
+                binding.tvProfileName.text = nameMeta
+            }
         }
 
         // Sync Chip click triggers immediate sync
@@ -250,23 +261,28 @@ class MoreFragment : Fragment() {
 
         // Accessibility
         binding.menuAccessibility.setOnClickListener {
-            val options = arrayOf("High Contrast Display", "Large Font Size", "Haptic Feedback")
-            val checked = booleanArrayOf(false, false, true)
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Accessibility Options")
-                .setMultiChoiceItems(options, checked) { _, which, isChecked ->
-                    checked[which] = isChecked
-                }
-                .setPositiveButton("Save") { _, _ ->
-                    Toast.makeText(requireContext(), "Accessibility settings saved", Toast.LENGTH_SHORT).show()
-                }
-                .setNegativeButton("Cancel", null)
-                .show()
+            showAccessibilityOptionsDialog()
+        }
+
+        // Share MediGuard App
+        binding.menuShareApp.setOnClickListener {
+            shareAppApk()
         }
 
         // Privacy & Security
         binding.menuPrivacy.setOnClickListener {
             findNavController().navigate(R.id.action_more_to_complete_profile)
+        }
+
+        // Data & Sync
+        binding.menuDataSync.setOnClickListener {
+            Toast.makeText(requireContext(), "Syncing data with cloud...", Toast.LENGTH_SHORT).show()
+            SyncManager.triggerImmediateSync(requireContext())
+            viewLifecycleOwner.lifecycleScope.launch {
+                delay(1200)
+                updateSyncStatus()
+                Toast.makeText(requireContext(), "Data sync completed", Toast.LENGTH_SHORT).show()
+            }
         }
 
         // Help & Support
@@ -538,6 +554,128 @@ class MoreFragment : Fragment() {
 
         activeSettingsDialog = dialog
         dialog.show()
+    }
+
+    private fun showAccessibilityOptionsDialog() {
+        val prefs = requireContext().getSharedPreferences("accessibility_prefs", Context.MODE_PRIVATE)
+        val isHighContrast = prefs.getBoolean(
+            "high_contrast",
+            com.mediguard.app.util.ThemePreferences.getThemeMode(requireContext()) == com.mediguard.app.util.ThemePreferences.MODE_DARK
+        )
+        val isLargeFont = prefs.getBoolean("large_font", false)
+        val isHaptic = prefs.getBoolean("haptic_feedback", true)
+
+        val options = arrayOf(
+            "High Contrast Display (Dark / High Visibility)",
+            "Large Font / Enhanced Readability",
+            "Haptic Vibration Feedback",
+            "Open System Accessibility (TalkBack & Screen Reader)"
+        )
+        val checked = booleanArrayOf(isHighContrast, isLargeFont, isHaptic, false)
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Accessibility Options")
+            .setMultiChoiceItems(options, checked) { _, which, isChecked ->
+                checked[which] = isChecked
+                if (which == 3 && isChecked) {
+                    try {
+                        startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    } catch (e: Exception) {
+                        Toast.makeText(requireContext(), "Unable to open system accessibility", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setPositiveButton("Save Settings") { _, _ ->
+                val newHighContrast = checked[0]
+                val newLargeFont = checked[1]
+                val newHaptic = checked[2]
+
+                prefs.edit()
+                    .putBoolean("high_contrast", newHighContrast)
+                    .putBoolean("large_font", newLargeFont)
+                    .putBoolean("haptic_feedback", newHaptic)
+                    .apply()
+
+                if (newHighContrast) {
+                    com.mediguard.app.util.ThemePreferences.setThemeMode(requireContext(), com.mediguard.app.util.ThemePreferences.MODE_DARK)
+                } else if (isHighContrast) {
+                    com.mediguard.app.util.ThemePreferences.setThemeMode(requireContext(), com.mediguard.app.util.ThemePreferences.MODE_LIGHT)
+                }
+
+                if (newHaptic) {
+                    _binding?.root?.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                }
+
+                Toast.makeText(requireContext(), "Accessibility preferences applied", Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton("System Settings") { _, _ ->
+                try {
+                    startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                } catch (e: Exception) {
+                    Toast.makeText(requireContext(), "Unable to open system accessibility", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun shareAppApk() {
+        try {
+            val appInfo = requireContext().applicationInfo
+            val sourceApk = File(appInfo.sourceDir)
+            val splits = appInfo.splitSourceDirs
+
+            if (!sourceApk.exists()) {
+                Toast.makeText(requireContext(), "APK file not found on device", Toast.LENGTH_SHORT).show()
+                return
+            }
+
+            val apkSizeMb = sourceApk.length() / (1024.0 * 1024.0)
+            val formattedSize = String.format(Locale.US, "%.1f MB", apkSizeMb)
+
+            if (!splits.isNullOrEmpty()) {
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle("Developer Split APK ($formattedSize)")
+                    .setMessage(
+                        "This installation was deployed via Android Studio split debugging ($formattedSize base + splits).\n\n" +
+                        "If you send this split file, other phones may fail with 'App not installed' because it lacks the architecture splits.\n\n" +
+                        "To share an APK that installs on all phones:\n" +
+                        "• Share the full standalone app-debug.apk (54-56 MB) from your build folder: app/build/outputs/apk/debug/app-debug.apk\n" +
+                        "• Or install that app-debug.apk directly onto this phone first."
+                    )
+                    .setPositiveButton("Share Anyway") { _, _ ->
+                        dispatchShareApk(sourceApk, formattedSize)
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+                return
+            }
+
+            dispatchShareApk(sourceApk, formattedSize)
+        } catch (e: Exception) {
+            Toast.makeText(requireContext(), "Unable to share APK: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun dispatchShareApk(sourceApk: File, formattedSize: String) {
+        val cacheApk = File(requireContext().cacheDir, "MediGuard_v1.0.apk")
+        sourceApk.copyTo(cacheApk, overwrite = true)
+        val apkUri = androidx.core.content.FileProvider.getUriForFile(
+            requireContext(),
+            "${requireContext().packageName}.fileprovider",
+            cacheApk
+        )
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/vnd.android.package-archive"
+            putExtra(Intent.EXTRA_STREAM, apkUri)
+            putExtra(Intent.EXTRA_SUBJECT, "MediGuard App ($formattedSize)")
+            putExtra(
+                Intent.EXTRA_TEXT,
+                "Download & install MediGuard ($formattedSize) - Smart Medicine & Prescription Health Assistant!\n\n(Tip: If updating from an earlier test build, uninstall the old version first if prompted)."
+            )
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(Intent.createChooser(intent, "Share MediGuard APK ($formattedSize)"))
     }
 
     private fun stopAudioPreview() {

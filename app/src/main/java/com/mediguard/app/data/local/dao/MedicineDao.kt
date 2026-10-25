@@ -12,11 +12,14 @@ import java.util.UUID
 
 @Dao
 interface MedicineDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertMedicine(medicine: MedicineEntity)
 
     @androidx.room.Update
     suspend fun updateMedicine(medicine: MedicineEntity)
+
+    @Query("UPDATE medicines SET syncStatus = :syncStatus WHERE id = :id AND userId = :userId")
+    suspend fun updateSyncStatus(id: String, userId: String, syncStatus: String)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSchedules(schedules: List<ScheduleEntity>)

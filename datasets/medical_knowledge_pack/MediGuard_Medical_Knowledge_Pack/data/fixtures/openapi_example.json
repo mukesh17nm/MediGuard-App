@@ -1,0 +1,22 @@
+{
+  "_comment": "SYNTHETIC example of a PostgREST OpenAPI document, shaped like a plausible table. It is NOT your database.",
+  "swagger": "2.0",
+  "definitions": {
+    "medical_knowledge_chunks": {
+      "required": ["id", "content"],
+      "properties": {
+        "id": {"type": "integer", "format": "bigint"},
+        "content": {"type": "string", "format": "text"},
+        "embedding": {"type": "string", "format": "extensions.vector(1536)"},
+        "metadata": {"format": "jsonb"},
+        "created_at": {"type": "string", "format": "timestamp with time zone"}
+      }
+    }
+  },
+  "paths": {
+    "/rpc/match_medical_knowledge": {
+      "post": {"parameters": [{"in": "body", "name": "args", "schema": {"properties": {
+        "query_embedding": {"format": "extensions.vector(1536)"}, "match_count": {"type": "integer"}, "match_threshold": {"type": "number"}}}}]}
+    }
+  }
+}

@@ -227,6 +227,28 @@ class ChatPrescriptionContextTest {
             return messages.count { it.userId == userId }
         }
 
+        override suspend fun getUnsyncedMessages(userId: String): List<MessageEntity> {
+            return messages.filter { it.userId == userId && it.syncStatus != "SYNCED" }
+        }
+
+        override suspend fun updateSyncStatus(id: Int, syncStatus: String) {
+            val idx = messages.indexOfFirst { it.id == id }
+            if (idx >= 0) {
+                messages[idx] = messages[idx].copy(syncStatus = syncStatus)
+            }
+        }
+
+        override suspend fun updateSyncStatusByTimestamp(userId: String, timestamp: Long, syncStatus: String) {
+            val idx = messages.indexOfFirst { it.userId == userId && it.timestamp == timestamp }
+            if (idx >= 0) {
+                messages[idx] = messages[idx].copy(syncStatus = syncStatus)
+            }
+        }
+
+        override suspend fun getMessageByTimestamp(userId: String, timestamp: Long): MessageEntity? {
+            return messages.firstOrNull { it.userId == userId && it.timestamp == timestamp }
+        }
+
         override suspend fun claimGuestMessages(guestUserId: String, targetUserId: String): Int = 0
 
         override suspend fun getGuestMessagesCount(guestUserId: String): Int = 0

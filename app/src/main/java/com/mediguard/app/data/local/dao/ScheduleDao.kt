@@ -12,6 +12,12 @@ interface ScheduleDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(schedule: ScheduleEntity)
 
+    @androidx.room.Update
+    suspend fun update(schedule: ScheduleEntity)
+
+    @Query("UPDATE schedules SET syncStatus = :syncStatus WHERE id = :id AND userId = :userId")
+    suspend fun updateSyncStatus(id: String, userId: String, syncStatus: String)
+
     @Query("SELECT * FROM schedules WHERE medicineId = :medicineId AND userId = :userId AND deletedAt IS NULL")
     fun getSchedulesForMedicine(medicineId: String, userId: String): Flow<List<ScheduleEntity>>
 

@@ -2,6 +2,7 @@ package com.mediguard.app.data.repository
 
 import com.mediguard.app.data.remote.SupabaseService
 import com.mediguard.app.domain.repository.DocumentRepository
+import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.storage.storage
 import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
@@ -28,20 +29,37 @@ class DocumentRepositoryImpl(private val context: Context) : DocumentRepository 
             val mimeType = if (fileName.endsWith(".pdf", ignoreCase = true)) "application/pdf" else "image/jpeg"
 
             var syncStatus = "PENDING_INSERT"
-            try {
-                if (userId != "guest") {
+            if (userId != "guest") {
+                try {
                     val bytes = inputStream.readBytes()
+                    // 1. Upload file binary to Supabase Storage bucket 'prescriptions'
                     bucket.upload(objectPath, bytes, upsert = true)
+
+                    // 2. ONLY after storage upload confirms success, insert cloud metadata record
+                    val nowIso = java.time.Instant.now().toString()
+                    val dto = com.mediguard.app.data.remote.dto.DocumentDto(
+                        id = uuid,
+                        userId = userId,
+                        medicineId = null,
+                        fileName = fileName,
+                        mimeType = mimeType,
+                        objectPath = objectPath,
+                        createdAt = nowIso,
+                        updatedAt = nowIso
+                    )
+                    client.postgrest["documents"].upsert(dto)
                     syncStatus = "SYNCED"
-                } else {
-                    syncStatus = "LOCAL_ONLY"
+                } catch (e: Exception) {
+                    // Safe diagnostic logging: do not log medical text or tokens
+                    android.util.Log.w("DocumentRepository", "Prescription cloud upload deferred: ${e.message?.take(80)}")
+                    syncStatus = "PENDING_INSERT"
+                    com.mediguard.app.data.sync.SyncManager.triggerImmediateSync(context)
                 }
-            } catch (_: Exception) {
-                // If offline or network unavailable, continue with local persistence
-                syncStatus = "PENDING_INSERT"
+            } else {
+                syncStatus = "LOCAL_ONLY"
             }
 
-            // Persist locally in Room database
+            // Persist locally in Room database with local file reference for background sync / offline access
             val document = DocumentEntity(
                 id = uuid,
                 userId = userId,
@@ -105,5 +123,59 @@ class DocumentRepositoryImpl(private val context: Context) : DocumentRepository 
     override fun getRecentDocuments(userId: String): kotlinx.coroutines.flow.Flow<List<DocumentEntity>> {
         val db = AppDatabase.getDatabase(context)
         return db.documentDao().getAllDocuments(userId)
+    }
+
+    override suspend fun deleteDocument(documentId: String, userId: String) {
+        withContext(Dispatchers.IO) {
+            val db = AppDatabase.getDatabase(context)
+            val doc = db.documentDao().getDocumentById(documentId, userId)
+            db.documentDao().hardDeleteDocument(documentId, userId)
+            if (doc != null) {
+                doc.localPath?.let { path -> runCatching { java.io.File(path).delete() } }
+                runCatching { java.io.File(context.filesDir, "prescriptions/${doc.fileName}").delete() }
+                runCatching { java.io.File(context.cacheDir, "prescriptions/${doc.fileName}").delete() }
+
+                if (userId != "guest") {
+                    runCatching {
+                        val remotePath = doc.objectPath ?: "$userId/${doc.id}/${doc.fileName}"
+                        bucket.delete(remotePath)
+                    }
+                    runCatching {
+                        client.postgrest["documents"].delete {
+                            filter {
+                                eq("id", documentId)
+                                eq("user_id", userId)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override suspend fun deleteAllDocuments(userId: String) {
+        withContext(Dispatchers.IO) {
+            val db = AppDatabase.getDatabase(context)
+            val docs = db.documentDao().getAllDocumentsList(userId)
+            db.documentDao().hardDeleteAllForUser(userId)
+            docs.forEach { doc ->
+                doc.localPath?.let { path -> runCatching { java.io.File(path).delete() } }
+                runCatching { java.io.File(context.filesDir, "prescriptions/${doc.fileName}").delete() }
+                runCatching { java.io.File(context.cacheDir, "prescriptions/${doc.fileName}").delete() }
+                if (userId != "guest") {
+                    runCatching {
+                        val remotePath = doc.objectPath ?: "$userId/${doc.id}/${doc.fileName}"
+                        bucket.delete(remotePath)
+                    }
+                }
+            }
+            if (userId != "guest") {
+                runCatching {
+                    client.postgrest["documents"].delete {
+                        filter { eq("user_id", userId) }
+                    }
+                }
+            }
+        }
     }
 }

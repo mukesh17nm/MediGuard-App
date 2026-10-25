@@ -9,5 +9,6 @@ data class MessageEntity(
     val userId: String,
     val content: String,
     val isFromUser: Boolean,
-    val timestamp: Long
+    val timestamp: Long,
+    val syncStatus: String = "PENDING_INSERT"
 )

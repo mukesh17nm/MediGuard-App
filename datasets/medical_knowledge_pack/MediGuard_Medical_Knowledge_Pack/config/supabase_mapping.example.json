@@ -1,0 +1,20 @@
+{
+  "_comment": "Copy to config/supabase_mapping.json and edit to match YOUR existing medical_knowledge_chunks table. The values below are ASSUMPTIONS, not facts about your database. Run 'python -m mgkp supabase-check' to compare them with the live schema.",
+  "table": "medical_knowledge_chunks",
+  "content_column": "content",
+  "embedding_column": "embedding",
+  "metadata_column": "metadata",
+  "extra_columns": {
+    "_example_static_value": "remove this key; use only if your table has a required column such as 'source' (e.g. \"source\": \"mgkp_dailymed\")"
+  },
+  "extra_columns_from_chunk": {
+    "_example": "remove; format is column: dotted.path.in.chunk, e.g. \"title\": \"metadata.generic_name\""
+  },
+  "rpc": {
+    "name": "match_medical_knowledge",
+    "embedding_param": "query_embedding",
+    "count_param": "match_count",
+    "threshold_param": "match_threshold"
+  },
+  "expected_dimensions": 1536
+}

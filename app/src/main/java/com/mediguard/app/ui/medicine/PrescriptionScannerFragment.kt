@@ -239,6 +239,9 @@ class PrescriptionScannerFragment : Fragment() {
 
     private lateinit var recentAdapter: RecentPrescriptionAdapter
     private var recentDocumentsList: List<DocumentEntity> = emptyList()
+    private var activeRecentDialog: com.google.android.material.bottomsheet.BottomSheetDialog? = null
+    private var activeGridAdapter: RecentPrescriptionCardAdapter? = null
+    private var activeDialogBinding: com.mediguard.app.databinding.DialogRecentPrescriptionsBinding? = null
 
     private fun setupRecentCards() {
         recentAdapter = RecentPrescriptionAdapter { doc ->
@@ -258,6 +261,14 @@ class PrescriptionScannerFragment : Fragment() {
                         binding.rvRecentPrescriptions.visibility = View.VISIBLE
                         binding.layoutRecentEmptyState.visibility = View.GONE
                         recentAdapter.submitList(docs)
+                    }
+
+                    activeGridAdapter?.submitList(docs)
+                    activeDialogBinding?.let { b ->
+                        b.tvDialogTitle.text = "Recent Prescriptions (${docs.size})"
+                        if (docs.isEmpty()) {
+                            activeRecentDialog?.dismiss()
+                        }
                     }
                 }
             }
@@ -308,12 +319,15 @@ class PrescriptionScannerFragment : Fragment() {
             } else {
                 renderPdfPreviewFromFile(localFile)
             }
+            binding.ivCapturedPreview.visibility = View.VISIBLE
+            binding.layoutViewfinderOverlay.visibility = View.GONE
+            runOcrAndNavigate()
         } else {
             binding.ivCapturedPreview.setImageResource(R.drawable.ic_prescription_doc)
+            binding.ivCapturedPreview.visibility = View.VISIBLE
+            binding.layoutViewfinderOverlay.visibility = View.GONE
+            Toast.makeText(requireContext(), "Selected ${doc.title ?: doc.fileName}", Toast.LENGTH_SHORT).show()
         }
-        binding.ivCapturedPreview.visibility = View.VISIBLE
-        binding.layoutViewfinderOverlay.visibility = View.GONE
-        Toast.makeText(requireContext(), "Selected ${doc.title ?: doc.fileName}", Toast.LENGTH_SHORT).show()
     }
 
     private fun showAllRecentPrescriptionsDialog() {
@@ -326,23 +340,66 @@ class PrescriptionScannerFragment : Fragment() {
             return
         }
 
-        val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
-        val items = recentDocumentsList.map { doc ->
-            val dateStr = dateFormat.format(Date(doc.createdAt))
-            val titleStr = doc.title?.ifBlank { null } ?: doc.fileName
-            val statusStr = if (!doc.ocrText.isNullOrBlank()) "✓ Analyzed" else "Uploaded"
-            "$titleStr ($statusStr • $dateStr)"
-        }.toTypedArray()
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(requireContext())
+        val dialogBinding = com.mediguard.app.databinding.DialogRecentPrescriptionsBinding.inflate(layoutInflater)
+        dialog.setContentView(dialogBinding.root)
 
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("All Recent Prescriptions (${recentDocumentsList.size})")
-            .setItems(items) { _, which ->
-                if (which in recentDocumentsList.indices) {
-                    loadPrescriptionDocument(recentDocumentsList[which])
-                }
+        activeRecentDialog = dialog
+        activeDialogBinding = dialogBinding
+
+        dialogBinding.tvDialogTitle.text = "Recent Prescriptions (${recentDocumentsList.size})"
+
+        val userId = SupabaseService.client.auth.currentSessionOrNull()?.user?.id ?: "guest"
+
+        val gridAdapter = RecentPrescriptionCardAdapter(
+            onItemClick = { doc ->
+                dialog.dismiss()
+                loadPrescriptionDocument(doc)
+            },
+            onDeleteClick = { doc ->
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle("Delete Prescription?")
+                    .setMessage("Are you sure you want to delete \"${doc.title ?: doc.fileName}\"?")
+                    .setPositiveButton("Delete") { _, _ ->
+                        documentViewModel.deleteDocument(doc.id, userId)
+                        Toast.makeText(requireContext(), "Prescription deleted", Toast.LENGTH_SHORT).show()
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+        )
+        activeGridAdapter = gridAdapter
+
+        dialogBinding.rvAllRecentPrescriptions.apply {
+            layoutManager = androidx.recyclerview.widget.GridLayoutManager(requireContext(), 2)
+            adapter = gridAdapter
+        }
+        gridAdapter.submitList(recentDocumentsList)
+
+        dialogBinding.btnDeleteAllPrescriptions.setOnClickListener {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Delete All Prescriptions?")
+                .setMessage("Are you sure you want to delete all recent prescriptions? This cannot be undone.")
+                .setPositiveButton("Delete All") { _, _ ->
+                    documentViewModel.deleteAllDocuments(userId)
+                    dialog.dismiss()
+                    Toast.makeText(requireContext(), "All prescriptions deleted", Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+
+        dialogBinding.btnCloseDialog.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.setOnDismissListener {
+            activeRecentDialog = null
+            activeGridAdapter = null
+            activeDialogBinding = null
+        }
+
+        dialog.show()
     }
 
     private fun setupNextButton() {

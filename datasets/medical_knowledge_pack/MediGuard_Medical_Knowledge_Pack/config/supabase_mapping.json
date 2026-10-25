@@ -1,0 +1,24 @@
+{
+  "table": "medical_knowledge_chunks",
+  "content_column": "content",
+  "embedding_column": "embedding",
+  "metadata_column": "metadata",
+  "extra_columns": {
+    "embedding_model": "gemini-embedding-001"
+  },
+  "extra_columns_from_chunk": {
+    "drug_name": "metadata.generic_name",
+    "clinical_section": "topic",
+    "source_title": "metadata.source_name",
+    "source_url": "metadata.citation_url",
+    "source_identifier": "chunk_key",
+    "publication_date": "metadata.source_updated_at"
+  },
+  "rpc": {
+    "name": "match_medical_knowledge",
+    "embedding_param": "query_embedding",
+    "count_param": "match_count",
+    "threshold_param": "match_threshold"
+  },
+  "expected_dimensions": 1536
+}

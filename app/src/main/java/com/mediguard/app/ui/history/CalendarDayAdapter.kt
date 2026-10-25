@@ -41,15 +41,27 @@ class CalendarDayAdapter(
             binding.cardCalendarDay.isEnabled = true
         }
 
-        // Selection styling
+        val context = binding.root.context
+        val isDark = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+        // Selection styling matching screenshot & Dark Mode adaptive
         if (day.isSelected) {
-            binding.cardCalendarDay.strokeWidth = 4
-            binding.cardCalendarDay.strokeColor = Color.parseColor("#00695C")
-            binding.cardCalendarDay.setCardBackgroundColor(Color.parseColor("#E0F2F1"))
+            val tealColor = if (isDark) Color.parseColor("#2DD4BF") else Color.parseColor("#00674F")
+            val selectedBg = if (isDark) Color.parseColor("#064E3B") else Color.parseColor("#E8F8F0")
+            binding.cardCalendarDay.strokeWidth = 3
+            binding.cardCalendarDay.strokeColor = tealColor
+            binding.cardCalendarDay.setCardBackgroundColor(selectedBg)
+            binding.tvDayOfWeek.setTextColor(tealColor)
+            binding.tvDayOfMonth.setTextColor(tealColor)
         } else {
+            val unselectedBg = if (isDark) Color.parseColor("#1E293B") else Color.parseColor("#F8FAFC")
+            val primaryText = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#0F172A")
+            val secondaryText = if (isDark) Color.parseColor("#94A3B8") else Color.parseColor("#64748B")
             binding.cardCalendarDay.strokeWidth = 0
             binding.cardCalendarDay.strokeColor = Color.TRANSPARENT
-            binding.cardCalendarDay.setCardBackgroundColor(Color.parseColor("#F5F7FA"))
+            binding.cardCalendarDay.setCardBackgroundColor(unselectedBg)
+            binding.tvDayOfWeek.setTextColor(secondaryText)
+            binding.tvDayOfMonth.setTextColor(primaryText)
         }
 
         // Status indicator

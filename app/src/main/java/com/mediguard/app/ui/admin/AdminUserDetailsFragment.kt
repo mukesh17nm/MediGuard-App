@@ -172,6 +172,20 @@ class AdminUserDetailsFragment : Fragment() {
             selectTab(2)
         }
 
+        binding.btnActionViewPrescriptions.setOnClickListener {
+            val bundle = Bundle().apply {
+                putString("filterUserId", currentUserId)
+            }
+            findNavController().navigate(R.id.action_admin_user_details_to_prescriptions, bundle)
+        }
+
+        binding.btnActionViewChats.setOnClickListener {
+            val bundle = Bundle().apply {
+                putString("filterUserId", currentUserId)
+            }
+            findNavController().navigate(R.id.action_admin_user_details_to_chats, bundle)
+        }
+
         binding.btnViewFullActivityHistory.setOnClickListener {
             val bundle = Bundle().apply {
                 putString("filterUserId", currentUserId)

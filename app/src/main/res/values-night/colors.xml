@@ -14,5 +14,46 @@
     <color name="badge_neutral_bg">#374151</color>
     <color name="badge_neutral_text">#E5E7EB</color>
     <color name="brand_teal">#2DD4BF</color>
-    <color name="text_primary">#F9FAFB</color>
+
+    <!-- High-Contrast Crisp Fonts & Text for Dark Mode -->
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_primary_light">#F8FAFC</color>
+    <color name="text_primary_dark">#F8FAFC</color>
+    <color name="mockup_text_muted">#CBD5E1</color>
+    <color name="md_theme_light_onSurface">#F8FAFC</color>
+    <color name="md_theme_light_onSurfaceVariant">#E2E8F0</color>
+    <color name="md_theme_light_outline">#64748B</color>
+    <color name="md_theme_light_outlineVariant">#475569</color>
+    <color name="mockup_teal_dark">#2DD4BF</color>
+
+    <!-- Prescription Report Summary & Action Colors in Dark Mode -->
+    <color name="btn_reminder_bg">#3D2D10</color>
+    <color name="btn_reminder_text">#FDE68A</color>
+    <color name="btn_chat_bg">#1E293B</color>
+    <color name="btn_chat_text">#93C5FD</color>
+    <color name="banner_med_bg">#064E3B</color>
+    <color name="banner_med_text">#A7F3D0</color>
+
+    <!-- Vibrant Status Colors -->
+    <color name="status_success">#34D399</color>
+    <color name="status_warning">#FBBF24</color>
+    <color name="status_error">#F87171</color>
+    <color name="status_info">#60A5FA</color>
+    <color name="status_missed">#FB7185</color>
+
+    <!-- Chat Message Colors in Dark Mode -->
+    <color name="chat_user_bubble_bg">#064E3B</color>
+    <color name="chat_user_bubble_text">#ECFDF5</color>
+    <color name="chat_user_time">#A7F3D0</color>
+
+    <!-- Quick Actions Theme Colors for Night Mode -->
+    <color name="qa_scan_bg">#064E3B</color>
+    <color name="qa_scan_tint">#34D399</color>
+    <color name="qa_add_bg">#1E3A8A</color>
+    <color name="qa_add_tint">#60A5FA</color>
+    <color name="qa_ai_bg">#581C87</color>
+    <color name="qa_ai_tint">#C084FC</color>
+    <color name="qa_nearby_bg">#78350F</color>
+    <color name="qa_nearby_tint">#FBBF24</color>
+    <color name="qa_subtitle">#CBD5E1</color>
 </resources>

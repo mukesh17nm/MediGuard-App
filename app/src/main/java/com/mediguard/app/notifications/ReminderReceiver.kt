@@ -32,8 +32,17 @@ class ReminderReceiver : BroadcastReceiver() {
             action == "android.intent.action.TIME_SET" ||
             action == Intent.ACTION_TIMEZONE_CHANGED
         ) {
-            val reminderManager = ReminderManager(context)
-            reminderManager.rescheduleAllActiveReminders()
+            val pendingResult = goAsync()
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val reminderManager = ReminderManager(context)
+                    reminderManager.rescheduleAllActiveRemindersSuspend()
+                } catch (e: Exception) {
+                    android.util.Log.e("ReminderReceiver", "Error restoring reminders on system event: ${e.message}")
+                } finally {
+                    pendingResult.finish()
+                }
+            }
             return
         }
 
@@ -234,27 +243,36 @@ class ReminderReceiver : BroadcastReceiver() {
                         return@launch
                     }
 
-                    // Check if today's dose was already marked as Taken or Skipped
+                    // Check if THIS SPECIFIC dose for today was already marked as Taken or Skipped
                     val cal = Calendar.getInstance().apply {
                         set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
                     }
                     val startOfDay = cal.timeInMillis
                     val endOfDay = startOfDay + 24L * 60 * 60 * 1000
                     val todayDoses = if (medicine != null) {
-                        db.doseHistoryDao().getTodayDosesForMedicine(medicine.userId, medicineId, startOfDay, endOfDay)
-                    } else emptyList()
-
-                    val isAlreadyTakenOrSkipped = todayDoses.any {
-                        it.status.equals("Taken", ignoreCase = true) || it.status.equals("Skipped", ignoreCase = true)
-                    }
-
-                    if (isAlreadyTakenOrSkipped) {
-                        // User already took or skipped this dose - cancel follow-ups and do not disturb
-                        ReminderManager(context).cancelFollowUpReminders(medicineId, timeOfDay.ifEmpty { null })
-                        return@launch
+                        val userDoses = db.doseHistoryDao().getTodayDosesForMedicine(medicine.userId, medicineId, startOfDay, endOfDay)
+                        if (userDoses.isNotEmpty()) userDoses else db.doseHistoryDao().getTodayDosesForMedicineAny(medicineId, startOfDay, endOfDay)
+                    } else {
+                        db.doseHistoryDao().getTodayDosesForMedicineAny(medicineId, startOfDay, endOfDay)
                     }
 
                     val reminderManager = ReminderManager(context)
+                    val isAlreadyTakenOrSkipped = if (timeOfDay.isNotBlank()) {
+                        val targetCal = reminderManager.getCalendarForTime(timeOfDay).timeInMillis
+                        todayDoses.any { dose ->
+                            val isMatchingSlot = Math.abs(dose.scheduledTimeMs - targetCal) < 90 * 60 * 1000L
+                            isMatchingSlot && (dose.status.equals("Taken", ignoreCase = true) || dose.status.equals("Skipped", ignoreCase = true))
+                        }
+                    } else {
+                        false
+                    }
+
+                    if (isAlreadyTakenOrSkipped) {
+                        // User already took or skipped THIS dose - cancel follow-ups and do not disturb
+                        reminderManager.cancelFollowUpReminders(medicineId, timeOfDay.ifEmpty { null })
+                        return@launch
+                    }
+
                     val notificationHelper = NotificationHelper(context)
                     val medName = medicine?.name ?: fallbackName ?: "Medication"
                     val doseInfo = medicine?.let { it.dose.ifEmpty { it.strength } } ?: fallbackDose ?: ""

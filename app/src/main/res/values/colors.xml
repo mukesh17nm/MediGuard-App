@@ -80,4 +80,20 @@
     <color name="btn_chat_text">#1D4ED8</color>
     <color name="banner_med_bg">#E1F5EE</color>
     <color name="banner_med_text">#085041</color>
+
+    <!-- Chat Message Colors -->
+    <color name="chat_user_bubble_bg">#D1FAE5</color>
+    <color name="chat_user_bubble_text">#064E3B</color>
+    <color name="chat_user_time">#00695C</color>
+
+    <!-- Quick Actions Theme Colors -->
+    <color name="qa_scan_bg">#E8F8F0</color>
+    <color name="qa_scan_tint">#059669</color>
+    <color name="qa_add_bg">#EFF6FF</color>
+    <color name="qa_add_tint">#2563EB</color>
+    <color name="qa_ai_bg">#F5F3FF</color>
+    <color name="qa_ai_tint">#7C3AED</color>
+    <color name="qa_nearby_bg">#FFFBEB</color>
+    <color name="qa_nearby_tint">#EA580C</color>
+    <color name="qa_subtitle">#64748B</color>
 </resources>

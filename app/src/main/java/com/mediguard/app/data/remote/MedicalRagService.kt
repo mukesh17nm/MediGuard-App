@@ -45,6 +45,8 @@ open class MedicalRagService(
     private val anonKey: String = BuildConfig.SUPABASE_KEY,
     private val geminiApiKey: String = BuildConfig.GEMINI_API_KEY
 ) {
+    val hasGeminiKey: Boolean get() = geminiApiKey.isNotBlank() && !geminiApiKey.equals("YOUR_GEMINI_API_KEY", ignoreCase = true)
+
     private val jsonParser = Json {
         ignoreUnknownKeys = true
         isLenient = true

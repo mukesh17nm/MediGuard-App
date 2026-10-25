@@ -5,7 +5,9 @@ import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
+import com.mediguard.app.R
 import com.mediguard.app.databinding.ItemHistoryTimelineBinding
+import java.util.Locale
 
 data class HistoryItem(
     val id: String = "",
@@ -39,41 +41,51 @@ class HistoryAdapter(private var items: List<HistoryItem> = emptyList()) :
         binding.tvTime.text = item.time
         binding.tvStatus.text = item.status
 
-        when (item.status) {
-            "Taken" -> {
-                binding.cardStatusIcon.setCardBackgroundColor(Color.parseColor("#10B981"))
-                binding.ivStatus.setImageResource(android.R.drawable.checkbox_on_background)
-                binding.ivStatus.imageTintList = ColorStateList.valueOf(Color.WHITE)
-                binding.cardStatusPill.setCardBackgroundColor(Color.parseColor("#DCFCE7"))
-                binding.tvStatus.setTextColor(Color.parseColor("#10B981"))
+        val name = item.medicationName.lowercase(Locale.ROOT)
+        when {
+            name.contains("insulin") || name.contains("inject") -> {
+                binding.cardStatusIcon.setCardBackgroundColor(Color.parseColor("#F3E8FF"))
+                binding.ivStatus.setImageResource(R.drawable.ic_syringe)
+                binding.ivStatus.imageTintList = ColorStateList.valueOf(Color.parseColor("#9333EA"))
             }
-            "Pending" -> {
-                binding.cardStatusIcon.setCardBackgroundColor(Color.parseColor("#F59E0B"))
-                binding.ivStatus.setImageResource(android.R.drawable.ic_menu_recent_history)
-                binding.ivStatus.imageTintList = ColorStateList.valueOf(Color.WHITE)
-                binding.cardStatusPill.setCardBackgroundColor(Color.parseColor("#FEF3C7"))
-                binding.tvStatus.setTextColor(Color.parseColor("#D97706"))
+            name.contains("para") -> {
+                binding.cardStatusIcon.setCardBackgroundColor(Color.parseColor("#FEF3E2"))
+                binding.ivStatus.setImageResource(R.drawable.ic_pills_multi)
+                binding.ivStatus.imageTintList = ColorStateList.valueOf(Color.parseColor("#F59E0B"))
             }
-            "Missed" -> {
-                binding.cardStatusIcon.setCardBackgroundColor(Color.parseColor("#EF4444"))
-                binding.ivStatus.setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
-                binding.ivStatus.imageTintList = ColorStateList.valueOf(Color.WHITE)
-                binding.cardStatusPill.setCardBackgroundColor(Color.parseColor("#FEE2E2"))
-                binding.tvStatus.setTextColor(Color.parseColor("#DC2626"))
-            }
-            "Skipped" -> {
-                binding.cardStatusIcon.setCardBackgroundColor(Color.parseColor("#64748B"))
-                binding.ivStatus.setImageResource(android.R.drawable.ic_media_pause)
-                binding.ivStatus.imageTintList = ColorStateList.valueOf(Color.WHITE)
-                binding.cardStatusPill.setCardBackgroundColor(Color.parseColor("#F1F5F9"))
-                binding.tvStatus.setTextColor(Color.parseColor("#475569"))
+            name.contains("bi complex") -> {
+                binding.cardStatusIcon.setCardBackgroundColor(Color.parseColor("#E8F8F0"))
+                binding.ivStatus.setImageResource(R.drawable.ic_pill_capsule)
+                binding.ivStatus.imageTintList = ColorStateList.valueOf(Color.parseColor("#00875A"))
             }
             else -> {
-                binding.cardStatusIcon.setCardBackgroundColor(Color.parseColor("#9CA3AF"))
-                binding.ivStatus.setImageResource(android.R.drawable.ic_menu_info_details)
-                binding.ivStatus.imageTintList = ColorStateList.valueOf(Color.WHITE)
-                binding.cardStatusPill.setCardBackgroundColor(Color.parseColor("#F3F4F6"))
-                binding.tvStatus.setTextColor(Color.parseColor("#4B5563"))
+                binding.cardStatusIcon.setCardBackgroundColor(Color.parseColor("#E0F2FE"))
+                binding.ivStatus.setImageResource(R.drawable.ic_pill_capsule)
+                binding.ivStatus.imageTintList = ColorStateList.valueOf(Color.parseColor("#0284C7"))
+            }
+        }
+
+        val context = binding.root.context
+        when (item.status) {
+            "Taken" -> {
+                binding.cardStatusPill.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.badge_success_bg))
+                binding.tvStatus.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.badge_success_text))
+            }
+            "Pending" -> {
+                binding.cardStatusPill.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.badge_warning_bg))
+                binding.tvStatus.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.badge_warning_text))
+            }
+            "Missed" -> {
+                binding.cardStatusPill.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.badge_error_bg))
+                binding.tvStatus.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.badge_error_text))
+            }
+            "Skipped" -> {
+                binding.cardStatusPill.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.badge_neutral_bg))
+                binding.tvStatus.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.badge_neutral_text))
+            }
+            else -> {
+                binding.cardStatusPill.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.badge_neutral_bg))
+                binding.tvStatus.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.badge_neutral_text))
             }
         }
     }

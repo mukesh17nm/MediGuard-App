@@ -15,6 +15,9 @@ interface DocumentDao {
     @Query("SELECT * FROM documents WHERE userId = :userId AND deletedAt IS NULL ORDER BY createdAt DESC")
     fun getAllDocuments(userId: String): Flow<List<DocumentEntity>>
 
+    @Query("SELECT * FROM documents WHERE userId = :userId AND deletedAt IS NULL")
+    suspend fun getAllDocumentsList(userId: String): List<DocumentEntity>
+
     @Query("UPDATE documents SET localPath = :localPath, updatedAt = :timestamp WHERE id = :id")
     suspend fun updateLocalPath(id: String, localPath: String, timestamp: Long = System.currentTimeMillis())
 
@@ -47,6 +50,9 @@ interface DocumentDao {
 
     @Query("DELETE FROM documents WHERE id = :documentId AND userId = :userId")
     suspend fun hardDeleteDocument(documentId: String, userId: String)
+
+    @Query("DELETE FROM documents WHERE userId = :userId")
+    suspend fun hardDeleteAllForUser(userId: String)
 
     @Query("DELETE FROM documents WHERE id = :documentId")
     suspend fun hardDeleteDocumentById(documentId: String)

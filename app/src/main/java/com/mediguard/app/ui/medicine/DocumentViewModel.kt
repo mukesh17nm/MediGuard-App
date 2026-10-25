@@ -59,6 +59,22 @@ class DocumentViewModel(private val repository: DocumentRepository) : ViewModel(
     fun getRecentDocuments(userId: String): kotlinx.coroutines.flow.Flow<List<com.mediguard.app.data.local.entity.DocumentEntity>> {
         return repository.getRecentDocuments(userId)
     }
+
+    fun deleteDocument(documentId: String, userId: String) {
+        viewModelScope.launch {
+            try {
+                repository.deleteDocument(documentId, userId)
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun deleteAllDocuments(userId: String) {
+        viewModelScope.launch {
+            try {
+                repository.deleteAllDocuments(userId)
+            } catch (_: Exception) {}
+        }
+    }
 }
 
 sealed class UploadState {

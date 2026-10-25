@@ -20,4 +20,6 @@ interface DocumentRepository {
         medicinesCount: Int,
         status: String
     )
+    suspend fun deleteDocument(documentId: String, userId: String)
+    suspend fun deleteAllDocuments(userId: String)
 }

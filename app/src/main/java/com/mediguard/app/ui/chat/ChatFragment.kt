@@ -1,6 +1,8 @@
 package com.mediguard.app.ui.chat
 
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.net.ConnectivityManager
 import android.net.Network
@@ -9,6 +11,7 @@ import android.net.NetworkRequest
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.speech.RecognizerIntent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -27,6 +30,10 @@ import com.mediguard.app.MediGuardApplication
 import com.mediguard.app.ViewModelFactory
 import com.mediguard.app.databinding.FragmentChatBinding
 import kotlinx.coroutines.launch
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class ChatFragment : Fragment() {
     private var _binding: FragmentChatBinding? = null
@@ -43,11 +50,42 @@ class ChatFragment : Fragment() {
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
+    private var tempCameraUri: Uri? = null
+
+    private val cameraLauncher = registerForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success) {
+            tempCameraUri?.let { handleSelectedAttachment(it) }
+        }
+    }
+
+    private val galleryLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            handleSelectedAttachment(uri)
+        }
+    }
+
     private val documentPickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
             handleSelectedAttachment(uri)
+        }
+    }
+
+    private val speechRecognizerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+            val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            val recognizedText = matches?.firstOrNull()
+            if (!recognizedText.isNullOrBlank()) {
+                binding.etMessage.setText(recognizedText)
+                binding.etMessage.setSelection(recognizedText.length)
+            }
         }
     }
 
@@ -78,7 +116,7 @@ class ChatFragment : Fragment() {
         }
 
         binding.btnAttach.setOnClickListener {
-            documentPickerLauncher.launch(arrayOf("image/*", "application/pdf", "text/*"))
+            showAttachmentOptionsDialog()
         }
 
         binding.btnRemoveAttachment.setOnClickListener {
@@ -106,19 +144,50 @@ class ChatFragment : Fragment() {
             }
         }
 
+        // Suggestions and Welcome initial state setup
+        val dateFormat = SimpleDateFormat("'Today,' d MMM yyyy", Locale.getDefault())
+        binding.tvChatDate.text = dateFormat.format(Date())
+        val timeFormat = SimpleDateFormat("h:mm a", Locale.getDefault())
+        binding.tvWelcomeTimestamp.text = timeFormat.format(Date())
+
+        binding.cardSuggestMedicine.setOnClickListener {
+            viewModel.sendMessage("Tell me about this medicine", null, null)
+        }
+        binding.cardSuggestReport.setOnClickListener {
+            viewModel.sendMessage("Explain my lab report", null, null)
+        }
+        binding.cardSuggestSideEffects.setOnClickListener {
+            viewModel.sendMessage("What are the side effects?", null, null)
+        }
+        binding.cardSuggestTips.setOnClickListener {
+            viewModel.sendMessage("General health tips", null, null)
+        }
+
+        binding.btnMic.setOnClickListener {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Ask MediGuard AI...")
+            }
+            try {
+                speechRecognizerLauncher.launch(intent)
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), "Voice input not supported on this device", Toast.LENGTH_SHORT).show()
+            }
+        }
+
         // Auto-scroll chat to latest message on layout resize (keyboard appearance) or focus
         binding.rvChat.addOnLayoutChangeListener { _, _, _, _, bottom, _, _, _, oldBottom ->
             if (bottom < oldBottom && adapter.itemCount > 0) {
-                binding.rvChat.post {
-                    binding.rvChat.smoothScrollToPosition(adapter.itemCount - 1)
+                _binding?.rvChat?.post {
+                    _binding?.rvChat?.smoothScrollToPosition(adapter.itemCount - 1)
                 }
             }
         }
 
         binding.etMessage.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus && adapter.itemCount > 0) {
-                binding.rvChat.postDelayed({
-                    binding.rvChat.smoothScrollToPosition(adapter.itemCount - 1)
+                _binding?.rvChat?.postDelayed({
+                    _binding?.rvChat?.smoothScrollToPosition(adapter.itemCount - 1)
                 }, 150)
             }
         }
@@ -196,6 +265,48 @@ class ChatFragment : Fragment() {
         }
     }
 
+    private fun showAttachmentOptionsDialog() {
+        val options = arrayOf(
+            "Take Photo (Camera)",
+            "Choose from Gallery",
+            "Browse Files (PDF / Documents)"
+        )
+        val icons = intArrayOf(
+            android.R.drawable.ic_menu_camera,
+            android.R.drawable.ic_menu_gallery,
+            com.mediguard.app.R.drawable.ic_doc_report
+        )
+
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Attach to Chat")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> takeCameraPhoto()
+                    1 -> galleryLauncher.launch("image/*")
+                    2 -> documentPickerLauncher.launch(arrayOf("image/*", "application/pdf", "text/*"))
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun takeCameraPhoto() {
+        try {
+            val cameraDir = File(requireContext().cacheDir, "camera_attachments")
+            if (!cameraDir.exists()) cameraDir.mkdirs()
+            val photoFile = File(cameraDir, "chat_capture_${System.currentTimeMillis()}.jpg")
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                requireContext(),
+                "${requireContext().packageName}.fileprovider",
+                photoFile
+            )
+            tempCameraUri = uri
+            cameraLauncher.launch(uri)
+        } catch (e: Exception) {
+            Toast.makeText(requireContext(), "Unable to open camera: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun handleSelectedAttachment(uri: Uri) {
         try {
             var fileName = "document"
@@ -205,8 +316,17 @@ class ChatFragment : Fragment() {
                 val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                 val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
                 if (cursor.moveToFirst()) {
-                    if (nameIndex != -1) fileName = cursor.getString(nameIndex)
+                    if (nameIndex != -1) fileName = cursor.getString(nameIndex) ?: "document"
                     if (sizeIndex != -1) fileSize = cursor.getLong(sizeIndex)
+                }
+            }
+
+            if (fileName == "document") {
+                val mime = requireContext().contentResolver.getType(uri).orEmpty()
+                fileName = if (mime.contains("pdf")) {
+                    "document_${System.currentTimeMillis()}.pdf"
+                } else {
+                    "photo_${System.currentTimeMillis()}.jpg"
                 }
             }
 
@@ -219,8 +339,10 @@ class ChatFragment : Fragment() {
             selectedAttachmentUri = uri
             selectedAttachmentName = fileName
 
-            binding.tvAttachmentName.text = fileName
-            binding.layoutAttachmentPreview.visibility = View.VISIBLE
+            _binding?.let { b ->
+                b.tvAttachmentName.text = fileName
+                b.layoutAttachmentPreview.visibility = View.VISIBLE
+            }
         } catch (e: Exception) {
             Toast.makeText(requireContext(), "Failed to attach file", Toast.LENGTH_SHORT).show()
         }
@@ -292,6 +414,14 @@ class ChatFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     viewModel.allMessages.collect { messages ->
+                        if (messages.isEmpty()) {
+                            binding.layoutWelcomeSuggestions.visibility = View.VISIBLE
+                            binding.rvChat.visibility = View.GONE
+                        } else {
+                            binding.layoutWelcomeSuggestions.visibility = View.GONE
+                            binding.rvChat.visibility = View.VISIBLE
+                        }
+
                         val layoutManager = binding.rvChat.layoutManager as? LinearLayoutManager
                         val lastVisible = layoutManager?.findLastVisibleItemPosition() ?: -1
                         val totalItems = adapter.itemCount
@@ -299,8 +429,9 @@ class ChatFragment : Fragment() {
                         val isUserMessage = messages.lastOrNull()?.isFromUser == true
 
                         adapter.submitList(messages) {
+                            val b = _binding ?: return@submitList
                             if (messages.isNotEmpty() && (isNearBottom || isUserMessage)) {
-                                binding.rvChat.smoothScrollToPosition(messages.size - 1)
+                                b.rvChat.smoothScrollToPosition(messages.size - 1)
                             }
                         }
                     }

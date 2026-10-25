@@ -10,35 +10,62 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp"
-        android:paddingBottom="80dp">
+        android:paddingHorizontal="20dp"
+        android:paddingTop="32dp"
+        android:paddingBottom="88dp">
 
         <!-- Top Bar with Title and Clear Action -->
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp">
+            android:layout_marginBottom="16dp">
 
-            <TextView
-                android:id="@+id/tvTitle"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_centerVertical="true"
-                android:text="History &amp; Adherence"
-                android:textSize="22sp"
-                android:textStyle="bold"
-                android:textColor="?attr/colorOnSurface"/>
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true">
 
-            <ImageButton
-                android:id="@+id/btnDeleteHistory"
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:src="@drawable/ic_nav_history"
+                    app:tint="@color/brand_teal"
+                    android:contentDescription="History icon" />
+
+                <TextView
+                    android:id="@+id/tvTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:text="History &amp; Adherence"
+                    android:textSize="22sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/colorOnSurface"
+                    android:fontFamily="sans-serif-medium" />
+            </LinearLayout>
+
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@android:drawable/ic_menu_delete"
-                app:tint="#EF4444"
-                android:contentDescription="Clear History"/>
+                app:cardCornerRadius="12dp"
+                app:cardBackgroundColor="@color/badge_error_bg"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <ImageButton
+                    android:id="@+id/btnDeleteHistory"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:src="@android:drawable/ic_menu_delete"
+                    app:tint="@color/badge_error_text"
+                    android:contentDescription="Clear History"/>
+            </com.google.android.material.card.MaterialCardView>
         </RelativeLayout>
 
         <!-- Segmented Button: Day vs Week -->
@@ -49,20 +76,20 @@
             app:cardElevation="0dp"
             app:strokeWidth="1dp"
             app:strokeColor="?attr/colorSurfaceVariant"
-            app:cardBackgroundColor="?attr/colorSurface">
-            
+            app:cardBackgroundColor="?attr/colorSurfaceVariant">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:padding="4dp">
-                
+
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/btnDay"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    app:cardBackgroundColor="#00695C"
+                    app:cardBackgroundColor="@color/brand_teal"
                     app:cardCornerRadius="20dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="0dp"
@@ -76,7 +103,9 @@
                         android:textColor="#FFFFFF"
                         android:textStyle="bold"
                         android:gravity="center"
-                        android:paddingVertical="10dp"/>
+                        android:paddingVertical="9dp"
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium"/>
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView
@@ -95,32 +124,42 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Week"
-                        android:textColor="#6B7280"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textStyle="bold"
                         android:gravity="center"
-                        android:paddingVertical="10dp"/>
+                        android:paddingVertical="9dp"
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium"/>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Month Navigation Header -->
+        <!-- Month Navigation Header with Circular Buttons -->
         <LinearLayout
             android:id="@+id/monthHeaderLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginTop="16dp"
-            android:paddingHorizontal="4dp">
+            android:layout_marginTop="16dp">
 
-            <ImageButton
-                android:id="@+id/btnPrevMonth"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="36dp"
                 android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@android:drawable/ic_media_previous"
-                app:tint="?attr/colorOnSurface"
-                android:contentDescription="Previous Month"/>
+                app:cardCornerRadius="18dp"
+                app:cardBackgroundColor="?attr/colorSurfaceVariant"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <ImageButton
+                    android:id="@+id/btnPrevMonth"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:src="@android:drawable/ic_media_previous"
+                    app:tint="?attr/colorOnSurface"
+                    android:contentDescription="Previous Month"/>
+            </com.google.android.material.card.MaterialCardView>
 
             <TextView
                 android:id="@+id/tvMonthYear"
@@ -131,16 +170,35 @@
                 android:textAlignment="center"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                android:textColor="?attr/colorOnSurface"/>
+                android:textColor="?attr/colorOnSurface"
+                android:fontFamily="sans-serif-medium"/>
 
-            <ImageButton
-                android:id="@+id/btnNextMonth"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="36dp"
                 android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@android:drawable/ic_media_next"
-                app:tint="?attr/colorOnSurface"
-                android:contentDescription="Next Month"/>
+                app:cardCornerRadius="18dp"
+                app:cardBackgroundColor="?attr/colorSurfaceVariant"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <ImageButton
+                    android:id="@+id/btnNextMonth"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:src="@android:drawable/ic_media_next"
+                    app:tint="?attr/colorOnSurface"
+                    android:contentDescription="Next Month"/>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- Hidden date navigation buttons for viewmodel compatibility -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone">
+            <ImageButton android:id="@+id/btnPrevDate" android:layout_width="0dp" android:layout_height="0dp" android:contentDescription="prev" />
+            <ImageButton android:id="@+id/btnNextDate" android:layout_width="0dp" android:layout_height="0dp" android:contentDescription="next" />
         </LinearLayout>
 
         <!-- Horizontal Calendar Days Strip -->
@@ -148,26 +206,25 @@
             android:id="@+id/rvCalendarDays"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="12dp"
             android:orientation="horizontal"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             tools:listitem="@layout/item_calendar_day"/>
 
-        <!-- Accessible Calendar Status Legend -->
+        <!-- Calendar Status Legend -->
         <LinearLayout
             android:id="@+id/layoutLegend"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:paddingVertical="4dp">
 
             <ImageView
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:src="@drawable/ic_status_dot"
-                app:tint="#10B981"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:src="@drawable/bg_circle_green"
                 android:contentDescription="Completed icon"/>
             <TextView
                 android:layout_width="wrap_content"
@@ -178,12 +235,11 @@
                 android:textSize="11sp"
                 android:textColor="?attr/colorOnSurfaceVariant"/>
 
-            <ImageView
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:src="@drawable/ic_status_dot"
-                app:tint="#F59E0B"
-                android:contentDescription="Pending icon"/>
+            <View
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:background="@drawable/bg_circle_green"
+                android:backgroundTint="#F59E0B"/>
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -193,12 +249,11 @@
                 android:textSize="11sp"
                 android:textColor="?attr/colorOnSurfaceVariant"/>
 
-            <ImageView
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:src="@drawable/ic_status_dot"
-                app:tint="#EF4444"
-                android:contentDescription="Missed icon"/>
+            <View
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:background="@drawable/bg_circle_green"
+                android:backgroundTint="#EF4444"/>
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -208,11 +263,11 @@
                 android:textSize="11sp"
                 android:textColor="?attr/colorOnSurfaceVariant"/>
 
-            <ImageView
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:src="@drawable/ic_status_dot_mixed"
-                android:contentDescription="Mixed icon"/>
+            <View
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:background="@drawable/bg_circle_green"
+                android:backgroundTint="#0284C7"/>
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -222,12 +277,11 @@
                 android:textSize="11sp"
                 android:textColor="?attr/colorOnSurfaceVariant"/>
 
-            <ImageView
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:src="@drawable/ic_status_dot"
-                app:tint="#9CA3AF"
-                android:contentDescription="Neutral icon"/>
+            <View
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:background="@drawable/bg_circle_green"
+                android:backgroundTint="#94A3B8"/>
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -237,118 +291,12 @@
                 android:textColor="?attr/colorOnSurfaceVariant"/>
         </LinearLayout>
 
-        <!-- Date Navigation Bar -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginTop="12dp"
-            android:paddingHorizontal="8dp">
-
-            <ImageButton
-                android:id="@+id/btnPrevDate"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@android:drawable/ic_media_previous"
-                app:tint="?attr/colorOnSurface"
-                android:contentDescription="Previous Period"/>
-
-            <TextView
-                android:id="@+id/tvDateRange"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Today"
-                android:textAlignment="center"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:textColor="?attr/colorOnSurface"/>
-
-            <ImageButton
-                android:id="@+id/btnNextDate"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@android:drawable/ic_media_next"
-                app:tint="?attr/colorOnSurface"
-                android:contentDescription="Next Period"/>
-        </LinearLayout>
-
-        <!-- Charts Container -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:paddingBottom="12dp">
-
-            <LinearLayout
-                android:id="@+id/dayChartLayout"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:gravity="center">
-
-                <FrameLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content">
-                    
-                    <com.google.android.material.progressindicator.CircularProgressIndicator
-                        android:id="@+id/adherenceRing"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:progress="0"
-                        app:indicatorSize="136dp"
-                        app:trackThickness="10dp"
-                        app:indicatorColor="?attr/colorPrimary"
-                        app:trackColor="?attr/colorSurfaceVariant"
-                        app:trackCornerRadius="5dp"/>
-                        
-                    <LinearLayout
-                        android:layout_width="112dp"
-                        android:layout_height="112dp"
-                        android:orientation="vertical"
-                        android:layout_gravity="center"
-                        android:gravity="center"
-                        android:padding="4dp">
-                        
-                        <TextView
-                            android:id="@+id/tvAdherencePercent"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="0%"
-                            android:textSize="26sp"
-                            android:textStyle="bold"
-                            android:maxLines="1"
-                            android:includeFontPadding="false"
-                            android:textColor="?attr/colorPrimary"/>
-                            
-                        <TextView
-                            android:id="@+id/tvAdherenceLabel"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="Adherence"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            android:maxLines="1"
-                            android:ellipsize="end"
-                            android:includeFontPadding="false"
-                            android:textColor="?attr/colorOnSurfaceVariant"/>
-                    </LinearLayout>
-                </FrameLayout>
-            </LinearLayout>
-        </FrameLayout>
-
-        <!-- Stats Card Container -->
+        <!-- Main Adherence Card: Ring Chart on Left + 3 Stats on Right -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="24dp"
-            app:cardCornerRadius="16dp"
+            android:layout_marginTop="16dp"
+            app:cardCornerRadius="24dp"
             app:cardElevation="0dp"
             app:strokeWidth="1dp"
             app:strokeColor="?attr/colorSurfaceVariant"
@@ -357,150 +305,344 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center"
-                android:paddingVertical="14dp">
+                android:orientation="vertical"
+                android:padding="20dp">
 
-                <LinearLayout
-                    android:layout_width="0dp"
+                <!-- Header inside Card: Today, 23 Oct 2026 + View Calendar -->
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:gravity="center">
+                    android:layout_marginBottom="16dp">
+
                     <TextView
-                        android:id="@+id/tvTakenCount"
+                        android:id="@+id/tvDateRange"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="0"
-                        android:textSize="22sp"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:text="Today, 23 Oct 2026"
+                        android:textSize="18sp"
                         android:textStyle="bold"
-                        android:textColor="#10B981"/>
-                    <TextView
+                        android:textColor="?attr/colorOnSurface"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/btnViewCalendar"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Taken"
-                        android:textSize="12sp"
-                        android:textColor="#10B981"
-                        android:textStyle="bold"/>
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        app:cardCornerRadius="12dp"
+                        app:cardBackgroundColor="?attr/colorSurfaceVariant"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="5dp">
+
+                            <ImageView
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:src="@android:drawable/ic_menu_today"
+                                app:tint="?attr/colorOnSurface"
+                                android:contentDescription="Calendar" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="4dp"
+                                android:text="View Calendar"
+                                android:textColor="?attr/colorOnSurface"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold"
+                                android:fontFamily="sans-serif-medium" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </RelativeLayout>
+
+                <!-- Body: Left Ring + Right Stacked Stats -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <!-- Left: Adherence Progress Ring -->
+                    <FrameLayout
+                        android:layout_width="140dp"
+                        android:layout_height="140dp"
+                        android:layout_gravity="center">
+
+                        <com.google.android.material.progressindicator.CircularProgressIndicator
+                            android:id="@+id/adherenceRing"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:progress="0"
+                            app:indicatorSize="130dp"
+                            app:trackThickness="12dp"
+                            app:indicatorColor="@color/brand_teal"
+                            app:trackColor="?attr/colorSurfaceVariant"
+                            app:trackCornerRadius="6dp"/>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:orientation="vertical"
+                            android:gravity="center">
+
+                            <TextView
+                                android:id="@+id/tvAdherencePercent"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0%"
+                                android:textSize="26sp"
+                                android:textStyle="bold"
+                                android:textColor="?attr/colorOnSurface"
+                                android:fontFamily="sans-serif-medium"/>
+
+                            <TextView
+                                android:id="@+id/tvAdherenceLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Adherence"
+                                android:textSize="11sp"
+                                android:textColor="?attr/colorOnSurfaceVariant"/>
+                        </LinearLayout>
+                    </FrameLayout>
+
+                    <!-- Right: 3 Stacked Pastel Cards (Taken, Pending, Missed) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginStart="16dp">
+
+                        <!-- Taken Card -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp"
+                            app:cardCornerRadius="14dp"
+                            app:cardBackgroundColor="@color/badge_success_bg"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical"
+                                android:paddingHorizontal="14dp"
+                                android:paddingVertical="8dp">
+
+                                <ImageView
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:src="@drawable/ic_pill_capsule"
+                                    app:tint="@color/badge_success_text"
+                                    android:contentDescription="Taken" />
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:layout_marginStart="10dp">
+
+                                    <TextView
+                                        android:id="@+id/tvTakenCount"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="0"
+                                        android:textSize="17sp"
+                                        android:textStyle="bold"
+                                        android:textColor="?attr/colorOnSurface" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Taken"
+                                        android:textSize="11sp"
+                                        android:textColor="?attr/colorOnSurfaceVariant" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- Pending Card -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp"
+                            app:cardCornerRadius="14dp"
+                            app:cardBackgroundColor="@color/badge_warning_bg"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical"
+                                android:paddingHorizontal="14dp"
+                                android:paddingVertical="8dp">
+
+                                <ImageView
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:src="@drawable/ic_nav_history"
+                                    app:tint="@color/badge_warning_text"
+                                    android:contentDescription="Pending" />
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:layout_marginStart="10dp">
+
+                                    <TextView
+                                        android:id="@+id/tvPendingCount"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="0"
+                                        android:textSize="17sp"
+                                        android:textStyle="bold"
+                                        android:textColor="?attr/colorOnSurface" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Pending"
+                                        android:textSize="11sp"
+                                        android:textColor="?attr/colorOnSurfaceVariant" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- Missed Card -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:cardCornerRadius="14dp"
+                            app:cardBackgroundColor="@color/badge_error_bg"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical"
+                                android:paddingHorizontal="14dp"
+                                android:paddingVertical="8dp">
+
+                                <ImageView
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:src="@android:drawable/ic_menu_close_clear_cancel"
+                                    app:tint="@color/badge_error_text"
+                                    android:contentDescription="Missed" />
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:layout_marginStart="10dp">
+
+                                    <TextView
+                                        android:id="@+id/tvMissedCount"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="0"
+                                        android:textSize="17sp"
+                                        android:textStyle="bold"
+                                        android:textColor="?attr/colorOnSurface" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Missed"
+                                        android:textSize="11sp"
+                                        android:textColor="?attr/colorOnSurfaceVariant" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+                    </LinearLayout>
                 </LinearLayout>
 
-                <View
-                    android:layout_width="1dp"
-                    android:layout_height="28dp"
-                    android:background="?attr/colorSurfaceVariant"/>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:gravity="center">
-                    <TextView
-                        android:id="@+id/tvPendingCount"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0"
-                        android:textSize="22sp"
-                        android:textStyle="bold"
-                        android:textColor="#F59E0B"/>
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Pending"
-                        android:textSize="12sp"
-                        android:textColor="#F59E0B"
-                        android:textStyle="bold"/>
-                </LinearLayout>
-
-                <View
-                    android:layout_width="1dp"
-                    android:layout_height="28dp"
-                    android:background="?attr/colorSurfaceVariant"/>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:gravity="center">
-                    <TextView
-                        android:id="@+id/tvMissedCount"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0"
-                        android:textSize="22sp"
-                        android:textStyle="bold"
-                        android:textColor="#EF4444"/>
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Missed"
-                        android:textSize="12sp"
-                        android:textColor="#EF4444"
-                        android:textStyle="bold"/>
-                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <View
+        <!-- Dose Details Section Header -->
+        <RelativeLayout
             android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="?attr/colorSurfaceVariant"
-            android:layout_marginBottom="24dp"/>
-
-        <TextView
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Timeline Log"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:textColor="?attr/colorOnSurface"/>
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="10dp">
 
-        <!-- Empty State Container -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:text="Dose Details"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="?attr/colorOnSurface"
+                android:fontFamily="sans-serif-medium" />
+
+            <TextView
+                android:id="@+id/tvSeeAllDoses"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:text="See all  ›"
+                android:textColor="@color/brand_teal"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
+                android:clickable="true"
+                android:focusable="true"/>
+        </RelativeLayout>
+
+        <!-- RecyclerView for Dose Cards -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvTimeline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:nestedScrollingEnabled="false"
+            tools:listitem="@layout/item_history_timeline" />
+
+        <!-- Empty State -->
         <LinearLayout
             android:id="@+id/layoutEmptyHistory"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:gravity="center"
-            android:padding="32dp"
-            android:visibility="gone">
+            android:visibility="gone"
+            android:padding="32dp">
 
             <ImageView
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:src="@android:drawable/ic_menu_recent_history"
-                app:tint="#9CA3AF" />
+                android:src="@drawable/ic_nav_history"
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="No doses recorded"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:textColor="?attr/colorOnSurface"
-                android:layout_marginTop="12dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Doses scheduled for this period will appear here"
-                android:textSize="13sp"
+                android:text="No doses recorded for this day"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:gravity="center"
-                android:layout_marginTop="4dp" />
+                android:textSize="14sp"
+                android:layout_marginTop="12dp" />
         </LinearLayout>
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvTimeline"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:nestedScrollingEnabled="false"
-            tools:listitem="@layout/item_history_timeline" />
 
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
