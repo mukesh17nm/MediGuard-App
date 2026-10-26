@@ -110,11 +110,13 @@ object MarkdownRenderer {
     /**
      * Overloaded render method accepting Context for API compatibility with call sites.
      */
+    @Suppress("UNUSED_PARAMETER")
     fun render(context: Context?, rawText: String?): CharSequence = render(rawText, hideSources = false)
 
     /**
      * Overloaded render method accepting Context and hideSources.
      */
+    @Suppress("UNUSED_PARAMETER")
     fun render(context: Context?, rawText: String?, hideSources: Boolean): CharSequence = render(rawText, hideSources)
 
     /**

@@ -28,6 +28,7 @@ interface AdminRepository {
     suspend fun getBroadcastNotifications(audienceFilter: String? = null): Result<List<BroadcastNotificationDto>>
     suspend fun getUnreadNotificationCount(): Result<Long>
     suspend fun markNotificationAsRead(notificationId: String): Result<Unit>
+    suspend fun deleteBroadcastNotification(notificationId: String): Result<Unit>
     suspend fun getRecentLoginActivity(limit: Int = 50, filterUserId: String? = null): Result<List<LoginActivityDto>>
     suspend fun getAdminAuditLogs(limit: Int = 50, filterUserId: String? = null): Result<List<AdminAuditLogDto>>
     suspend fun checkSystemHealth(): Result<Map<String, String>>

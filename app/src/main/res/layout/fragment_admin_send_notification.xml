@@ -38,6 +38,22 @@
             app:layout_constraintStart_toEndOf="@id/btnSendNotifBack"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnViewBroadcastHistory"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Manage"
+            android:textColor="#00897B"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:icon="@drawable/ic_trash"
+            app:iconSize="16dp"
+            app:iconTint="#00897B"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Scrollable Form -->

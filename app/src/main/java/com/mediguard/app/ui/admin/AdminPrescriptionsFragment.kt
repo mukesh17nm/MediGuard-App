@@ -108,6 +108,7 @@ class AdminPrescriptionsFragment : Fragment() {
     private fun setupFilterChips() {
         binding.chipGroupFilter.setOnCheckedStateChangeListener { _, checkedIds ->
             activeFilterType = when {
+                checkedIds.contains(R.id.chipAll) -> "ALL"
                 checkedIds.contains(R.id.chipImages) -> "IMAGE"
                 checkedIds.contains(R.id.chipPdfs) -> "PDF"
                 else -> "ALL"

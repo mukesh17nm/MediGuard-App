@@ -52,8 +52,9 @@ class MedicineAdapter(
 
             // Format dates
             val startStr = dateFormatter.format(Date(medicine.startDate))
-            val dateStr = if (medicine.endDate != null && medicine.endDate!! > 0) {
-                "$startStr - ${dateFormatter.format(Date(medicine.endDate!!))}"
+            val endDate = medicine.endDate
+            val dateStr = if (endDate != null && endDate > 0) {
+                "$startStr - ${dateFormatter.format(Date(endDate))}"
             } else {
                 "Starts $startStr (Continuous)"
             }

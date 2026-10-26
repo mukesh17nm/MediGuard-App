@@ -54,6 +54,10 @@ class RegisterFragment : Fragment() {
             viewModel.register(fullName, email, password)
         }
 
+        binding.btnGoogle.setOnClickListener {
+            viewModel.signInWithGoogle()
+        }
+
         binding.tvLoginLink.setOnClickListener {
             findNavController().navigate(R.id.action_register_to_login)
         }
@@ -64,9 +68,11 @@ class RegisterFragment : Fragment() {
                     when (state) {
                         is AuthState.Loading -> {
                             binding.btnSignUp.isEnabled = false
+                            binding.btnGoogle.isEnabled = false
                         }
                         is AuthState.OtpSent -> {
                             binding.btnSignUp.isEnabled = true
+                            binding.btnGoogle.isEnabled = true
                             Toast.makeText(requireContext(), "OTP sent to ${state.email}. Please verify.", Toast.LENGTH_LONG).show()
                             val bundle = Bundle().apply {
                                 putString("email", state.email)
@@ -77,16 +83,19 @@ class RegisterFragment : Fragment() {
                         }
                         is AuthState.Success -> {
                             binding.btnSignUp.isEnabled = true
+                            binding.btnGoogle.isEnabled = true
                             viewModel.resetState()
                             findNavController().navigate(R.id.action_register_to_complete_profile)
                         }
                         is AuthState.Error -> {
                             binding.btnSignUp.isEnabled = true
+                            binding.btnGoogle.isEnabled = true
                             Toast.makeText(requireContext(), state.message, Toast.LENGTH_LONG).show()
                             viewModel.resetState()
                         }
                         else -> {
                             binding.btnSignUp.isEnabled = true
+                            binding.btnGoogle.isEnabled = true
                         }
                     }
                 }

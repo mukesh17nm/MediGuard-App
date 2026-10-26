@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Soft mint circular background -->
+    <path
+        android:fillColor="#E6F7F5"
+        android:pathData="M48,48m-48,0a48,48 0,1 1,96 0a48,48 0,1 1,-96 0" />
+    <!-- User Head Silhouette -->
+    <path
+        android:fillColor="#5EEAD4"
+        android:pathData="M48,22c-7.73,0 -14,6.27 -14,14s6.27,14 14,14 14,-6.27 14,-14 -6.27,-14 -14,-14z" />
+    <!-- User Body / Shoulders Silhouette -->
+    <path
+        android:fillColor="#5EEAD4"
+        android:pathData="M48,56c-13.33,0 -26,6.67 -26,20v6c0,2.21 1.79,4 4,4h44c2.21,0 4,-1.79 4,-4v-6c0,-13.33 -12.67,-20 -26,-20z" />
+</vector>

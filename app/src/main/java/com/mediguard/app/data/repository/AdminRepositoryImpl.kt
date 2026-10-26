@@ -374,6 +374,9 @@ class AdminRepositoryImpl(private val context: Context) : AdminRepository {
         try {
             val notifications = SupabaseService.client.postgrest["broadcast_notifications"]
                 .select {
+                    filter {
+                        neq("status", "DELETED")
+                    }
                     order("created_at", Order.DESCENDING)
                 }
                 .decodeList<BroadcastNotificationDto>()
@@ -420,6 +423,46 @@ class AdminRepositoryImpl(private val context: Context) : AdminRepository {
                 put("p_notification_id", notificationId)
             }
             SupabaseService.client.postgrest.rpc("mark_notification_as_read", params)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun deleteBroadcastNotification(notificationId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            // Strategy 1: Call secure RPC delete_broadcast_notification
+            try {
+                val params = buildJsonObject {
+                    put("p_notification_id", notificationId)
+                }
+                SupabaseService.client.postgrest.rpc("delete_broadcast_notification", params)
+                return@withContext Result.success(Unit)
+            } catch (rpcErr: Exception) {
+                android.util.Log.w("AdminRepository", "RPC delete fallback: ${rpcErr.message?.take(80)}")
+            }
+
+            // Strategy 2: Direct PostgREST delete
+            try {
+                SupabaseService.client.postgrest["broadcast_notifications"].delete {
+                    filter {
+                        eq("id", notificationId)
+                    }
+                }
+                return@withContext Result.success(Unit)
+            } catch (directErr: Exception) {
+                android.util.Log.w("AdminRepository", "Direct delete fallback: ${directErr.message?.take(80)}")
+            }
+
+            // Strategy 3: Soft delete fallback setting status to 'DELETED'
+            val payload = buildJsonObject {
+                put("status", "DELETED")
+            }
+            SupabaseService.client.postgrest["broadcast_notifications"].update(payload) {
+                filter {
+                    eq("id", notificationId)
+                }
+            }
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -735,7 +778,7 @@ class AdminRepositoryImpl(private val context: Context) : AdminRepository {
                 put("p_outcome", outcome)
             }
             val result = SupabaseService.client.postgrest.rpc("log_admin_content_access", params)
-            val logId = result.data ?: ""
+            val logId = result.data
             Result.success(logId)
         } catch (e: Exception) {
             // If Migration 12 has not yet been applied, catch gracefully

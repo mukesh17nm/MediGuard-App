@@ -1,5 +1,6 @@
 package com.mediguard.app.ui.auth
 
+import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -36,10 +37,22 @@ class LoginFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        val prefs = requireContext().getSharedPreferences("mediguard_auth_prefs", Context.MODE_PRIVATE)
+        val savedEmail = prefs.getString("saved_email", null)
+        if (!savedEmail.isNullOrBlank()) {
+            binding.etEmail.setText(savedEmail)
+            binding.cbRememberMe.isChecked = true
+        }
+
         binding.btnSignIn.setOnClickListener {
-            val email = binding.etEmail.text.toString()
+            val email = binding.etEmail.text.toString().trim()
             val password = binding.etPassword.text.toString()
             if (email.isNotBlank() && password.isNotBlank()) {
+                if (binding.cbRememberMe.isChecked) {
+                    prefs.edit().putString("saved_email", email).apply()
+                } else {
+                    prefs.edit().remove("saved_email").apply()
+                }
                 viewModel.login(email, password)
             } else {
                 Toast.makeText(requireContext(), "Please enter email and password", Toast.LENGTH_SHORT).show()

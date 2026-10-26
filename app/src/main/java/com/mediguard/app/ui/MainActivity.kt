@@ -380,6 +380,13 @@ class MainActivity : AppCompatActivity() {
         errorDialog = null
     }
 
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch {
+            com.mediguard.app.notifications.BroadcastNotificationManager.checkAndDeliverBroadcasts(applicationContext)
+        }
+    }
+
     override fun onDestroy() {
         dismissVerificationDialog()
         super.onDestroy()

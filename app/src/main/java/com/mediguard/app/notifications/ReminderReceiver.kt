@@ -293,19 +293,19 @@ class ReminderReceiver : BroadcastReceiver() {
                                 forceTomorrow = true
                             )
 
-                            // Schedule Follow-up #1 in 30 minutes (e.g. 8:30 PM)
+                            // Schedule Follow-up #1 in 15 minutes (e.g. 8:15 PM)
                             reminderManager.scheduleFollowUpReminder(
                                 medicineId = medicineId,
                                 timeOfDay = timeOfDay,
                                 medicineName = medName,
                                 doseInfo = doseInfo,
                                 followUpIndex = 1,
-                                delayMinutes = 30L
+                                delayMinutes = 15L
                             )
                         }
                         1 -> {
-                            // Follow-up #1 (+30 minutes)
-                            val title = "Reminder (Follow-up): $medName"
+                            // Follow-up #1 (+15 minutes, e.g. 8:15 PM)
+                            val title = "Reminder (+15m): $medName"
                             val message = if (doseInfo.isNotBlank()) {
                                 "You haven't marked your $timeOfDay dose ($doseInfo) as taken yet. Please take your medicine now."
                             } else {
@@ -313,26 +313,46 @@ class ReminderReceiver : BroadcastReceiver() {
                             }
                             notificationHelper.showMedicineReminder(medicineId, title, message, timeOfDay)
 
-                            // Schedule Follow-up #2 in another 30 minutes (+60m from scheduled, e.g. 9:00 PM)
+                            // Schedule Follow-up #2 in 15 minutes (+30m, e.g. 8:30 PM)
                             reminderManager.scheduleFollowUpReminder(
                                 medicineId = medicineId,
                                 timeOfDay = timeOfDay,
                                 medicineName = medName,
                                 doseInfo = doseInfo,
                                 followUpIndex = 2,
-                                delayMinutes = 30L
+                                delayMinutes = 15L
                             )
                         }
                         2 -> {
-                            // Follow-up #2 (+60 minutes) - Final reminder in 1-hour window
-                            val title = "Final Reminder: $medName"
+                            // Follow-up #2 (+30 minutes, e.g. 8:30 PM)
+                            val title = "Important (+30m): $medName"
                             val message = if (doseInfo.isNotBlank()) {
-                                "Important: Your $timeOfDay dose ($doseInfo) is still pending. Tap to mark as taken."
+                                "Your $timeOfDay dose ($doseInfo) is still pending. Tap Taken to confirm."
                             } else {
-                                "Important: Your $timeOfDay scheduled dose is still pending. Tap to mark as taken."
+                                "Your $timeOfDay scheduled dose is still pending. Tap Taken to confirm."
                             }
                             notificationHelper.showMedicineReminder(medicineId, title, message, timeOfDay)
-                            // Exactly 2 follow-ups completed within 1 hour!
+
+                            // Schedule Follow-up #3 in 15 minutes (+45m, e.g. 8:45 PM)
+                            reminderManager.scheduleFollowUpReminder(
+                                medicineId = medicineId,
+                                timeOfDay = timeOfDay,
+                                medicineName = medName,
+                                doseInfo = doseInfo,
+                                followUpIndex = 3,
+                                delayMinutes = 15L
+                            )
+                        }
+                        3 -> {
+                            // Follow-up #3 (+45 minutes, e.g. 8:45 PM) - Final reminder
+                            val title = "Final Reminder (+45m): $medName"
+                            val message = if (doseInfo.isNotBlank()) {
+                                "Urgent: Your $timeOfDay dose ($doseInfo) is still pending. Please take your medicine."
+                            } else {
+                                "Urgent: Your $timeOfDay scheduled dose is still pending. Please take your medicine."
+                            }
+                            notificationHelper.showMedicineReminder(medicineId, title, message, timeOfDay)
+                            // Follow-up cycle completes after 3 retries (at +15m, +30m, +45m)
                         }
                     }
                 } catch (e: Exception) {

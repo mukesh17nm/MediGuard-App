@@ -102,6 +102,15 @@ class HistoryFragment : Fragment() {
             picker.show(childFragmentManager, "ADHERENCE_DATE_PICKER")
         }
 
+        // See All Doses Toggle
+        binding.tvSeeAllDoses.setOnClickListener {
+            if (viewModel.uiState.value.period != HistoryPeriod.WEEK) {
+                viewModel.setPeriod(HistoryPeriod.WEEK)
+            } else {
+                binding.rvTimeline.smoothScrollToPosition(0)
+            }
+        }
+
         observeViewModel()
     }
 

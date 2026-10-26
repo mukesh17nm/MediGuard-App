@@ -16,49 +16,72 @@
         <!-- Header Bar -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingStart="8dp"
-            android:paddingEnd="16dp"
-            android:background="#FFFFFF"
-            android:elevation="1dp">
+            android:paddingHorizontal="16dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="12dp">
 
             <ImageButton
                 android:id="@+id/btnBack"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:src="@android:drawable/ic_menu_revert"
-                android:tint="#1A1A2E"
+                android:tint="#0F172A"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Back"
-                android:padding="12dp" />
+                android:contentDescription="Back" />
 
-            <TextView
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Complete Profile"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:textColor="?attr/colorOnSurface"
-                android:fontFamily="sans-serif-medium"
-                android:layout_marginStart="4dp" />
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Complete Profile"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:textColor="#0F172A"
+                    android:fontFamily="sans-serif-medium" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Please complete your profile to get the best experience with MediGuard."
+                    android:textSize="12sp"
+                    android:textColor="#64748B"
+                    android:fontFamily="sans-serif"
+                    android:lineSpacingExtra="2dp"
+                    android:layout_marginTop="2dp" />
+
+            </LinearLayout>
+
+            <!-- Top Right Heart Medical Badge -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardHeartBadge"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                app:cardCornerRadius="20dp"
+                app:cardBackgroundColor="#E6F7F5"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <ImageView
+                    android:id="@+id/ivHeartBadge"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_medical_cross"
+                    app:tint="#0D9488"
+                    android:contentDescription="MediGuard Health Badge" />
+            </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
-
-        <!-- Subtitle Info -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Please complete your profile to get the best\nexperience with MediGuard."
-            android:textSize="13sp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:gravity="center"
-            android:lineSpacingExtra="3dp"
-            android:fontFamily="sans-serif"
-            android:layout_marginTop="16dp"
-            android:layout_marginHorizontal="24dp" />
 
         <!-- Avatar Section -->
         <LinearLayout
@@ -67,28 +90,28 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:gravity="center"
-            android:paddingTop="20dp"
-            android:paddingBottom="20dp">
+            android:paddingTop="12dp"
+            android:paddingBottom="16dp">
 
             <FrameLayout
-                android:layout_width="104dp"
-                android:layout_height="104dp">
+                android:layout_width="106dp"
+                android:layout_height="106dp">
 
-                <!-- Avatar Circle -->
+                <!-- Avatar Circle (Single Clean Border Ring) -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="96dp"
                     android:layout_height="96dp"
                     android:layout_gravity="center"
                     app:cardCornerRadius="48dp"
-                    app:cardElevation="2dp"
-                    app:strokeColor="?attr/colorPrimary"
-                    app:strokeWidth="2dp">
+                    app:cardElevation="0dp"
+                    app:strokeColor="#0D9488"
+                    app:strokeWidth="2.5dp">
 
                     <ImageView
                         android:id="@+id/ivProfilePhoto"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:src="@drawable/ic_avatar_boy"
+                        android:src="@drawable/ic_avatar_silhouette_teal"
                         android:scaleType="centerCrop"
                         android:contentDescription="Profile Photo" />
 
@@ -103,8 +126,8 @@
                     android:layout_marginEnd="4dp"
                     android:layout_marginBottom="4dp"
                     app:cardCornerRadius="16dp"
-                    app:cardElevation="4dp"
-                    app:cardBackgroundColor="#00695C"
+                    app:cardElevation="2dp"
+                    app:cardBackgroundColor="#0D9488"
                     app:strokeWidth="2dp"
                     app:strokeColor="#FFFFFF">
 
@@ -120,16 +143,36 @@
 
             </FrameLayout>
 
-            <TextView
+            <!-- Pill Button: Tap to add a profile photo -->
+            <LinearLayout
                 android:id="@+id/tvTapToChange"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Tap photo to change"
-                android:textSize="12sp"
-                android:textColor="#00695C"
-                android:textStyle="bold"
-                android:fontFamily="sans-serif-medium"
-                android:layout_marginTop="8dp" />
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_email_chip_pill"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="7dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@android:drawable/ic_menu_camera"
+                    app:tint="#0D9488"
+                    android:contentDescription="Camera Icon" />
+
+                <TextView
+                    android:id="@+id/tvTapToChangeText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="Tap to add a profile photo"
+                    android:textColor="#0D9488"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium" />
+            </LinearLayout>
 
         </LinearLayout>
 
@@ -138,60 +181,69 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp">
+            android:paddingHorizontal="18dp">
 
             <!-- Card 1: Full Name -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
                 app:strokeColor="#E2E8F0"
-                app:cardBackgroundColor="#FFFFFF"
-                android:stateListAnimator="@animator/animator_press_scale">
+                app:cardBackgroundColor="#FFFFFF">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
                     android:paddingHorizontal="16dp"
                     android:paddingVertical="12dp">
 
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Full Name "
-                            android:textSize="12sp"
-                            android:textColor="#757575"
-                            android:fontFamily="sans-serif-medium" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="*"
-                            android:textSize="12sp"
-                            android:textColor="#E53935"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="4dp">
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        app:cardCornerRadius="20dp"
+                        app:cardBackgroundColor="#E6F7F5"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
 
                         <ImageView
                             android:layout_width="20dp"
                             android:layout_height="20dp"
-                            android:src="@android:drawable/ic_menu_my_calendar"
-                            app:tint="#00695C"
-                            android:layout_marginEnd="12dp" />
+                            android:layout_gravity="center"
+                            android:src="@android:drawable/ic_menu_myplaces"
+                            app:tint="#0D9488"
+                            android:contentDescription="User Icon" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginStart="14dp">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Full Name "
+                                android:textSize="12sp"
+                                android:textColor="#64748B"
+                                android:fontFamily="sans-serif-medium" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="*"
+                                android:textSize="12sp"
+                                android:textColor="#EF4444"
+                                android:textStyle="bold" />
+                        </LinearLayout>
 
                         <EditText
                             android:id="@+id/etFullName"
@@ -200,9 +252,10 @@
                             android:background="@null"
                             android:hint="Enter your full name"
                             android:inputType="textPersonName"
-                            android:textColor="#1A1A2E"
+                            android:textColor="#0F172A"
                             android:textSize="15sp"
-                            android:fontFamily="sans-serif" />
+                            android:fontFamily="sans-serif-medium"
+                            android:paddingTop="2dp" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -212,40 +265,50 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
                 app:strokeColor="#E2E8F0"
-                app:cardBackgroundColor="#F8FAFC">
+                app:cardBackgroundColor="#FFFFFF">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
                     android:paddingHorizontal="16dp"
                     android:paddingVertical="12dp">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Email Address"
-                        android:textSize="12sp"
-                        android:textColor="#9E9E9E"
-                        android:fontFamily="sans-serif-medium" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="4dp">
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        app:cardCornerRadius="20dp"
+                        app:cardBackgroundColor="#E0F2FE"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
 
                         <ImageView
                             android:layout_width="20dp"
                             android:layout_height="20dp"
-                            android:src="@android:drawable/sym_action_email"
-                            app:tint="#9E9E9E"
-                            android:layout_marginEnd="12dp" />
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_input_email"
+                            app:tint="#0284C7"
+                            android:contentDescription="Email Icon" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginStart="14dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Email Address"
+                            android:textSize="12sp"
+                            android:textColor="#64748B"
+                            android:fontFamily="sans-serif-medium" />
 
                         <EditText
                             android:id="@+id/etEmail"
@@ -254,10 +317,11 @@
                             android:background="@null"
                             android:hint="Email address"
                             android:inputType="textEmailAddress"
-                            android:textColor="#757575"
+                            android:textColor="#475569"
                             android:textSize="15sp"
                             android:enabled="false"
-                            android:fontFamily="sans-serif" />
+                            android:fontFamily="sans-serif"
+                            android:paddingTop="2dp" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -267,64 +331,74 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
                 app:strokeColor="#E2E8F0"
-                app:cardBackgroundColor="#FFFFFF"
-                android:stateListAnimator="@animator/animator_press_scale">
+                app:cardBackgroundColor="#FFFFFF">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
                     android:paddingHorizontal="16dp"
                     android:paddingVertical="12dp">
 
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Phone Number "
-                            android:textSize="12sp"
-                            android:textColor="#757575"
-                            android:fontFamily="sans-serif-medium" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="*"
-                            android:textSize="12sp"
-                            android:textColor="#E53935"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="4dp">
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        app:cardCornerRadius="20dp"
+                        app:cardBackgroundColor="#E6F7F5"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
 
                         <ImageView
                             android:layout_width="20dp"
                             android:layout_height="20dp"
+                            android:layout_gravity="center"
                             android:src="@android:drawable/ic_menu_call"
-                            app:tint="#00695C"
-                            android:layout_marginEnd="12dp" />
+                            app:tint="#0D9488"
+                            android:contentDescription="Phone Icon" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginStart="14dp">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Phone Number "
+                                android:textSize="12sp"
+                                android:textColor="#64748B"
+                                android:fontFamily="sans-serif-medium" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="*"
+                                android:textSize="12sp"
+                                android:textColor="#EF4444"
+                                android:textStyle="bold" />
+                        </LinearLayout>
 
                         <EditText
                             android:id="@+id/etPhone"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:background="@null"
-                            android:hint="+1 (555) 000-0000"
+                            android:hint="Enter phone number"
                             android:inputType="phone"
-                            android:textColor="#1A1A2E"
+                            android:textColor="#0F172A"
                             android:textSize="15sp"
-                            android:fontFamily="sans-serif" />
+                            android:fontFamily="sans-serif-medium"
+                            android:paddingTop="2dp" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -335,55 +409,65 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
                 app:strokeColor="#E2E8F0"
                 app:cardBackgroundColor="#FFFFFF"
-                android:stateListAnimator="@animator/animator_press_scale"
                 android:clickable="true"
                 android:focusable="true">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
                     android:paddingHorizontal="16dp"
                     android:paddingVertical="12dp">
 
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Date of Birth "
-                            android:textSize="12sp"
-                            android:textColor="#757575"
-                            android:fontFamily="sans-serif-medium" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="*"
-                            android:textSize="12sp"
-                            android:textColor="#E53935"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="4dp">
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        app:cardCornerRadius="20dp"
+                        app:cardBackgroundColor="#E0F2FE"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
 
                         <ImageView
                             android:layout_width="20dp"
                             android:layout_height="20dp"
+                            android:layout_gravity="center"
                             android:src="@android:drawable/ic_menu_today"
-                            app:tint="#00695C"
-                            android:layout_marginEnd="12dp" />
+                            app:tint="#0284C7"
+                            android:contentDescription="Calendar Icon" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:layout_marginStart="14dp">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Date of Birth "
+                                android:textSize="12sp"
+                                android:textColor="#64748B"
+                                android:fontFamily="sans-serif-medium" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="*"
+                                android:textSize="12sp"
+                                android:textColor="#EF4444"
+                                android:textStyle="bold" />
+                        </LinearLayout>
 
                         <EditText
                             android:id="@+id/etDob"
@@ -394,10 +478,18 @@
                             android:inputType="none"
                             android:focusable="false"
                             android:clickable="true"
-                            android:textColor="#1A1A2E"
+                            android:textColor="#0F172A"
                             android:textSize="15sp"
-                            android:fontFamily="sans-serif" />
+                            android:fontFamily="sans-serif-medium"
+                            android:paddingTop="2dp" />
                     </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:src="@android:drawable/ic_menu_my_calendar"
+                        app:tint="#64748B"
+                        android:contentDescription="Pick Date" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -407,161 +499,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
                 app:strokeColor="#E2E8F0"
                 app:cardBackgroundColor="#FFFFFF"
-                android:stateListAnimator="@animator/animator_press_scale">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="16dp"
-                    android:paddingVertical="12dp">
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Blood Group "
-                            android:textSize="12sp"
-                            android:textColor="#757575"
-                            android:fontFamily="sans-serif-medium" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="*"
-                            android:textSize="12sp"
-                            android:textColor="#E53935"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="4dp">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:src="@drawable/ic_blood_drop"
-                            android:layout_marginEnd="12dp" />
-
-                        <AutoCompleteTextView
-                            android:id="@+id/actvBloodType"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:background="@null"
-                            android:hint="Select blood group"
-                            android:inputType="none"
-                            android:textColor="#1A1A2E"
-                            android:textSize="15sp"
-                            android:fontFamily="sans-serif" />
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:src="@drawable/ic_chevron_down"
-                            app:tint="#757575" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Card 6: Gender -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardGender"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="#E2E8F0"
-                app:cardBackgroundColor="#FFFFFF"
-                android:stateListAnimator="@animator/animator_press_scale">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="16dp"
-                    android:paddingVertical="12dp">
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Gender "
-                            android:textSize="12sp"
-                            android:textColor="#757575"
-                            android:fontFamily="sans-serif-medium" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="*"
-                            android:textSize="12sp"
-                            android:textColor="#E53935"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="4dp">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:src="@android:drawable/ic_menu_info_details"
-                            app:tint="#00695C"
-                            android:layout_marginEnd="12dp" />
-
-                        <AutoCompleteTextView
-                            android:id="@+id/actvGender"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:background="@null"
-                            android:hint="Select gender"
-                            android:inputType="none"
-                            android:textColor="#1A1A2E"
-                            android:textSize="15sp"
-                            android:fontFamily="sans-serif" />
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:src="@drawable/ic_chevron_down"
-                            app:tint="#757575" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Card 7: Security & Change Password -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardChangePassword"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="24dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="#E2E8F0"
-                app:cardBackgroundColor="#FFFFFF"
-                android:stateListAnimator="@animator/animator_press_scale"
                 android:clickable="true"
                 android:focusable="true">
 
@@ -571,22 +513,268 @@
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:paddingHorizontal="16dp"
-                    android:paddingVertical="16dp">
+                    android:paddingVertical="12dp">
 
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="40dp"
                         android:layout_height="40dp"
                         app:cardCornerRadius="20dp"
+                        app:cardBackgroundColor="#FEE2E2"
                         app:cardElevation="0dp"
-                        app:cardBackgroundColor="#E0F2F1"
                         app:strokeWidth="0dp">
 
                         <ImageView
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:layout_gravity="center"
-                            android:src="@android:drawable/ic_lock_lock"
-                            app:tint="#00695C" />
+                            android:src="@drawable/ic_blood_drop"
+                            app:tint="#EF4444"
+                            android:contentDescription="Blood Icon" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:layout_marginStart="14dp">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Blood Group "
+                                android:textSize="12sp"
+                                android:textColor="#64748B"
+                                android:fontFamily="sans-serif-medium" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="*"
+                                android:textSize="12sp"
+                                android:textColor="#EF4444"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <AutoCompleteTextView
+                            android:id="@+id/actvBloodType"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@null"
+                            android:hint="Select blood group"
+                            android:inputType="none"
+                            android:focusable="false"
+                            android:clickable="true"
+                            android:cursorVisible="false"
+                            android:textColor="#0F172A"
+                            android:textSize="15sp"
+                            android:fontFamily="sans-serif-medium"
+                            android:paddingTop="2dp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/ic_chevron_down"
+                        app:tint="#64748B"
+                        android:contentDescription="Dropdown" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Card 6: Gender -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardGender"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="#E2E8F0"
+                app:cardBackgroundColor="#FFFFFF">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            app:cardCornerRadius="20dp"
+                            app:cardBackgroundColor="#F3E8FF"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:src="@android:drawable/ic_menu_share"
+                                app:tint="#9333EA"
+                                android:contentDescription="Gender Icon" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:layout_marginStart="14dp">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Gender "
+                                android:textSize="12sp"
+                                android:textColor="#64748B"
+                                android:fontFamily="sans-serif-medium" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="*"
+                                android:textSize="12sp"
+                                android:textColor="#EF4444"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Selectable Gender Pills: Male, Female, Other -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center">
+
+                        <!-- Male Pill -->
+                        <LinearLayout
+                            android:id="@+id/pillMale"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_gender_pill_selected"
+                            android:orientation="horizontal"
+                            android:gravity="center"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <TextView
+                                android:id="@+id/tvMaleText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="♂ Male  ✓"
+                                android:textColor="#0D9488"
+                                android:textSize="14sp"
+                                android:textStyle="bold"
+                                android:fontFamily="sans-serif-medium" />
+                        </LinearLayout>
+
+                        <!-- Female Pill -->
+                        <LinearLayout
+                            android:id="@+id/pillFemale"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_gender_pill_unselected"
+                            android:orientation="horizontal"
+                            android:gravity="center"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <TextView
+                                android:id="@+id/tvFemaleText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="♀ Female"
+                                android:textColor="#64748B"
+                                android:textSize="14sp"
+                                android:fontFamily="sans-serif-medium" />
+                        </LinearLayout>
+
+                        <!-- Other Pill -->
+                        <LinearLayout
+                            android:id="@+id/pillOther"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_gender_pill_unselected"
+                            android:orientation="horizontal"
+                            android:gravity="center"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <TextView
+                                android:id="@+id/tvOtherText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="👥 Other"
+                                android:textColor="#64748B"
+                                android:textSize="14sp"
+                                android:fontFamily="sans-serif-medium" />
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                    <!-- Hidden AutoCompleteTextView to maintain full compatibility with existing logic -->
+                    <AutoCompleteTextView
+                        android:id="@+id/actvGender"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:visibility="gone"
+                        android:text="Male" />
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Card 7: Security & Change Password -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardChangePassword"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="24dp"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="#E2E8F0"
+                app:cardBackgroundColor="#FFFFFF"
+                android:clickable="true"
+                android:focusable="true">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="14dp">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        app:cardCornerRadius="20dp"
+                        app:cardElevation="0dp"
+                        app:cardBackgroundColor="#FEF3C7"
+                        app:strokeWidth="0dp">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_lock"
+                            app:tint="#D97706"
+                            android:contentDescription="Lock Icon" />
                     </com.google.android.material.card.MaterialCardView>
 
                     <LinearLayout
@@ -602,7 +790,7 @@
                             android:text="Change Password"
                             android:textSize="15sp"
                             android:textStyle="bold"
-                            android:textColor="#1A1A2E"
+                            android:textColor="#0F172A"
                             android:fontFamily="sans-serif-medium" />
 
                         <TextView
@@ -610,7 +798,7 @@
                             android:layout_height="wrap_content"
                             android:text="Update your login password"
                             android:textSize="12sp"
-                            android:textColor="#757575"
+                            android:textColor="#64748B"
                             android:fontFamily="sans-serif"
                             android:layout_marginTop="2dp" />
                     </LinearLayout>
@@ -619,7 +807,8 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="#B0BEC5" />
+                        app:tint="#94A3B8"
+                        android:contentDescription="Next" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -633,10 +822,12 @@
                 android:textStyle="bold"
                 android:textColor="#FFFFFF"
                 android:fontFamily="sans-serif-medium"
-                app:backgroundTint="#00695C"
-                app:cornerRadius="50dp"
-                app:elevation="3dp"
-                style="@style/Widget.Material3.Button" />
+                app:backgroundTint="#00796B"
+                app:cornerRadius="28dp"
+                app:icon="@drawable/ic_save_white"
+                app:iconGravity="textStart"
+                app:iconPadding="10dp"
+                app:elevation="2dp" />
 
         </LinearLayout>
 

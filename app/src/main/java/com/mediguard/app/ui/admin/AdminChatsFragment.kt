@@ -159,6 +159,12 @@ class AdminChatsFragment : Fragment() {
         val rgReasons = dialogView.findViewById<RadioGroup>(R.id.rgAuditReasons)
         val etCustomReason = dialogView.findViewById<EditText>(R.id.etCustomReason)
 
+        rgReasons.setOnCheckedChangeListener { _, checkedId ->
+            if (checkedId == R.id.rbReasonOther) {
+                etCustomReason.requestFocus()
+            }
+        }
+
         val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle("Audit Review: Reason Required")
             .setView(dialogView)

@@ -17,8 +17,17 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 class NotificationAdapter(
-    private val onNotificationClick: (BroadcastNotificationDto) -> Unit
+    private var isAdmin: Boolean = false,
+    private val onNotificationClick: (BroadcastNotificationDto) -> Unit,
+    private val onDeleteClick: ((BroadcastNotificationDto) -> Unit)? = null
 ) : ListAdapter<BroadcastNotificationDto, NotificationAdapter.NotificationViewHolder>(DiffCallback) {
+
+    fun setAdminMode(admin: Boolean) {
+        if (this.isAdmin != admin) {
+            this.isAdmin = admin
+            notifyDataSetChanged()
+        }
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): NotificationViewHolder {
         val binding = ItemNotificationCardBinding.inflate(
@@ -95,6 +104,16 @@ class NotificationAdapter(
 
             binding.root.setOnClickListener {
                 onNotificationClick(item)
+            }
+
+            if (isAdmin) {
+                binding.btnDeleteNotif.visibility = View.VISIBLE
+                binding.btnDeleteNotif.setOnClickListener {
+                    onDeleteClick?.invoke(item)
+                }
+            } else {
+                binding.btnDeleteNotif.visibility = View.GONE
+                binding.btnDeleteNotif.setOnClickListener(null)
             }
         }
 

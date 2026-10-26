@@ -2,6 +2,7 @@ package com.mediguard.app.ui.auth
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -71,20 +72,28 @@ class CompleteProfileFragment : Fragment() {
             findNavController().navigateUp()
         }
 
-        // Setup Dropdown Adapters
-        val genderOptions = listOf("Male", "Female", "Other", "Prefer not to say")
-        val genderAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, genderOptions)
-        binding.actvGender.setAdapter(genderAdapter)
-        binding.actvGender.setOnClickListener {
-            binding.actvGender.showDropDown()
-        }
+        // Setup Gender Pills
+        binding.pillMale.setOnClickListener { updateGenderSelection("Male") }
+        binding.pillFemale.setOnClickListener { updateGenderSelection("Female") }
+        binding.pillOther.setOnClickListener { updateGenderSelection("Other") }
+        updateGenderSelection("Male")
 
-        val bloodOptions = listOf("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
-        val bloodAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, bloodOptions)
-        binding.actvBloodType.setAdapter(bloodAdapter)
-        binding.actvBloodType.setOnClickListener {
-            binding.actvBloodType.showDropDown()
+        // Setup Blood Group Dialog Picker (Instant 1-Click)
+        val bloodOptions = arrayOf("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
+        fun showBloodPicker() {
+            val current = binding.actvBloodType.text.toString().trim()
+            val selectedIndex = bloodOptions.indexOf(current)
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Select Blood Group")
+                .setSingleChoiceItems(bloodOptions, if (selectedIndex >= 0) selectedIndex else 0) { dialog, which ->
+                    binding.actvBloodType.setText(bloodOptions[which], false)
+                    dialog.dismiss()
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
         }
+        binding.actvBloodType.setOnClickListener { showBloodPicker() }
+        binding.cardBloodType.setOnClickListener { showBloodPicker() }
 
         // Setup Date of Birth Picker
         val openDatePicker = {
@@ -192,6 +201,52 @@ class CompleteProfileFragment : Fragment() {
         }
     }
 
+    private fun updateGenderSelection(selected: String) {
+        val b = _binding ?: return
+        b.actvGender.setText(selected, false)
+        when (selected.lowercase(Locale.ROOT)) {
+            "male" -> {
+                b.pillMale.setBackgroundResource(R.drawable.bg_gender_pill_selected)
+                b.tvMaleText.setTextColor(Color.parseColor("#0D9488"))
+                b.tvMaleText.text = "♂ Male  ✓"
+
+                b.pillFemale.setBackgroundResource(R.drawable.bg_gender_pill_unselected)
+                b.tvFemaleText.setTextColor(Color.parseColor("#64748B"))
+                b.tvFemaleText.text = "♀ Female"
+
+                b.pillOther.setBackgroundResource(R.drawable.bg_gender_pill_unselected)
+                b.tvOtherText.setTextColor(Color.parseColor("#64748B"))
+                b.tvOtherText.text = "👥 Other"
+            }
+            "female" -> {
+                b.pillMale.setBackgroundResource(R.drawable.bg_gender_pill_unselected)
+                b.tvMaleText.setTextColor(Color.parseColor("#64748B"))
+                b.tvMaleText.text = "♂ Male"
+
+                b.pillFemale.setBackgroundResource(R.drawable.bg_gender_pill_selected)
+                b.tvFemaleText.setTextColor(Color.parseColor("#0D9488"))
+                b.tvFemaleText.text = "♀ Female  ✓"
+
+                b.pillOther.setBackgroundResource(R.drawable.bg_gender_pill_unselected)
+                b.tvOtherText.setTextColor(Color.parseColor("#64748B"))
+                b.tvOtherText.text = "👥 Other"
+            }
+            else -> {
+                b.pillMale.setBackgroundResource(R.drawable.bg_gender_pill_unselected)
+                b.tvMaleText.setTextColor(Color.parseColor("#64748B"))
+                b.tvMaleText.text = "♂ Male"
+
+                b.pillFemale.setBackgroundResource(R.drawable.bg_gender_pill_unselected)
+                b.tvFemaleText.setTextColor(Color.parseColor("#64748B"))
+                b.tvFemaleText.text = "♀ Female"
+
+                b.pillOther.setBackgroundResource(R.drawable.bg_gender_pill_selected)
+                b.tvOtherText.setTextColor(Color.parseColor("#0D9488"))
+                b.tvOtherText.text = "👥 Other  ✓"
+            }
+        }
+    }
+
     private fun loadExistingUserData() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
@@ -216,7 +271,7 @@ class CompleteProfileFragment : Fragment() {
                 }
                 val metaGender = metaData?.get("gender")?.toString()?.removeSurrounding("\"")
                 if (!metaGender.isNullOrBlank()) {
-                    _binding?.actvGender?.setText(metaGender, false)
+                    updateGenderSelection(metaGender)
                 }
                 val metaBlood = metaData?.get("blood_group")?.toString()?.removeSurrounding("\"")
                 if (!metaBlood.isNullOrBlank()) {
@@ -234,14 +289,38 @@ class CompleteProfileFragment : Fragment() {
                         if (localUser.phone.isNotBlank()) _binding?.etPhone?.setText(localUser.phone)
                         if (!localUser.dob.isNullOrBlank()) _binding?.etDob?.setText(localUser.dob)
                         if (!localUser.bloodGroup.isNullOrBlank()) _binding?.actvBloodType?.setText(localUser.bloodGroup, false)
-                        if (localUser.gender.isNotBlank()) _binding?.actvGender?.setText(localUser.gender, false)
+                        if (localUser.gender.isNotBlank()) updateGenderSelection(localUser.gender)
+                    }
 
-                        val photoPath = localUser.profilePhotoPath
-                        if (!photoPath.isNullOrBlank()) {
-                            val photoFile = File(photoPath)
-                            if (photoFile.exists()) {
-                                val bmp = BitmapFactory.decodeFile(photoFile.absolutePath)
-                                _binding?.ivProfilePhoto?.setImageBitmap(bmp)
+                    // Check profile photo in priority: userAvatarFile -> localUser.profilePhotoPath -> remote sync
+                    val userAvatarFile = File(requireContext().filesDir, "users/$currentUserId/profile_avatar.jpg")
+                    val localPath = localUser?.profilePhotoPath
+                    val resolvedFile = when {
+                        userAvatarFile.exists() -> userAvatarFile
+                        !localPath.isNullOrBlank() && File(localPath).exists() -> File(localPath)
+                        else -> null
+                    }
+
+                    if (resolvedFile != null) {
+                        val bmp = BitmapFactory.decodeFile(resolvedFile.absolutePath)
+                        if (bmp != null) {
+                            _binding?.ivProfilePhoto?.setImageBitmap(bmp)
+                            _binding?.tvTapToChangeText?.text = "Tap to change profile photo"
+                            selectedProfilePhotoUri = resolvedFile.absolutePath
+                        }
+                    } else if (session.user != null) {
+                        // Attempt sync from Supabase/Google avatar in background
+                        withContext(Dispatchers.IO) {
+                            com.mediguard.app.util.GoogleAvatarHelper.syncGoogleAvatarOnFirstLogin(requireContext(), session.user!!)
+                            if (userAvatarFile.exists()) {
+                                val bmp = BitmapFactory.decodeFile(userAvatarFile.absolutePath)
+                                if (bmp != null) {
+                                    withContext(Dispatchers.Main) {
+                                        _binding?.ivProfilePhoto?.setImageBitmap(bmp)
+                                        _binding?.tvTapToChangeText?.text = "Tap to change profile photo"
+                                        selectedProfilePhotoUri = userAvatarFile.absolutePath
+                                    }
+                                }
                             }
                         }
                     }
@@ -268,6 +347,7 @@ class CompleteProfileFragment : Fragment() {
                 if (file.exists()) {
                     val bmp = BitmapFactory.decodeFile(file.absolutePath)
                     binding.ivProfilePhoto.setImageBitmap(bmp)
+                    binding.tvTapToChangeText.text = "Tap to change profile photo"
                     selectedProfilePhotoUri = file.absolutePath
 
                     val session = SupabaseService.client.auth.currentSessionOrNull()
@@ -302,7 +382,7 @@ class CompleteProfileFragment : Fragment() {
 
         val tilNewPassword = TextInputLayout(context, null, com.google.android.material.R.attr.textInputOutlinedStyle).apply {
             hint = "New Password (min 6 characters)"
-            isPasswordVisibilityToggleEnabled = true
+            endIconMode = TextInputLayout.END_ICON_PASSWORD_TOGGLE
         }
         val etNewPassword = TextInputEditText(context).apply {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -311,7 +391,7 @@ class CompleteProfileFragment : Fragment() {
 
         val tilConfirmPassword = TextInputLayout(context, null, com.google.android.material.R.attr.textInputOutlinedStyle).apply {
             hint = "Confirm New Password"
-            isPasswordVisibilityToggleEnabled = true
+            endIconMode = TextInputLayout.END_ICON_PASSWORD_TOGGLE
         }
         val etConfirmPassword = TextInputEditText(context).apply {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD

@@ -271,11 +271,6 @@ class ChatFragment : Fragment() {
             "Choose from Gallery",
             "Browse Files (PDF / Documents)"
         )
-        val icons = intArrayOf(
-            android.R.drawable.ic_menu_camera,
-            android.R.drawable.ic_menu_gallery,
-            com.mediguard.app.R.drawable.ic_doc_report
-        )
 
         com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
             .setTitle("Attach to Chat")

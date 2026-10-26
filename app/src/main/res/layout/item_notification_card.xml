@@ -69,6 +69,20 @@
                 android:layout_marginStart="8dp"
                 android:background="@drawable/bg_circle_blue"
                 android:backgroundTint="#2563EB" />
+
+            <!-- Admin Delete Action -->
+            <ImageButton
+                android:id="@+id/btnDeleteNotif"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Delete broadcast notification"
+                android:padding="6dp"
+                android:src="@drawable/ic_trash"
+                android:visibility="gone"
+                app:tint="#EF4444"
+                tools:visibility="visible" />
         </LinearLayout>
 
         <TextView

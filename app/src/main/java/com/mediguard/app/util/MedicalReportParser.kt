@@ -1,3 +1,4 @@
+@file:Suppress("UNUSED_PARAMETER")
 package com.mediguard.app.util
 
 import com.mediguard.app.domain.model.LabFlag

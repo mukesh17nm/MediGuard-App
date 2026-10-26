@@ -139,8 +139,8 @@ class MoreFragment : Fragment() {
                     if (localUser != null) {
                         if (localUser.fullName.isNotBlank()) binding.tvProfileName.text = localUser.fullName
                         if (localUser.email.isNotBlank()) binding.tvProfileEmail.text = localUser.email
-                        val userAvatarFile = authUser?.id?.let { File(requireContext().filesDir, "users/$it/profile_avatar.jpg") }
-                        if (userAvatarFile != null && userAvatarFile.exists()) {
+                        val userAvatarFile = File(requireContext().filesDir, "users/${localUser.id}/profile_avatar.jpg")
+                        if (userAvatarFile.exists()) {
                             val bmp = BitmapFactory.decodeFile(userAvatarFile.absolutePath)
                             if (bmp != null) binding.ivProfilePhotoMore.setImageBitmap(bmp)
                         } else if (!localUser.profilePhotoPath.isNullOrBlank()) {
@@ -288,14 +288,46 @@ class MoreFragment : Fragment() {
         // Help & Support
         binding.menuHelp.setOnClickListener {
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Help & Support")
-                .setMessage("Frequently Asked Questions:\n\n" +
-                        "1. How do I schedule a dose?\n" +
-                        "Tap the '+' button or go to Medicines -> Add Medicine to configure daily reminder times.\n\n" +
-                        "2. How is my adherence calculated?\n" +
-                        "Adherence tracks doses taken on time against eligible doses (Taken + Missed). Pending doses within grace period are excluded.\n\n" +
-                        "3. Need technical assistance?\n" +
-                        "Contact support at support@mediguard.app")
+                .setTitle("💚 Help & Support")
+                .setMessage(
+                    "Welcome to MediGuard Support!\n\n" +
+
+                            "We're here to help you manage your medicines, understand prescriptions, and stay on track with your health.\n\n" +
+
+                            "💊 1. How do I add a medicine?\n" +
+                            "Go to the Medicines section and tap Add Medicine. Enter the medicine name, dosage, frequency, and duration, then save.\n\n" +
+
+                            "📄 2. How do I scan a prescription?\n" +
+                            "Open the prescription scanner and upload or capture a clear image of your prescription. MediGuard extracts readable information and prepares a summary for review. Always verify the extracted details against the original prescription.\n\n" +
+
+                            "⏰ 3. How do I set medicine reminders?\n" +
+                            "Configure your preferred reminder times when adding or editing a medicine. Allow notifications on your device to receive reminders.\n\n" +
+
+                            "🔔 4. Why didn't I receive a reminder?\n" +
+                            "Check your reminder schedule, notification permissions, notification volume, and battery restrictions. Make sure your medicine reminders are enabled.\n\n" +
+
+                            "🤖 5. What is MediGuard Talk?\n" +
+                            "MediGuard Talk helps explain general health and medicine-related information, including uses, possible side effects, and precautions. AI-generated answers may contain errors, so consult a qualified healthcare professional for medical decisions.\n\n" +
+
+                            "📋 6. Why is my prescription not appearing?\n" +
+                            "Check your internet connection and account sign-in status. Allow cloud synchronization to finish. If the document is still unavailable, contact support.\n\n" +
+
+                            "🔐 7. Is my health information private?\n" +
+                            "MediGuard is designed to protect personal health information using account-based access and security controls. Never share your password or authentication tokens.\n\n" +
+
+                            "🩺 8. Can I save medicines without reminders?\n" +
+                            "Yes. If the option is available, save your medicine details without setting reminders and configure them later.\n\n" +
+
+                            "⚕️ MEDICINE SAFETY\n" +
+                            "Always follow your doctor's prescription. Verify unclear medicine names and dosages with your doctor or pharmacist. Do not change your treatment based solely on AI-generated information.\n\n" +
+
+                            "📩 NEED MORE HELP?\n" +
+                            "Contact: support@mediguard.app\n\n" +
+
+                            "💚 MediGuard — Your Medicines. Your Reminders. Your Health, Organized.\n\n" +
+
+                            "Disclaimer: MediGuard provides medication-management tools and general health information. It does not replace professional medical advice, diagnosis, or treatment."
+                )
                 .setPositiveButton("Close", null)
                 .show()
         }
@@ -303,10 +335,45 @@ class MoreFragment : Fragment() {
         // About MediGuard
         binding.menuAbout.setOnClickListener {
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("About MediGuard")
-                .setMessage("MediGuard v1.2.0\n\n" +
-                        "A smart medication management companion with verified adherence tracking, OCR prescription scanning, offline-first synchronization, and secure account isolation.\n\n" +
-                        "All medical data is protected with row-level security and local device encryption.")
+                .setTitle("💚 About MediGuard")
+                .setMessage(
+                    "MediGuard v1.2.0\n\n" +
+
+                            "🌿 YOUR PERSONAL MEDICATION COMPANION\n" +
+                            "MediGuard helps you organize medicines, manage reminders, understand prescriptions, and access health information in one convenient place.\n\n" +
+
+                            "✨ KEY FEATURES\n\n" +
+
+                            "💊 Smart Medicine Management\n" +
+                            "Organize your medicines and keep dosage instructions and medication details accessible.\n\n" +
+
+                            "⏰ Personalized Reminders\n" +
+                            "Configure medicine reminders to help you follow your prescribed schedule.\n\n" +
+
+                            "📄 AI-Assisted Prescription Scanning\n" +
+                            "Extract readable information from prescriptions and review medicine details in an organized report.\n\n" +
+
+                            "🩺 Prescription Insights\n" +
+                            "Understand available medicine information, uses, potential side effects, and precautions. Verify uncertain details with a healthcare professional.\n\n" +
+
+                            "🤖 MediGuard Talk\n" +
+                            "Explore medicine-related questions and general health information with AI assistance.\n\n" +
+
+                            "📋 Prescription History\n" +
+                            "Access saved prescription reports and their available details.\n\n" +
+
+                            "🔐 Privacy & Security\n" +
+                            "MediGuard uses account-based access and configured security controls to help protect personal health information. Actual protection depends on the app's implementation and configuration.\n\n" +
+
+                            "🎯 OUR MISSION\n" +
+                            "To make medication management simpler, more organized, and easier to understand through responsible technology.\n\n" +
+
+                            "⚕️ MEDICAL DISCLAIMER\n" +
+                            "MediGuard provides medication-management tools and general health information. AI and prescription scanning may make mistakes. Always verify medicine names, dosages, and treatment instructions with your doctor or pharmacist. MediGuard does not replace professional medical advice, diagnosis, or treatment.\n\n" +
+
+                            "💚 MediGuard\n" +
+                            "Your Medicines. Your Reminders. Your Health, Organized."
+                )
                 .setPositiveButton("OK", null)
                 .show()
         }
@@ -619,11 +686,26 @@ class MoreFragment : Fragment() {
             .show()
     }
 
+    private val promoMessage = """
+        💚 Meet MediGuard – Your Personal Medication Companion!
+
+        💊 Smart Medicine Management
+        ⏰ Personalized Medicine Reminders
+        📄 AI-Assisted Prescription Scanning
+        🤖 MediGuard Talk – AI Health Assistant
+        📋 Prescription History
+
+        Your medicines. Your reminders. Your health, organized!
+
+        📲 Install the attached MediGuard APK on your Android device.
+
+        ⚕️ MediGuard provides medication-management tools and general health information. Always verify medical instructions with a healthcare professional.
+    """.trimIndent()
+
     private fun shareAppApk() {
         try {
             val appInfo = requireContext().applicationInfo
             val sourceApk = File(appInfo.sourceDir)
-            val splits = appInfo.splitSourceDirs
 
             if (!sourceApk.exists()) {
                 Toast.makeText(requireContext(), "APK file not found on device", Toast.LENGTH_SHORT).show()
@@ -632,24 +714,6 @@ class MoreFragment : Fragment() {
 
             val apkSizeMb = sourceApk.length() / (1024.0 * 1024.0)
             val formattedSize = String.format(Locale.US, "%.1f MB", apkSizeMb)
-
-            if (!splits.isNullOrEmpty()) {
-                MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("Developer Split APK ($formattedSize)")
-                    .setMessage(
-                        "This installation was deployed via Android Studio split debugging ($formattedSize base + splits).\n\n" +
-                        "If you send this split file, other phones may fail with 'App not installed' because it lacks the architecture splits.\n\n" +
-                        "To share an APK that installs on all phones:\n" +
-                        "• Share the full standalone app-debug.apk (54-56 MB) from your build folder: app/build/outputs/apk/debug/app-debug.apk\n" +
-                        "• Or install that app-debug.apk directly onto this phone first."
-                    )
-                    .setPositiveButton("Share Anyway") { _, _ ->
-                        dispatchShareApk(sourceApk, formattedSize)
-                    }
-                    .setNegativeButton("Cancel", null)
-                    .show()
-                return
-            }
 
             dispatchShareApk(sourceApk, formattedSize)
         } catch (e: Exception) {
@@ -665,17 +729,26 @@ class MoreFragment : Fragment() {
             "${requireContext().packageName}.fileprovider",
             cacheApk
         )
+
+        // Automatically copy promo text to clipboard so it's always available to paste
+        try {
+            val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            val clip = android.content.ClipData.newPlainText("MediGuard Promo", promoMessage)
+            clipboard.setPrimaryClip(clip)
+        } catch (_: Exception) {}
+
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "application/vnd.android.package-archive"
             putExtra(Intent.EXTRA_STREAM, apkUri)
-            putExtra(Intent.EXTRA_SUBJECT, "MediGuard App ($formattedSize)")
-            putExtra(
-                Intent.EXTRA_TEXT,
-                "Download & install MediGuard ($formattedSize) - Smart Medicine & Prescription Health Assistant!\n\n(Tip: If updating from an earlier test build, uninstall the old version first if prompted)."
-            )
+            putExtra(Intent.EXTRA_SUBJECT, "Meet MediGuard – Your Personal Medication Companion")
+            putExtra(Intent.EXTRA_TEXT, promoMessage)
+            putExtra(Intent.EXTRA_TITLE, "MediGuard ($formattedSize)")
+            clipData = android.content.ClipData.newUri(requireContext().contentResolver, "MediGuard APK", apkUri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        startActivity(Intent.createChooser(intent, "Share MediGuard APK ($formattedSize)"))
+
+        val chooser = Intent.createChooser(intent, "Share MediGuard ($formattedSize)")
+        startActivity(chooser)
     }
 
     private fun stopAudioPreview() {

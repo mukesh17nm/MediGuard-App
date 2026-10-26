@@ -28,8 +28,7 @@ class DocumentRepositoryImpl(private val context: Context) : DocumentRepository 
             val objectPath = "$userId/$uuid/$fileName"
             val mimeType = if (fileName.endsWith(".pdf", ignoreCase = true)) "application/pdf" else "image/jpeg"
 
-            var syncStatus = "PENDING_INSERT"
-            if (userId != "guest") {
+            val syncStatus = if (userId != "guest") {
                 try {
                     val bytes = inputStream.readBytes()
                     // 1. Upload file binary to Supabase Storage bucket 'prescriptions'
@@ -48,15 +47,15 @@ class DocumentRepositoryImpl(private val context: Context) : DocumentRepository 
                         updatedAt = nowIso
                     )
                     client.postgrest["documents"].upsert(dto)
-                    syncStatus = "SYNCED"
+                    "SYNCED"
                 } catch (e: Exception) {
                     // Safe diagnostic logging: do not log medical text or tokens
                     android.util.Log.w("DocumentRepository", "Prescription cloud upload deferred: ${e.message?.take(80)}")
-                    syncStatus = "PENDING_INSERT"
                     com.mediguard.app.data.sync.SyncManager.triggerImmediateSync(context)
+                    "PENDING_INSERT"
                 }
             } else {
-                syncStatus = "LOCAL_ONLY"
+                "LOCAL_ONLY"
             }
 
             // Persist locally in Room database with local file reference for background sync / offline access
@@ -137,7 +136,7 @@ class DocumentRepositoryImpl(private val context: Context) : DocumentRepository 
 
                 if (userId != "guest") {
                     runCatching {
-                        val remotePath = doc.objectPath ?: "$userId/${doc.id}/${doc.fileName}"
+                        val remotePath = doc.objectPath.ifBlank { "$userId/${doc.id}/${doc.fileName}" }
                         bucket.delete(remotePath)
                     }
                     runCatching {
@@ -164,7 +163,7 @@ class DocumentRepositoryImpl(private val context: Context) : DocumentRepository 
                 runCatching { java.io.File(context.cacheDir, "prescriptions/${doc.fileName}").delete() }
                 if (userId != "guest") {
                     runCatching {
-                        val remotePath = doc.objectPath ?: "$userId/${doc.id}/${doc.fileName}"
+                        val remotePath = doc.objectPath.ifBlank { "$userId/${doc.id}/${doc.fileName}" }
                         bucket.delete(remotePath)
                     }
                 }

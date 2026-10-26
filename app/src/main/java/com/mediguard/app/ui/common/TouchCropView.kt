@@ -79,7 +79,7 @@ class TouchCropView @JvmOverloads constructor(
     }
 
     fun rotate90() {
-        val bmp = sourceBitmap ?: return
+        if (sourceBitmap == null) return
         val centerX = cropWindow.centerX()
         val centerY = cropWindow.centerY()
         drawMatrix.postRotate(90f, centerX, centerY)

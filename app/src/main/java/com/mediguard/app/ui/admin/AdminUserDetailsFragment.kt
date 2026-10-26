@@ -94,6 +94,27 @@ class AdminUserDetailsFragment : Fragment() {
             findNavController().popBackStack()
         }
 
+        binding.btnDetailsMore.setOnClickListener { view ->
+            val popup = androidx.appcompat.widget.PopupMenu(requireContext(), view)
+            popup.menu.add(0, 1, 0, "Change User Role")
+            popup.menu.add(0, 2, 1, if (currentUserProfile?.isSuspended == true) "Reactivate Account" else "Suspend Account")
+            popup.menu.add(0, 3, 2, "Send Password Reset Email")
+            popup.menu.add(0, 4, 3, "Refresh Data")
+            popup.setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    1 -> binding.btnActionChangeRole.performClick()
+                    2 -> binding.btnActionSuspend.performClick()
+                    3 -> binding.btnActionResetPassword.performClick()
+                    4 -> {
+                        adminViewModel.loadUserDetails(currentUserId)
+                        Toast.makeText(requireContext(), "Refreshing details...", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                true
+            }
+            popup.show()
+        }
+
         binding.btnActionChangeRole.setOnClickListener {
             currentUserProfile?.let { user ->
                 AdminChangeRoleBottomSheet.newInstance(

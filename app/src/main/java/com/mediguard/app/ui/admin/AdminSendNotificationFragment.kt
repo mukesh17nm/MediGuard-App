@@ -39,6 +39,10 @@ class AdminSendNotificationFragment : Fragment() {
             findNavController().popBackStack()
         }
 
+        binding.btnViewBroadcastHistory.setOnClickListener {
+            findNavController().navigate(R.id.action_admin_send_notification_to_notifications)
+        }
+
         binding.btnSubmitBroadcast.setOnClickListener {
             validateAndSubmit()
         }
@@ -65,12 +69,14 @@ class AdminSendNotificationFragment : Fragment() {
         val audience = when (binding.rgTargetAudience.checkedRadioButtonId) {
             R.id.rbAudiencePatients -> "PATIENTS"
             R.id.rbAudienceAdmins -> "ADMINS"
+            R.id.rbAudienceAll -> "ALL"
             else -> "ALL"
         }
 
         val category = when (binding.rgCategory.checkedRadioButtonId) {
             R.id.rbCategoryMaintenance -> "MAINTENANCE"
             R.id.rbCategoryAlert -> "IMPORTANT"
+            R.id.rbCategoryGeneral -> "GENERAL"
             else -> "GENERAL"
         }
 

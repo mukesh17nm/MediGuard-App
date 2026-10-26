@@ -352,7 +352,7 @@ class ReminderManager(private val context: Context) {
         medicineName: String? = null,
         doseInfo: String? = null,
         followUpIndex: Int,
-        delayMinutes: Long = 30L
+        delayMinutes: Long = 15L
     ): Boolean {
         val normalizedTime = com.mediguard.app.util.TimeParser.normalizeTime12H(timeOfDay)
         val intent = Intent(context, ReminderReceiver::class.java).apply {
@@ -417,7 +417,7 @@ class ReminderManager(private val context: Context) {
             listOf("Morning", "Afternoon", "Evening", "Night", "08:00", "12:00", "18:00", "20:00", "21:00")
         }
         for (t in times) {
-            for (idx in 1..2) {
+            for (idx in 1..4) {
                 val reqCode = getFollowUpRequestCode(medicineId, t, idx)
                 val intent = Intent(context, ReminderReceiver::class.java).apply {
                     action = ACTION_REMINDER_ALARM

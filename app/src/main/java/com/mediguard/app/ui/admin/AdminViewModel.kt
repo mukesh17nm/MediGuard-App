@@ -399,6 +399,24 @@ class AdminViewModel(
         }
     }
 
+    fun deleteBroadcastNotification(notificationId: String, onComplete: ((Boolean) -> Unit)? = null) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            adminRepository.deleteBroadcastNotification(notificationId)
+                .onSuccess {
+                    _notificationsList.value = _notificationsList.value.filter { it.id != notificationId }
+                    _messageEvent.emit("Broadcast notification deleted")
+                    refreshUnreadBadge()
+                    onComplete?.invoke(true)
+                }
+                .onFailure {
+                    _messageEvent.emit("Failed to delete notification: ${sanitizeErrorMessage(it)}")
+                    onComplete?.invoke(false)
+                }
+            _isLoading.value = false
+        }
+    }
+
     fun loadReports(filterUserId: String? = null) {
         viewModelScope.launch {
             _isLoading.value = true

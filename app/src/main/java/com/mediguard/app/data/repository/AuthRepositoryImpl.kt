@@ -216,6 +216,7 @@ class AuthRepositoryImpl(private val context: android.content.Context) : AuthRep
                     token = cleanToken
                 )
             } catch (firstError: Exception) {
+                @Suppress("DEPRECATION")
                 if (isSignup) {
                     auth.verifyEmailOtp(
                         type = OtpType.Email.SIGNUP,

@@ -194,7 +194,7 @@ class AdminReportsFragment : Fragment() {
                     1 -> {
                         append("Timestamp,Event,Session ID,Platform,Device Info,City\n")
                         adminViewModel.loginActivityReport.value.forEach {
-                            append("\"${it.createdAt}\",\"${it.eventType}\",\"${it.sessionId ?: ""}\",\"${it.platform ?: ""}\",\"${it.deviceInfo ?: ""}\",\"${it.city ?: ""}\"\n")
+                            append("\"${it.createdAt}\",\"${it.eventType}\",\"${it.sessionId}\",\"${it.platform}\",\"${it.deviceInfo ?: ""}\",\"${it.city ?: ""}\"\n")
                         }
                     }
                     else -> {

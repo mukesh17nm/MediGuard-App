@@ -419,7 +419,11 @@
         android:id="@+id/nav_admin_send_notification"
         android:name="com.mediguard.app.ui.admin.AdminSendNotificationFragment"
         android:label="Send Broadcast"
-        tools:layout="@layout/fragment_admin_send_notification" />
+        tools:layout="@layout/fragment_admin_send_notification">
+        <action
+            android:id="@+id/action_admin_send_notification_to_notifications"
+            app:destination="@id/nav_notifications" />
+    </fragment>
 
     <fragment
         android:id="@+id/nav_notifications"

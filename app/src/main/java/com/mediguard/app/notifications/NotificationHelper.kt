@@ -115,6 +115,50 @@ class NotificationHelper(private val context: Context) {
         )
     }
 
+    fun showBroadcastNotification(title: String, message: String, category: String = "GENERAL", notifId: Int = (System.currentTimeMillis() % 100000).toInt()) {
+        val channelId = NotificationSoundManager.getActiveChannelId(context)
+        val activeSoundUri = NotificationSoundManager.getActiveSoundUri(context)
+        val soundMode = NotificationSoundManager.getSoundMode(context)
+        val isSilent = soundMode == NotificationSoundManager.SILENT
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            putExtra("OPEN_ANNOUNCEMENT", true)
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            notifId,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val prefix = when (category.uppercase()) {
+            "IMPORTANT", "ALERT" -> "⚠️ MediGuard Alert"
+            "MAINTENANCE" -> "🛠️ MediGuard Notice"
+            "NEW_FEATURE" -> "✨ MediGuard Update"
+            else -> "📢 MediGuard"
+        }
+
+        val builder = NotificationCompat.Builder(context, channelId)
+            .setSmallIcon(R.drawable.ic_notification_bell)
+            .setContentTitle("$prefix: $title")
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+
+        if (!isSilent) {
+            builder.setSound(activeSoundUri)
+            builder.setVibrate(longArrayOf(0, 400, 200, 400))
+            builder.setDefaults(NotificationCompat.DEFAULT_LIGHTS)
+        }
+
+        notificationManager.notify(notifId, builder.build())
+    }
+
     companion object {
         const val CHANNEL_ID = NotificationSoundManager.CHANNEL_ID_DEFAULT
     }

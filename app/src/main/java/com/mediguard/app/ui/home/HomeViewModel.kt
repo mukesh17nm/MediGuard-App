@@ -115,7 +115,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             val endOfDay = today.timeInMillis
 
             // Auto-generate today doses for active medicines if not yet present
-            ensureTodayDoses(currentUserId, startOfDay, endOfDay)
+            ensureTodayDoses(currentUserId)
 
             doseHistoryDao.getHistoryForDate(currentUserId, startOfDay, endOfDay).collect { histories ->
                 val items = mutableListOf<DoseItem>()
@@ -135,7 +135,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private suspend fun ensureTodayDoses(currentUserId: String, startOfDay: Long, endOfDay: Long) {
+    private suspend fun ensureTodayDoses(currentUserId: String) {
         try {
             val now = System.currentTimeMillis()
             val activeMeds = medicineDao.getAllMedicinesList(currentUserId)

@@ -4,178 +4,366 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface"
-    android:padding="24dp">
+    android:background="#F8FAFC">
+
+    <!-- Bottom Background Wave with ECG Line -->
+    <ImageView
+        android:id="@+id/ivBottomWave"
+        android:layout_width="match_parent"
+        android:layout_height="120dp"
+        android:scaleType="fitXY"
+        android:src="@drawable/img_otp_bottom_wave"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="parent" />
 
     <!-- Back Button -->
     <ImageButton
         android:id="@+id/btnBack"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="12dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:src="@android:drawable/ic_menu_revert"
-        app:tint="?attr/colorOnSurface"
+        android:tint="#0F172A"
         android:contentDescription="Back"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Icon Badge -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/cardIcon"
-        android:layout_width="72dp"
-        android:layout_height="72dp"
-        android:layout_marginTop="24dp"
-        app:cardCornerRadius="36dp"
-        app:cardBackgroundColor="?attr/colorPrimaryContainer"
-        app:cardElevation="0dp"
-        app:strokeWidth="0dp"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/btnBack">
-
-        <ImageView
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_gravity="center"
-            android:src="@android:drawable/ic_dialog_email"
-            app:tint="?attr/colorPrimary"
-            android:contentDescription="Email Icon" />
-    </com.google.android.material.card.MaterialCardView>
-
-    <TextView
-        android:id="@+id/tvOtpTitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:text="Verify Your Email"
-        android:textSize="26sp"
-        android:textColor="#1A1A2E"
-        android:fontFamily="sans-serif-medium"
-        android:textStyle="bold"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/cardIcon" />
-
-    <TextView
-        android:id="@+id/tvOtpSubtitle"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Enter the 6-digit verification code sent to your email address."
-        android:textSize="14sp"
-        android:lineSpacingExtra="4dp"
-        android:textColor="#757575"
-        android:fontFamily="sans-serif"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/tvOtpTitle" />
-
-    <!-- Card OTP -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/cardOtp"
+    <!-- Scrollable Content to ensure accessibility on all screen sizes -->
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="28dp"
-        app:cardBackgroundColor="#F8FAFC"
-        app:cardCornerRadius="20dp"
-        app:cardElevation="0dp"
-        app:strokeColor="#E2E8F0"
-        app:strokeWidth="1dp"
-        app:layout_constraintTop_toBottomOf="@+id/tvOtpSubtitle">
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        app:layout_constraintTop_toBottomOf="@id/btnBack"
+        app:layout_constraintBottom_toBottomOf="parent">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="24dp">
+            android:gravity="center_horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="48dp">
 
-            <com.google.android.material.textfield.TextInputLayout
+            <!-- 3D Envelope Header Illustration -->
+            <ImageView
+                android:id="@+id/ivEnvelopeHeader"
+                android:layout_width="match_parent"
+                android:layout_height="170dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/img_otp_envelope_header"
+                android:contentDescription="Email Verification" />
+
+            <!-- Title -->
+            <TextView
+                android:id="@+id/tvOtpTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Email OTP Sign-In"
+                android:textColor="#0F172A"
+                android:textSize="26sp"
+                android:fontFamily="sans-serif-medium"
+                android:textStyle="bold" />
+
+            <!-- Subtitle -->
+            <TextView
+                android:id="@+id/tvOtpSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Enter the verification code sent to"
+                android:textColor="#64748B"
+                android:textSize="14sp"
+                android:fontFamily="sans-serif" />
+
+            <!-- Email Chip Pill -->
+            <LinearLayout
+                android:id="@+id/layoutEmailBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_email_chip_pill"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_input_email"
+                    android:tint="#0D9488"
+                    android:contentDescription="Email Icon" />
+
+                <TextView
+                    android:id="@+id/tvEmailBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="user@email.com"
+                    android:textColor="#0F766E"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium" />
+            </LinearLayout>
+
+            <!-- Card Container for OTP Input -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardOtp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Verification Code"
-                app:boxCornerRadiusTopStart="14dp"
-                app:boxCornerRadiusTopEnd="14dp"
-                app:boxCornerRadiusBottomStart="14dp"
-                app:boxCornerRadiusBottomEnd="14dp"
-                app:boxStrokeColor="#00695C"
-                app:hintTextColor="#00695C"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                android:layout_marginTop="20dp"
+                app:cardBackgroundColor="#FFFFFF"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="2dp"
+                app:strokeColor="#E2E8F0"
+                app:strokeWidth="1dp">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etOtp"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="number"
-                    android:maxLength="8"
-                    android:gravity="center"
-                    android:letterSpacing="0.25"
-                    android:textSize="22sp"
-                    android:textStyle="bold"
-                    android:textColor="#1A1A2E" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:orientation="vertical"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="18dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnVerify"
-                style="@style/Widget.Material3.Button"
+                    <!-- Verification Header Inside Card -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingHorizontal="4dp">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            app:cardCornerRadius="17dp"
+                            app:cardBackgroundColor="#CCFBF1"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_check_circle_teal"
+                                android:tint="#0D9488"
+                                android:contentDescription="Verified" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="12dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Verification Code"
+                                android:textColor="#0F172A"
+                                android:textSize="15sp"
+                                android:fontFamily="sans-serif-medium"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Enter the 6-digit code sent to your email"
+                                android:textColor="#64748B"
+                                android:textSize="12sp"
+                                android:fontFamily="sans-serif" />
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                    <!-- 6 Digit Input Boxes Row (Scales cleanly across all screen sizes) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:orientation="horizontal"
+                        android:gravity="center">
+
+                        <EditText
+                            android:id="@+id/etOtp1"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_weight="1"
+                            android:layout_marginHorizontal="3dp"
+                            android:background="@drawable/bg_otp_digit_box"
+                            android:gravity="center"
+                            android:inputType="number"
+                            android:imeOptions="actionNext"
+                            android:textColor="#0F172A"
+                            android:textSize="22sp"
+                            android:textStyle="bold"
+                            android:fontFamily="sans-serif-medium" />
+
+                        <EditText
+                            android:id="@+id/etOtp2"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_weight="1"
+                            android:layout_marginHorizontal="3dp"
+                            android:background="@drawable/bg_otp_digit_box"
+                            android:gravity="center"
+                            android:inputType="number"
+                            android:imeOptions="actionNext"
+                            android:textColor="#0F172A"
+                            android:textSize="22sp"
+                            android:textStyle="bold"
+                            android:fontFamily="sans-serif-medium" />
+
+                        <EditText
+                            android:id="@+id/etOtp3"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_weight="1"
+                            android:layout_marginHorizontal="3dp"
+                            android:background="@drawable/bg_otp_digit_box"
+                            android:gravity="center"
+                            android:inputType="number"
+                            android:imeOptions="actionNext"
+                            android:textColor="#0F172A"
+                            android:textSize="22sp"
+                            android:textStyle="bold"
+                            android:fontFamily="sans-serif-medium" />
+
+                        <EditText
+                            android:id="@+id/etOtp4"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_weight="1"
+                            android:layout_marginHorizontal="3dp"
+                            android:background="@drawable/bg_otp_digit_box"
+                            android:gravity="center"
+                            android:inputType="number"
+                            android:imeOptions="actionNext"
+                            android:textColor="#0F172A"
+                            android:textSize="22sp"
+                            android:textStyle="bold"
+                            android:fontFamily="sans-serif-medium" />
+
+                        <EditText
+                            android:id="@+id/etOtp5"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_weight="1"
+                            android:layout_marginHorizontal="3dp"
+                            android:background="@drawable/bg_otp_digit_box"
+                            android:gravity="center"
+                            android:inputType="number"
+                            android:imeOptions="actionNext"
+                            android:textColor="#0F172A"
+                            android:textSize="22sp"
+                            android:textStyle="bold"
+                            android:fontFamily="sans-serif-medium" />
+
+                        <EditText
+                            android:id="@+id/etOtp6"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_weight="1"
+                            android:layout_marginHorizontal="3dp"
+                            android:background="@drawable/bg_otp_digit_box"
+                            android:gravity="center"
+                            android:inputType="number"
+                            android:imeOptions="actionDone"
+                            android:textColor="#0F172A"
+                            android:textSize="22sp"
+                            android:textStyle="bold"
+                            android:fontFamily="sans-serif-medium" />
+
+                    </LinearLayout>
+
+                    <!-- Verify & Continue Button -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnVerify"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:layout_marginTop="24dp"
+                        android:background="@drawable/bg_verify_gradient_btn"
+                        android:text="Verify &amp; Continue  →"
+                        android:textColor="#FFFFFF"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
+                        app:backgroundTint="@null"
+                        app:cornerRadius="27dp"
+                        app:elevation="3dp" />
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Resend Section -->
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginTop="24dp"
-                android:text="Verify &amp; Continue"
-                android:textColor="#FFFFFF"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:fontFamily="sans-serif-medium"
-                app:backgroundTint="#00695C"
-                app:cornerRadius="50dp"
-                app:elevation="2dp" />
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="#E2E8F0" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="12dp"
+                        android:text="Didn't receive the code?"
+                        android:textColor="#64748B"
+                        android:textSize="13sp"
+                        android:fontFamily="sans-serif" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="#E2E8F0" />
+                </LinearLayout>
+
+                <!-- Resend Code Button -->
+                <TextView
+                    android:id="@+id/tvResendBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_resend_code_pill"
+                    android:paddingHorizontal="22dp"
+                    android:paddingVertical="9dp"
+                    android:text="🔄  Resend Code"
+                    android:textColor="#0D9488"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium" />
+
+                <!-- Countdown Text -->
+                <TextView
+                    android:id="@+id/tvResendCountdown"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Wait 60s before requesting again"
+                    android:textColor="#64748B"
+                    android:textSize="13sp"
+                    android:fontFamily="sans-serif" />
+
+            </LinearLayout>
 
         </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-    <!-- Resend Countdown / Action -->
-    <LinearLayout
-        android:id="@+id/layoutResend"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:layout_marginTop="24dp"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/cardOtp">
-
-        <TextView
-            android:id="@+id/tvResendLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Didn't receive the code? "
-            android:textSize="14sp"
-            android:textColor="#757575"
-            android:fontFamily="sans-serif" />
-
-        <TextView
-            android:id="@+id/tvResendBtn"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Resend Code"
-            android:textSize="14sp"
-            android:textColor="#00695C"
-            android:textStyle="bold"
-            android:fontFamily="sans-serif-medium"
-            android:clickable="true"
-            android:focusable="true" />
-    </LinearLayout>
-
-    <TextView
-        android:id="@+id/tvResendCountdown"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text=""
-        android:textSize="13sp"
-        android:textColor="#9E9E9E"
-        android:fontFamily="sans-serif"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/layoutResend" />
+    </androidx.core.widget.NestedScrollView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

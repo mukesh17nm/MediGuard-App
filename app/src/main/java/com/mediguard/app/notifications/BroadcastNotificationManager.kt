@@ -1,0 +1,77 @@
+package com.mediguard.app.notifications
+
+import android.content.Context
+import com.mediguard.app.data.remote.SupabaseService
+import com.mediguard.app.data.remote.dto.BroadcastNotificationDto
+import io.github.jan.supabase.gotrue.auth
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+object BroadcastNotificationManager {
+    private const val PREFS_NAME = "mediguard_broadcast_prefs"
+    private const val KEY_ALERTED_IDS = "alerted_broadcast_ids"
+
+    suspend fun checkAndDeliverBroadcasts(context: Context) = withContext(Dispatchers.IO) {
+        try {
+            val session = SupabaseService.client.auth.currentSessionOrNull() ?: return@withContext
+            val userId = session.user?.id ?: return@withContext
+
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val alertedIds = prefs.getStringSet(KEY_ALERTED_IDS, emptySet())?.toMutableSet() ?: mutableSetOf()
+
+            val broadcasts = SupabaseService.client.postgrest["broadcast_notifications"]
+                .select {
+                    filter {
+                        eq("status", "SENT")
+                    }
+                    order("created_at", order = Order.DESCENDING)
+                    limit(15)
+                }
+                .decodeList<BroadcastNotificationDto>()
+
+            val helper = NotificationHelper(context)
+            var newAlertDelivered = false
+
+            // If a broadcast was deleted by an admin, dismiss its system notification immediately
+            val activeNotifIds = broadcasts.mapNotNull { it.id }.toSet()
+            val notifManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+            val staleIds = alertedIds.filter { !activeNotifIds.contains(it) }
+            if (staleIds.isNotEmpty()) {
+                for (staleId in staleIds) {
+                    notifManager?.cancel(Math.abs(staleId.hashCode()))
+                    alertedIds.remove(staleId)
+                }
+                prefs.edit().putStringSet(KEY_ALERTED_IDS, alertedIds).apply()
+            }
+
+            for (b in broadcasts) {
+                val notifId = b.id ?: continue
+                if (alertedIds.contains(notifId)) continue
+                if (b.createdBy == userId) continue
+
+                val audience = b.targetAudience.uppercase()
+                // Alert if broadcast is for all users or patients specifically
+                if (audience == "ALL" || audience == "PATIENTS") {
+                    withContext(Dispatchers.Main) {
+                        helper.showBroadcastNotification(
+                            title = b.title,
+                            message = b.message,
+                            category = b.category,
+                            notifId = Math.abs(notifId.hashCode())
+                        )
+                    }
+                    alertedIds.add(notifId)
+                    newAlertDelivered = true
+                }
+            }
+
+            if (newAlertDelivered) {
+                prefs.edit().putStringSet(KEY_ALERTED_IDS, alertedIds).apply()
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("BroadcastNotifManager", "Error checking broadcast notifications: ${e.message}")
+        }
+    }
+}

@@ -351,6 +351,13 @@ class SyncWorker(
                     }
                 }
 
+                // --- 7. ADMIN BROADCAST NOTIFICATIONS DELIVERY WITH SOUND ---
+                try {
+                    com.mediguard.app.notifications.BroadcastNotificationManager.checkAndDeliverBroadcasts(applicationContext)
+                } catch (e: Exception) {
+                    android.util.Log.w("SyncWorker", "Broadcast notification sync check failed: ${e.message}")
+                }
+
                 if (syncErrors) {
                     if (runAttemptCount < 3) return@withLock Result.retry() else return@withLock Result.failure()
                 } else {
