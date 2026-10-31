@@ -59,6 +59,18 @@
                     android:textColor="#9CA3AF"
                     android:textSize="11sp"
                     tools:text="Today at 10:30 AM" />
+
+                <TextView
+                    android:id="@+id/tvAudienceTag"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="#0D9488"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    tools:text="👤 Direct to Patient"
+                    tools:visibility="visible" />
             </LinearLayout>
 
             <!-- Unread Blue Dot -->

@@ -37,4 +37,5 @@ interface AdminRepository {
     suspend fun getAdminChatUsers(): Result<List<com.mediguard.app.data.remote.dto.AdminChatUserSummary>>
     suspend fun getAdminChatMessages(targetUserId: String, limit: Int = 100): Result<List<com.mediguard.app.data.remote.dto.MessageDto>>
     suspend fun logAdminContentAccess(targetUserId: String, contentType: String, resourceId: String, reason: String, outcome: String = "SUCCESS"): Result<String>
+    suspend fun deleteUserAccount(userId: String, reason: String = "Deleted by administrator"): Result<Unit>
 }

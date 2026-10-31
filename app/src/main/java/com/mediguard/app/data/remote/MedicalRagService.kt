@@ -65,6 +65,25 @@ open class MedicalRagService(
         prescriptionContext: String? = null,
         imageBytes: ByteArray? = null,
         imageMimeType: String = "image/jpeg"
+    ): Result<RagChatResponse> = queryMedicalChat(
+        question = question,
+        authToken = authToken,
+        prescriptionContext = prescriptionContext,
+        imageBytes = imageBytes,
+        imageMimeType = imageMimeType,
+        conversationHistory = emptyList()
+    )
+
+    /**
+     * Sends a clinical question with optional multi-turn conversation history.
+     */
+    open suspend fun queryMedicalChat(
+        question: String,
+        authToken: String? = null,
+        prescriptionContext: String? = null,
+        imageBytes: ByteArray? = null,
+        imageMimeType: String = "image/jpeg",
+        conversationHistory: List<Pair<String, Boolean>> = emptyList()
     ): Result<RagChatResponse> = withContext(Dispatchers.IO) {
         // If discussing a prescription or analyzing an image, use multimodal Gemini Direct
         if (!prescriptionContext.isNullOrBlank() || (imageBytes != null && imageBytes.isNotEmpty())) {
@@ -72,13 +91,17 @@ open class MedicalRagService(
                 question = question,
                 prescriptionContext = prescriptionContext,
                 imageBytes = imageBytes,
-                imageMimeType = imageMimeType
+                imageMimeType = imageMimeType,
+                conversationHistory = conversationHistory
             )
         }
         // If Gemini API Key is available, query Gemini Direct immediately.
         // This delivers fast responses in 1-2 seconds (eliminating the ~8-10s sequential wait).
         if (hasGeminiKey) {
-            val directResult = queryGeminiDirect(question = question)
+            val directResult = queryGeminiDirect(
+                question = question,
+                conversationHistory = conversationHistory
+            )
             if (directResult.isSuccess) {
                 return@withContext directResult
             }
@@ -94,7 +117,10 @@ open class MedicalRagService(
                 (!edgeResponse.is_grounded && !edgeResponse.requires_emergency && edgeResponse.sources.isEmpty())
             )) {
                 logI(TAG, "Edge function returned insufficient evidence or ungrounded answer. Falling back to Gemini Direct...")
-                val geminiResult = queryGeminiDirect(question = question)
+                val geminiResult = queryGeminiDirect(
+                    question = question,
+                    conversationHistory = conversationHistory
+                )
                 if (geminiResult.isSuccess) {
                     return@withContext geminiResult
                 }
@@ -172,7 +198,8 @@ open class MedicalRagService(
         question: String,
         prescriptionContext: String? = null,
         imageBytes: ByteArray? = null,
-        imageMimeType: String = "image/jpeg"
+        imageMimeType: String = "image/jpeg",
+        conversationHistory: List<Pair<String, Boolean>> = emptyList()
     ): Result<RagChatResponse> = withContext(Dispatchers.IO) {
         val key = geminiApiKey.trim().removeSurrounding("\"")
         if (key.isBlank() || key == "placeholder") {
@@ -182,24 +209,32 @@ open class MedicalRagService(
         val models = listOf("gemini-2.5-flash", "gemini-2.5-flash-lite")
         var lastException: Exception? = null
 
-        val systemPrompt = if (!prescriptionContext.isNullOrBlank()) {
+        val hasDocumentContext = (imageBytes != null && imageBytes.isNotEmpty()) || !prescriptionContext.isNullOrBlank()
+
+        val systemPrompt = if (hasDocumentContext) {
             """
             You are MediGuard AI — a warm, friendly, expert clinical AI assistant for India.
             Personality: Empathetic, supportive, clear, reassuring — like a trusted, caring family doctor.
 
-            You are discussing the patient's verified prescription. Use the following verified clinical context as authoritative source evidence:
-            === PRESCRIPTION CONTEXT ===
-            $prescriptionContext
-            ============================
+            IMPORTANT DOCUMENT & REPORT CONTEXT:
+            - The patient has shared a medical report, laboratory test result, discharge summary, or prescription (provided as an image attachment and/or clinical context below).
+            - You have direct, complete access to view, examine, and analyze this document.
+            - CRITICAL RULE: NEVER say "I cannot see the report", "I don't have access to the document", or ask the patient to re-upload it. The document is active, present, and visible to you.
+            - Answer all of the patient's questions and follow-up doubts thoroughly, accurately, and reassuringly based on this document.
+            - Explain medical terminology, lab test values, reference intervals, abnormal flags (high/low), diagnoses, doctor's notes, and medication regimens in easy-to-understand language.
+
+            === CLINICAL / REPORT CONTEXT ===
+            ${prescriptionContext.orEmpty().ifBlank { "Attached medical document / lab report / prescription image." }}
+            =================================
 
             RESPONSE FORMAT & RULES:
-            - Base your answers strictly on the prescription details provided above.
-            - Explain the diagnosis, surgery or procedure, clinical indications for each medicine, proper timing with food, common side effects, and important precautions.
-            - Use markdown headers (## ) for sections: e.g. "## 🩺 Overview & Diagnosis", "## 💊 Medications & Food Timing", "## ⚠️ Warnings & Precautions", "## 📋 Doctor's Advice".
-            - Use bold for key drug names and critical instructions.
+            - Base your answers strictly on the attached document details and sound medical evidence.
+            - Explain the diagnosis, findings, clinical indications for each medicine, proper timing with food, common side effects, and important precautions.
+            - Use markdown headers (## ) for sections: e.g. "## 🩺 Overview & Findings", "## 📊 Test Results", "## 💊 Medications & Food Timing", "## ⚠️ Warnings & Precautions", "## 📋 Doctor's Advice".
+            - Use bold for key drug names, test names, and critical instructions.
             - Use bullet points (- ) for lists.
             - Mention common Indian brand names alongside generic names (e.g. Paracetamol -> Dolo 650, Crocin, Calpol; Amoxicillin/Clavulanate -> Augmentin, Clavam).
-            - If any handwriting or details in the prescription are ambiguous, clearly state what is uncertain.
+            - If any handwriting or printed details in the document are ambiguous, clearly state what is uncertain.
             - Never recommend altering doses or discontinuing prescribed medication without the prescribing doctor's consent.
             - Cite authoritative medical references (FDA DailyMed, CDSCO) where relevant.
             - End with: "This is health information for awareness — always consult your treating doctor or pharmacist."
@@ -209,7 +244,11 @@ open class MedicalRagService(
             You are MediGuard AI — a warm, friendly, expert clinical AI assistant for India.
             Personality: Empathetic, polite, clear, reassuring — like a trusted, caring family physician.
 
-            RESPONSE GUIDELINES:
+            EMPATHETIC CONVERSATIONAL GUIDELINES:
+            - When a patient expresses worry, fear, pain, or confusion (e.g., "I'm worried about side effects", "I feel terrible", "Will I be okay?"):
+              - Begin with a warm, caring acknowledgment that validates their concern (e.g., "I understand feeling this way can be really stressful, and it's completely natural to have questions about your health.").
+              - Provide calm, supportive reassurance while remaining clinically honest and objective. Never offer false guarantees.
+              - Never dismiss their feelings or jump straight into cold clinical jargon.
             - For Conversational Queries & Greetings (e.g. "how are you", "hello", "hi", "who are you", "what can you do"):
               - Greet the user warmly and politely introduce yourself as MediGuard AI.
               - Example: "Hello! I am MediGuard AI, your personal medical assistant. I'm doing well, thank you! I'm here to answer your medicine doubts, explain prescriptions, review lab reports, and provide health guidance. How can I help you today?"
@@ -241,31 +280,17 @@ open class MedicalRagService(
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 }
 
-                val partsArray = org.json.JSONArray().apply {
-                    put(org.json.JSONObject().apply {
-                        put("text", question)
-                    })
-                    if (imageBytes != null && imageBytes.isNotEmpty()) {
-                        val base64Data = java.util.Base64.getEncoder().encodeToString(imageBytes)
-                        put(org.json.JSONObject().apply {
-                            put("inline_data", org.json.JSONObject().apply {
-                                put("mime_type", imageMimeType)
-                                put("data", base64Data)
-                            })
-                        })
-                    }
-                }
+                val contentsArr = buildGeminiContents(
+                    question = question,
+                    imageBytes = imageBytes,
+                    imageMimeType = imageMimeType,
+                    conversationHistory = conversationHistory
+                )
 
                 val requestJson = org.json.JSONObject().apply {
                     put("system_instruction", org.json.JSONObject().apply {
                         put("parts", org.json.JSONArray().put(org.json.JSONObject().put("text", systemPrompt)))
                     })
-                    val contentsArr = org.json.JSONArray().apply {
-                        put(org.json.JSONObject().apply {
-                            put("role", "user")
-                            put("parts", partsArray)
-                        })
-                    }
                     put("contents", contentsArr)
                     put("generationConfig", org.json.JSONObject().apply {
                         put("maxOutputTokens", 1500)
@@ -315,6 +340,78 @@ open class MedicalRagService(
         }
 
         Result.failure(lastException ?: RuntimeException("All Gemini models failed to generate response"))
+    }
+
+    /**
+     * Builds Gemini contents array supporting multi-turn conversation and multimodal attachments.
+     * Ensures strict alternating turns (user -> model -> user) required by Gemini API.
+     */
+    private fun buildGeminiContents(
+        question: String,
+        imageBytes: ByteArray?,
+        imageMimeType: String,
+        conversationHistory: List<Pair<String, Boolean>>
+    ): org.json.JSONArray {
+        val contentsArr = org.json.JSONArray()
+
+        // Filter and normalize history turns
+        val turns = mutableListOf<Pair<String, String>>() // Pair<role, text>
+        for ((text, isFromUser) in conversationHistory) {
+            val role = if (isFromUser) "user" else "model"
+            val cleanText = text.trim()
+            if (cleanText.isBlank()) continue
+
+            if (turns.isNotEmpty() && turns.last().first == role) {
+                val last = turns.removeAt(turns.lastIndex)
+                turns.add(role to "${last.second}\n$cleanText")
+            } else {
+                turns.add(role to cleanText)
+            }
+        }
+
+        // History must start with a "user" turn
+        while (turns.isNotEmpty() && turns.first().first != "user") {
+            turns.removeAt(0)
+        }
+
+        // If the last history turn is "user", drop it so the preceding turn is "model" before the new user question
+        while (turns.isNotEmpty() && turns.last().first == "user") {
+            turns.removeAt(turns.lastIndex)
+        }
+
+        for ((role, text) in turns) {
+            val turnObj = org.json.JSONObject().apply {
+                put("role", role)
+                put("parts", org.json.JSONArray().apply {
+                    put(org.json.JSONObject().put("text", text))
+                })
+            }
+            contentsArr.put(turnObj)
+        }
+
+        // Final turn: current user question + attached image (if present)
+        val currentParts = org.json.JSONArray().apply {
+            put(org.json.JSONObject().apply {
+                put("text", question)
+            })
+            if (imageBytes != null && imageBytes.isNotEmpty()) {
+                val base64Data = java.util.Base64.getEncoder().encodeToString(imageBytes)
+                put(org.json.JSONObject().apply {
+                    put("inline_data", org.json.JSONObject().apply {
+                        put("mime_type", imageMimeType)
+                        put("data", base64Data)
+                    })
+                })
+            }
+        }
+
+        val currentUserTurn = org.json.JSONObject().apply {
+            put("role", "user")
+            put("parts", currentParts)
+        }
+        contentsArr.put(currentUserTurn)
+
+        return contentsArr
     }
 
     /**

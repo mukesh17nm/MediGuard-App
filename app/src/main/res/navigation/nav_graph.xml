@@ -359,6 +359,9 @@
         <action
             android:id="@+id/action_admin_user_details_to_chats"
             app:destination="@id/nav_admin_chats" />
+        <action
+            android:id="@+id/action_admin_user_details_to_send_notification"
+            app:destination="@id/nav_admin_send_notification" />
     </fragment>
 
     <fragment

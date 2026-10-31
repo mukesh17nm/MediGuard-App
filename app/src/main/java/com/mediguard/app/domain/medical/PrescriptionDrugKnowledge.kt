@@ -271,6 +271,62 @@ object PrescriptionDrugKnowledge {
             ocrSpellingVariations = listOf("augmentin 625", "clavam 625", "amoxyclav", "moxikind-cv", "augmentin", "auqmentin", "auqmentn", "augmentn", "auqmentn 625", "auqmentn 625my", "tab augmentin")
         ),
         DrugClinicalInfo(
+            genericName = "Clonazepam",
+            brandNames = listOf("Klonopin", "Rivotril", "Clonafit", "Zapiz", "Epitril"),
+            uses = "Seizure disorders, panic disorder, and acute management of severe anxiety states.",
+            warnings = "Boxed warning: Risks from concomitant use with opioids. Avoid alcohol. May cause significant somnolence and physical dependence; do not stop abruptly.",
+            defaultRoute = "Oral",
+            ocrSpellingVariations = listOf("rivotril", "rivotril 0.5", "rivotril 2", "clonafit")
+        ),
+        DrugClinicalInfo(
+            genericName = "Escitalopram",
+            brandNames = listOf("Lexapro", "Nexito", "Nexcital", "Cipralex", "Stalo"),
+            uses = "Major depressive disorder and generalized anxiety disorder (GAD).",
+            warnings = "Boxed warning: Increased risk of suicidal thoughts in children and young adults. Monitor for serotonin syndrome; do not discontinue abruptly.",
+            defaultRoute = "Oral",
+            ocrSpellingVariations = listOf("nexcital", "nexcital 10", "nexito", "nexito 10")
+        ),
+        DrugClinicalInfo(
+            genericName = "Propranolol",
+            brandNames = listOf("Inderal", "Indever", "Ciplar", "Betacap"),
+            uses = "Hypertension, angina pectoris, cardiac arrhythmias, essential tremor, and migraine headache prophylaxis.",
+            warnings = "Do not discontinue abruptly (rebound hypertension and angina risk). Contraindicated in bronchial asthma and severe sinus bradycardia.",
+            defaultRoute = "Oral",
+            ocrSpellingVariations = listOf("indever", "indever 10", "indever 40", "ciplar")
+        ),
+        DrugClinicalInfo(
+            genericName = "Ceftriaxone",
+            brandNames = listOf("Rocephin", "Monocef", "C-Tri", "Powercef", "Taxim"),
+            uses = "Broad-spectrum third-generation cephalosporin for lower respiratory infections, meningitis, and surgical bacterial coverage.",
+            warnings = "Contraindicated in patients with severe cephalosporin or penicillin hypersensitivity. Do not administer with calcium-containing IV solutions.",
+            defaultRoute = "Injectable (IV/IM)",
+            ocrSpellingVariations = listOf("ceftriaxone", "monocef", "c-tri")
+        ),
+        DrugClinicalInfo(
+            genericName = "Ketorolac",
+            brandNames = listOf("Toradol", "Rolac", "Ketorol", "Acular"),
+            uses = "Short-term management (up to 5 days) of moderate-to-severe acute post-operative pain.",
+            warnings = "Boxed warning: Risk of GI ulceration, bleeding, and renal injury. Maximum combined duration must not exceed 5 days.",
+            defaultRoute = "Oral",
+            ocrSpellingVariations = listOf("rolac", "rolac 10", "ketorol")
+        ),
+        DrugClinicalInfo(
+            genericName = "Ondansetron",
+            brandNames = listOf("Zofran", "Emeset", "Emistat", "Ondem", "Vomikind"),
+            uses = "Prevention and treatment of nausea and vomiting associated with post-operative recovery, gastroenteritis, or chemotherapy.",
+            warnings = "May cause mild headache or constipation. Caution in patients with congenital long QT syndrome.",
+            defaultRoute = "Oral",
+            ocrSpellingVariations = listOf("emistat", "emistat 4", "emeset", "ondem")
+        ),
+        DrugClinicalInfo(
+            genericName = "Esomeprazole",
+            brandNames = listOf("Nexium", "Nexum", "Nexpro", "Esomac"),
+            uses = "Gastroesophageal reflux disease (GERD), healing and maintenance of erosive esophagitis, Zollinger-Ellison syndrome.",
+            warnings = "Take at least 1 hour before eating. Prolonged use requires monitoring for hypomagnesemia and vitamin B12 malabsorption.",
+            defaultRoute = "Oral",
+            ocrSpellingVariations = listOf("nexum", "nexum 20", "nexum 40", "nexpro")
+        ),
+        DrugClinicalInfo(
             genericName = "Enzoflam",
             brandNames = listOf("Enzoflam", "Enzoflam-D", "Seradic-P", "Flanzen-P", "Zovera-D"),
             uses = "Triple-action anti-inflammatory, analgesic, and anti-edema tablet (Diclofenac + Paracetamol + Serratiopeptidase) for acute pain, tooth extraction/dental surgery, sports injuries, and severe swelling.",

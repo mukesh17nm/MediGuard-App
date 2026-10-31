@@ -83,7 +83,8 @@ class ChatPrescriptionContextTest {
                 authToken: String?,
                 prescriptionContext: String?,
                 imageBytes: ByteArray?,
-                imageMimeType: String
+                imageMimeType: String,
+                conversationHistory: List<Pair<String, Boolean>>
             ): Result<RagChatResponse> {
                 callCount++
                 if (callCount == 1) capturedContext1 = prescriptionContext
@@ -124,7 +125,8 @@ class ChatPrescriptionContextTest {
                 authToken: String?,
                 prescriptionContext: String?,
                 imageBytes: ByteArray?,
-                imageMimeType: String
+                imageMimeType: String,
+                conversationHistory: List<Pair<String, Boolean>>
             ): Result<RagChatResponse> {
                 return Result.failure(RuntimeException("Network connection timeout"))
             }
@@ -162,7 +164,8 @@ class ChatPrescriptionContextTest {
                 authToken: String?,
                 prescriptionContext: String?,
                 imageBytes: ByteArray?,
-                imageMimeType: String
+                imageMimeType: String,
+                conversationHistory: List<Pair<String, Boolean>>
             ): Result<RagChatResponse> {
                 return if (shouldFail) {
                     Result.failure(RuntimeException("Temporary connection timeout"))
@@ -206,6 +209,59 @@ class ChatPrescriptionContextTest {
         assertFalse("Last message should be assistant reply", lastMsg.isFromUser)
         assertTrue(lastMsg.content.contains("Paracetamol should be taken with water"))
         assertTrue(lastMsg.content.contains("FDA DailyMed"))
+    }
+
+    @Test
+    fun testChatAttachment_persistsReportContextAndPassesHistoryOnFollowUp() = runBlocking {
+        var turn1Context: String? = null
+        var turn2Context: String? = null
+        var turn2HistorySize = 0
+
+        val fakeRag = object : MedicalRagService(baseUrl = "https://mock.co", anonKey = "k", geminiApiKey = "k") {
+            var callIndex = 0
+            override suspend fun queryMedicalChat(
+                question: String,
+                authToken: String?,
+                prescriptionContext: String?,
+                imageBytes: ByteArray?,
+                imageMimeType: String,
+                conversationHistory: List<Pair<String, Boolean>>
+            ): Result<RagChatResponse> {
+                callIndex++
+                if (callIndex == 1) {
+                    turn1Context = prescriptionContext
+                } else if (callIndex == 2) {
+                    turn2Context = prescriptionContext
+                    turn2HistorySize = conversationHistory.size
+                }
+                return Result.success(
+                    RagChatResponse(
+                        answer = "Response for turn $callIndex: $question",
+                        sources = emptyList(),
+                        is_grounded = true
+                    )
+                )
+            }
+        }
+
+        val vm = ChatViewModel(fakeMessageDao, fakeAuthRepo, fakeRag, coroutineScope = testScope)
+        delay(100)
+
+        // Turn 1: User uploads a lab report photo
+        vm.sendMessage("Please review my blood test report.", attachmentName = "blood_test.jpg", attachmentUri = "file:///tmp/blood_test.jpg")
+        waitUntilDone(vm)
+
+        assertNotNull("Active report context must be set when attachment is sent", vm.activePrescription.value)
+        assertEquals("blood_test.jpg", vm.activePrescription.value?.title)
+        assertTrue("Report context must be captured on turn 1", turn1Context?.contains("blood_test.jpg") == true)
+
+        // Turn 2: User asks a follow-up doubt WITHOUT re-attaching the photo
+        vm.sendMessage("What does the high WBC count indicate?")
+        waitUntilDone(vm)
+
+        assertNotNull("Report context must remain active for follow-up questions", vm.activePrescription.value)
+        assertTrue("Turn 2 must receive report context", turn2Context?.contains("blood_test.jpg") == true)
+        assertTrue("Turn 2 must receive conversation history from turn 1", turn2HistorySize > 0)
     }
 
     // --- In-Memory Test Fakes ---

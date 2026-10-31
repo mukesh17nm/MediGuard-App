@@ -99,20 +99,37 @@ class AdminUserDetailsFragment : Fragment() {
             popup.menu.add(0, 1, 0, "Change User Role")
             popup.menu.add(0, 2, 1, if (currentUserProfile?.isSuspended == true) "Reactivate Account" else "Suspend Account")
             popup.menu.add(0, 3, 2, "Send Password Reset Email")
-            popup.menu.add(0, 4, 3, "Refresh Data")
+            popup.menu.add(0, 4, 3, "Send Direct Notification")
+            popup.menu.add(0, 5, 4, "Refresh Data")
+            popup.menu.add(0, 6, 5, "Delete User Account")
             popup.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     1 -> binding.btnActionChangeRole.performClick()
                     2 -> binding.btnActionSuspend.performClick()
                     3 -> binding.btnActionResetPassword.performClick()
-                    4 -> {
+                    4 -> binding.btnActionSendNotification.performClick()
+                    5 -> {
                         adminViewModel.loadUserDetails(currentUserId)
                         Toast.makeText(requireContext(), "Refreshing details...", Toast.LENGTH_SHORT).show()
                     }
+                    6 -> binding.btnActionDeleteUser.performClick()
                 }
                 true
             }
             popup.show()
+        }
+
+        binding.btnActionSendNotification.setOnClickListener {
+            val user = currentUserProfile
+            val bundle = Bundle().apply {
+                putString("targetUserId", currentUserId)
+                putString("targetUserName", user?.fullName ?: user?.displayName ?: user?.email ?: "Patient")
+            }
+            findNavController().navigate(R.id.action_admin_user_details_to_send_notification, bundle)
+        }
+
+        binding.btnActionDeleteUser.setOnClickListener {
+            showDeleteUserConfirmationDialog()
         }
 
         binding.btnActionChangeRole.setOnClickListener {
@@ -214,6 +231,35 @@ class AdminUserDetailsFragment : Fragment() {
             }
             findNavController().navigate(R.id.action_admin_user_details_to_reports, bundle)
         }
+    }
+
+    private fun showDeleteUserConfirmationDialog() {
+        val currentAdminId = SupabaseService.client.auth.currentSessionOrNull()?.user?.id
+        if (currentUserId == currentAdminId) {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Action Restricted")
+                .setMessage("You cannot delete your own administrative account to prevent admin lockout.")
+                .setPositiveButton("OK", null)
+                .show()
+            return
+        }
+
+        val user = currentUserProfile
+        val userName = user?.fullName ?: user?.displayName ?: user?.email ?: "this user"
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Permanently Delete User Account?")
+            .setMessage("Are you sure you want to permanently delete the account for $userName?\n\nAll associated patient records, medicines, dose history, and messages will be permanently removed. This action cannot be undone.")
+            .setPositiveButton("Delete User") { _, _ ->
+                adminViewModel.deleteUserAccount(currentUserId, "Deleted by administrator via Admin Console") { success ->
+                    if (success) {
+                        Toast.makeText(requireContext(), "User account deleted successfully", Toast.LENGTH_SHORT).show()
+                        findNavController().popBackStack()
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun showReviewFeedbackDialog(feedback: FeedbackDto) {

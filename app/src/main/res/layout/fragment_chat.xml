@@ -595,6 +595,34 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
+    <!-- Right-Side Floating Scroll-Down (Up to Down) Button -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/btnScrollToBottom"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="16dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone"
+        app:cardCornerRadius="20dp"
+        app:cardElevation="6dp"
+        app:strokeWidth="1.5dp"
+        app:strokeColor="?attr/colorPrimary"
+        app:cardBackgroundColor="?attr/colorSurface"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/layoutChatError">
+
+        <ImageView
+            android:id="@+id/ivScrollDownIcon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center"
+            android:src="@drawable/ic_scroll_down"
+            app:tint="?attr/colorPrimary"
+            android:contentDescription="Scroll down to bottom" />
+    </com.google.android.material.card.MaterialCardView>
+
     <!-- Chat Error & Retry Banner -->
     <LinearLayout
         android:id="@+id/layoutChatError"

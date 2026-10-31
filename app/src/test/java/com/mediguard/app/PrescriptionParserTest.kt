@@ -1089,4 +1089,23 @@ class PrescriptionParserTest {
         assertTrue(drugInfo?.uses?.contains("prevention", ignoreCase = true) == true || drugInfo?.uses?.contains("pain", ignoreCase = true) == true)
         assertTrue(drugInfo?.sideEffects?.contains("bleeding", ignoreCase = true) == true || drugInfo?.sideEffects?.contains("Heartburn", ignoreCase = true) == true)
     }
+
+    @Test
+    fun testPrescriptionDrugKnowledge_rxhandbdEnhancedBrands() {
+        val testPairs = listOf(
+            "Rivotril 0.5mg" to "Clonazepam",
+            "Nexcital 10" to "Escitalopram",
+            "Indever 40" to "Propranolol",
+            "Rolac 10" to "Ketorolac",
+            "Emistat 4" to "Ondansetron",
+            "Nexum 40" to "Esomeprazole",
+            "Ceftriaxone" to "Ceftriaxone"
+        )
+        for ((input, expectedGeneric) in testPairs) {
+            val info = com.mediguard.app.domain.medical.PrescriptionDrugKnowledge.findDrugInfo(input)
+            assertNotNull("Input '$input' must match known clinical drug", info)
+            assertEquals("Expected generic name for '$input'", expectedGeneric, info?.genericName)
+            assertTrue("Clinical warnings must not be empty for '$input'", info?.warnings?.isNotBlank() == true)
+        }
+    }
 }

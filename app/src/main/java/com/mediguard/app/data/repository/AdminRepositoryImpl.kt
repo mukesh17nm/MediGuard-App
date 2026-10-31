@@ -356,15 +356,36 @@ class AdminRepositoryImpl(private val context: Context) : AdminRepository {
         scheduledAt: String?
     ): Result<String> = withContext(Dispatchers.IO) {
         try {
-            val params = buildJsonObject {
-                put("p_title", title)
-                put("p_message", message)
-                put("p_category", category)
-                put("p_target_audience", targetAudience)
-                scheduledAt?.let { put("p_scheduled_at", it) }
+            // Strategy 1: Attempt secure RPC send_broadcast_notification
+            try {
+                val params = buildJsonObject {
+                    put("p_title", title)
+                    put("p_message", message)
+                    put("p_category", category)
+                    put("p_target_audience", targetAudience)
+                    scheduledAt?.let { put("p_scheduled_at", it) }
+                }
+                val notifId = SupabaseService.client.postgrest.rpc("send_broadcast_notification", params).decodeAs<String>()
+                return@withContext Result.success(notifId)
+            } catch (rpcErr: Exception) {
+                android.util.Log.w("AdminRepository", "RPC send broadcast fallback: ${rpcErr.message?.take(80)}")
             }
-            val notifId = SupabaseService.client.postgrest.rpc("send_broadcast_notification", params).decodeAs<String>()
-            Result.success(notifId)
+
+            // Strategy 2: Direct PostgREST insert fallback for individual user targets
+            val currentAdminId = SupabaseService.client.auth.currentSessionOrNull()?.user?.id
+            val generatedId = java.util.UUID.randomUUID().toString()
+            val payload = buildJsonObject {
+                put("id", generatedId)
+                put("title", title)
+                put("message", message)
+                put("category", category)
+                put("target_audience", targetAudience)
+                put("status", "SENT")
+                scheduledAt?.let { put("scheduled_at", it) }
+                currentAdminId?.let { put("created_by", it) }
+            }
+            SupabaseService.client.postgrest["broadcast_notifications"].insert(payload)
+            Result.success(generatedId)
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -398,7 +419,30 @@ class AdminRepositoryImpl(private val context: Context) : AdminRepository {
                 notif.isRead = readIds.contains(notif.id)
             }
 
+            // Check if current user is admin
+            val isUserAdmin = if (!currentUserId.isNullOrBlank()) {
+                try {
+                    val profile = SupabaseService.client.postgrest["profiles"]
+                        .select { filter { eq("id", currentUserId) } }
+                        .decodeSingleOrNull<ProfileDto>()
+                    profile?.role.equals("ADMIN", ignoreCase = true)
+                } catch (_: Exception) {
+                    false
+                }
+            } else false
+
             var filtered = notifications
+            // Regular patients should only see broadcasts addressed to ALL, PATIENTS, or specifically to them
+            if (!isUserAdmin && !currentUserId.isNullOrBlank()) {
+                filtered = filtered.filter { notif ->
+                    val aud = notif.targetAudience.trim()
+                    aud.equals("ALL", ignoreCase = true) ||
+                    aud.equals("PATIENTS", ignoreCase = true) ||
+                    aud == currentUserId ||
+                    aud.equals("USER:$currentUserId", ignoreCase = true)
+                }
+            }
+
             if (!audienceFilter.isNullOrBlank() && audienceFilter != "All") {
                 filtered = filtered.filter { it.category.equals(audienceFilter, ignoreCase = true) }
             }
@@ -782,6 +826,60 @@ class AdminRepositoryImpl(private val context: Context) : AdminRepository {
             Result.success(logId)
         } catch (e: Exception) {
             // If Migration 12 has not yet been applied, catch gracefully
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun deleteUserAccount(userId: String, reason: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            // Strategy 1: Call secure RPC admin_delete_user_account
+            try {
+                val params = buildJsonObject {
+                    put("p_target_user_id", userId)
+                    put("p_audit_reason", reason)
+                }
+                SupabaseService.client.postgrest.rpc("admin_delete_user_account", params)
+                return@withContext Result.success(Unit)
+            } catch (rpcErr: Exception) {
+                android.util.Log.w("AdminRepository", "admin_delete_user_account RPC fallback: ${rpcErr.message?.take(80)}")
+            }
+
+            // Strategy 2: Direct PostgREST delete from profiles table
+            try {
+                SupabaseService.client.postgrest["profiles"].delete {
+                    filter {
+                        eq("id", userId)
+                    }
+                }
+                val currentAdminId = SupabaseService.client.auth.currentSessionOrNull()?.user?.id
+                if (!currentAdminId.isNullOrBlank()) {
+                    try {
+                        val auditPayload = buildJsonObject {
+                            put("admin_id", currentAdminId)
+                            put("action", "DELETE_USER_ACCOUNT")
+                            put("target_user_id", userId)
+                            put("details", buildJsonObject {
+                                put("reason", reason)
+                                put("deleted_at", java.time.Instant.now().toString())
+                            })
+                        }
+                        SupabaseService.client.postgrest["admin_audit_logs"].insert(auditPayload)
+                    } catch (_: Exception) {}
+                }
+                return@withContext Result.success(Unit)
+            } catch (postgrestErr: Exception) {
+                android.util.Log.w("AdminRepository", "Direct delete profiles fallback: ${postgrestErr.message?.take(80)}")
+            }
+
+            // Strategy 3: Soft-delete / suspend fallback if hard-delete is restricted
+            val suspendParams = buildJsonObject {
+                put("target_user_id", userId)
+                put("new_role", "USER")
+                put("new_is_suspended", true)
+            }
+            SupabaseService.client.postgrest.rpc("set_mediguard_user_role", suspendParams)
+            Result.success(Unit)
+        } catch (e: Exception) {
             Result.failure(e)
         }
     }

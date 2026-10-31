@@ -51,6 +51,20 @@ class NotificationAdapter(
             binding.tvNotifMessage.text = item.message
             binding.tvNotifTimestamp.text = formatTimestamp(item.scheduledAt ?: item.createdAt)
 
+            val aud = item.targetAudience.trim()
+            if (aud.startsWith("USER:", ignoreCase = true) ||
+                (!aud.equals("ALL", ignoreCase = true) &&
+                 !aud.equals("PATIENTS", ignoreCase = true) &&
+                 !aud.equals("ADMINS", ignoreCase = true))) {
+                binding.tvAudienceTag.visibility = View.VISIBLE
+                binding.tvAudienceTag.text = "👤 Direct Patient Notification"
+            } else if (aud.equals("PATIENTS", ignoreCase = true)) {
+                binding.tvAudienceTag.visibility = View.VISIBLE
+                binding.tvAudienceTag.text = "👥 Patients Only"
+            } else {
+                binding.tvAudienceTag.visibility = View.GONE
+            }
+
             val isRead = item.isRead
             if (isRead) {
                 binding.dotUnreadIndicator.visibility = View.GONE

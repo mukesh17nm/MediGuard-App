@@ -51,9 +51,14 @@ object BroadcastNotificationManager {
                 if (alertedIds.contains(notifId)) continue
                 if (b.createdBy == userId) continue
 
-                val audience = b.targetAudience.uppercase()
-                // Alert if broadcast is for all users or patients specifically
-                if (audience == "ALL" || audience == "PATIENTS") {
+                val audience = b.targetAudience.trim()
+                // Alert if broadcast is for ALL, PATIENTS, or targeted specifically to this individual user
+                val isTargetedToThisUser = audience.equals("ALL", ignoreCase = true) ||
+                    audience.equals("PATIENTS", ignoreCase = true) ||
+                    audience.equals(userId, ignoreCase = true) ||
+                    audience.equals("USER:$userId", ignoreCase = true)
+
+                if (isTargetedToThisUser) {
                     withContext(Dispatchers.Main) {
                         helper.showBroadcastNotification(
                             title = b.title,

@@ -163,7 +163,19 @@ class AdminViewModel(
                 return "Database table or resource is not accessible in the schema cache. Please verify database migrations and table grants."
             }
 
-            // 3. Classify: Authorization / Row-Level Security / Forbidden (403)
+            // 3. Classify: Database table grants missing on broadcast_notifications or profiles
+            if (cleaned.contains("broadcast_notifications", ignoreCase = true) &&
+                (cleaned.contains("permission denied", ignoreCase = true) || cleaned.contains("42501", ignoreCase = true))
+            ) {
+                return "Database permission missing: Run Migration 13 in Supabase SQL Editor to enable broadcast deletion."
+            }
+            if (cleaned.contains("profiles", ignoreCase = true) &&
+                (cleaned.contains("permission denied", ignoreCase = true) || cleaned.contains("42501", ignoreCase = true))
+            ) {
+                return "Database permission missing: Run Migration 16 in Supabase SQL Editor to enable user deletion."
+            }
+
+            // 4. Classify: Authorization / Row-Level Security / Forbidden (403)
             if (cleaned.contains("violates row-level security", ignoreCase = true) ||
                 cleaned.contains("row level security", ignoreCase = true) ||
                 cleaned.contains("42501", ignoreCase = true) ||
@@ -311,6 +323,24 @@ class AdminViewModel(
                 }
                 .onFailure {
                     _messageEvent.emit("Update failed: ${sanitizeErrorMessage(it)}")
+                }
+            _isLoading.value = false
+        }
+    }
+
+    fun deleteUserAccount(userId: String, reason: String = "Deleted by administrator", onComplete: ((Boolean) -> Unit)? = null) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            adminRepository.deleteUserAccount(userId, reason)
+                .onSuccess {
+                    _usersList.value = _usersList.value.filter { it.id != userId }
+                    _messageEvent.emit("User account deleted successfully")
+                    loadDashboard()
+                    onComplete?.invoke(true)
+                }
+                .onFailure {
+                    _messageEvent.emit("Failed to delete user account: ${sanitizeErrorMessage(it)}")
+                    onComplete?.invoke(false)
                 }
             _isLoading.value = false
         }

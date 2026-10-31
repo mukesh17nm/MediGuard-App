@@ -4,15 +4,21 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mediguard.app.MediGuardApplication
 import com.mediguard.app.R
 import com.mediguard.app.ViewModelFactory
+import com.mediguard.app.data.remote.dto.ProfileDto
 import com.mediguard.app.databinding.FragmentAdminSendNotificationBinding
+import kotlinx.coroutines.launch
 
 class AdminSendNotificationFragment : Fragment() {
 
@@ -22,6 +28,10 @@ class AdminSendNotificationFragment : Fragment() {
     private val adminViewModel: AdminViewModel by viewModels {
         ViewModelFactory(requireActivity().application as MediGuardApplication)
     }
+
+    private var availableUsers: List<ProfileDto> = emptyList()
+    private var selectedTargetUserId: String? = null
+    private var selectedTargetUserName: String? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -35,6 +45,29 @@ class AdminSendNotificationFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        handleNavigationArguments()
+        setupListeners()
+        observeUsers()
+
+        adminViewModel.loadUsers()
+    }
+
+    private fun handleNavigationArguments() {
+        val argUserId = arguments?.getString("targetUserId")
+        val argUserName = arguments?.getString("targetUserName")
+
+        if (!argUserId.isNullOrBlank()) {
+            selectedTargetUserId = argUserId
+            selectedTargetUserName = argUserName ?: "Selected Patient"
+            binding.rbAudienceIndividual.isChecked = true
+            binding.layoutIndividualUserPicker.visibility = View.VISIBLE
+            binding.actvSelectUser.setText(selectedTargetUserName, false)
+            binding.tvSelectedUserInfo.visibility = View.VISIBLE
+            binding.tvSelectedUserInfo.text = "Target: $selectedTargetUserName"
+        }
+    }
+
+    private fun setupListeners() {
         binding.btnSendNotifBack.setOnClickListener {
             findNavController().popBackStack()
         }
@@ -43,8 +76,65 @@ class AdminSendNotificationFragment : Fragment() {
             findNavController().navigate(R.id.action_admin_send_notification_to_notifications)
         }
 
+        binding.rgTargetAudience.setOnCheckedChangeListener { _, checkedId ->
+            if (checkedId == R.id.rbAudienceIndividual) {
+                binding.layoutIndividualUserPicker.visibility = View.VISIBLE
+                if (availableUsers.isEmpty()) {
+                    adminViewModel.loadUsers()
+                }
+            } else {
+                binding.layoutIndividualUserPicker.visibility = View.GONE
+                binding.tilSelectUser.error = null
+            }
+        }
+
+        binding.actvSelectUser.setOnItemClickListener { _, _, position, _ ->
+            if (position in availableUsers.indices) {
+                val selectedUser = availableUsers[position]
+                selectedTargetUserId = selectedUser.id
+                val displayName = selectedUser.fullName ?: selectedUser.displayName ?: selectedUser.email ?: "User"
+                selectedTargetUserName = "$displayName (${selectedUser.email ?: selectedUser.id.take(8)})"
+                binding.tvSelectedUserInfo.visibility = View.VISIBLE
+                binding.tvSelectedUserInfo.text = "Target: $selectedTargetUserName"
+                binding.tilSelectUser.error = null
+            }
+        }
+
         binding.btnSubmitBroadcast.setOnClickListener {
             validateAndSubmit()
+        }
+    }
+
+    private fun observeUsers() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                adminViewModel.usersList.collect { users ->
+                    availableUsers = users
+                    val userLabels = users.map { u ->
+                        val name = u.fullName ?: u.displayName ?: "Patient"
+                        val email = u.email ?: u.id.take(8)
+                        val roleBadge = if (u.role.equals("ADMIN", ignoreCase = true)) " [ADMIN]" else ""
+                        "$name ($email)$roleBadge"
+                    }
+                    val adapter = ArrayAdapter(
+                        requireContext(),
+                        android.R.layout.simple_dropdown_item_1line,
+                        userLabels
+                    )
+                    binding.actvSelectUser.setAdapter(adapter)
+
+                    // Re-bind if preselected
+                    if (!selectedTargetUserId.isNullOrBlank()) {
+                        val found = users.firstOrNull { it.id == selectedTargetUserId }
+                        if (found != null) {
+                            val name = found.fullName ?: found.displayName ?: found.email ?: "Patient"
+                            selectedTargetUserName = "$name (${found.email ?: found.id.take(8)})"
+                            binding.actvSelectUser.setText(selectedTargetUserName, false)
+                            binding.tvSelectedUserInfo.text = "Target: $selectedTargetUserName"
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -66,11 +156,19 @@ class AdminSendNotificationFragment : Fragment() {
             binding.tilNotifMessage.error = null
         }
 
-        val audience = when (binding.rgTargetAudience.checkedRadioButtonId) {
-            R.id.rbAudiencePatients -> "PATIENTS"
-            R.id.rbAudienceAdmins -> "ADMINS"
-            R.id.rbAudienceAll -> "ALL"
-            else -> "ALL"
+        val checkedAudienceId = binding.rgTargetAudience.checkedRadioButtonId
+        val (audience, audienceLabel) = when (checkedAudienceId) {
+            R.id.rbAudienceIndividual -> {
+                if (selectedTargetUserId.isNullOrBlank()) {
+                    binding.tilSelectUser.error = "Please select a recipient patient"
+                    return
+                }
+                binding.tilSelectUser.error = null
+                "USER:$selectedTargetUserId" to (selectedTargetUserName ?: "Selected User")
+            }
+            R.id.rbAudiencePatients -> "PATIENTS" to "All Patients"
+            R.id.rbAudienceAdmins -> "ADMINS" to "All Admins"
+            else -> "ALL" to "All Users"
         }
 
         val category = when (binding.rgCategory.checkedRadioButtonId) {
@@ -81,14 +179,14 @@ class AdminSendNotificationFragment : Fragment() {
         }
 
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Confirm Broadcast")
-            .setMessage("Are you sure you want to broadcast \"$title\" to $audience?")
-            .setPositiveButton("Broadcast") { _, _ ->
+            .setTitle("Confirm Notification")
+            .setMessage("Are you sure you want to send \"$title\" to $audienceLabel?")
+            .setPositiveButton("Send Notification") { _, _ ->
                 binding.btnSubmitBroadcast.isEnabled = false
                 adminViewModel.sendBroadcast(title, message, category, audience) { success ->
                     binding.btnSubmitBroadcast.isEnabled = true
                     if (success) {
-                        Toast.makeText(requireContext(), "Broadcast sent successfully", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), "Notification sent successfully", Toast.LENGTH_SHORT).show()
                         findNavController().popBackStack()
                     }
                 }

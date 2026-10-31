@@ -103,6 +103,19 @@ class ChatFragment : Fragment() {
         }
         binding.rvChat.adapter = adapter
 
+        binding.rvChat.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
+                super.onScrolled(recyclerView, dx, dy)
+                updateScrollToBottomButtonVisibility()
+            }
+        })
+
+        binding.btnScrollToBottom.setOnClickListener {
+            if (adapter.itemCount > 0) {
+                binding.rvChat.smoothScrollToPosition(adapter.itemCount - 1)
+            }
+        }
+
         binding.btnBack.setOnClickListener {
             findNavController().navigateUp()
         }
@@ -428,6 +441,7 @@ class ChatFragment : Fragment() {
                             if (messages.isNotEmpty() && (isNearBottom || isUserMessage)) {
                                 b.rvChat.smoothScrollToPosition(messages.size - 1)
                             }
+                            updateScrollToBottomButtonVisibility()
                         }
                     }
                 }
@@ -496,6 +510,31 @@ class ChatFragment : Fragment() {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private fun updateScrollToBottomButtonVisibility() {
+        val b = _binding ?: return
+        val lm = b.rvChat.layoutManager as? LinearLayoutManager ?: return
+        val totalItems = adapter.itemCount
+        if (totalItems <= 1 || b.rvChat.visibility != View.VISIBLE) {
+            b.btnScrollToBottom.visibility = View.GONE
+            return
+        }
+        val lastVisible = lm.findLastVisibleItemPosition()
+        val isScrolledUp = lastVisible < totalItems - 1
+        if (isScrolledUp) {
+            if (b.btnScrollToBottom.visibility != View.VISIBLE) {
+                b.btnScrollToBottom.visibility = View.VISIBLE
+                b.btnScrollToBottom.alpha = 0f
+                b.btnScrollToBottom.animate().alpha(1f).setDuration(180).start()
+            }
+        } else {
+            if (b.btnScrollToBottom.visibility == View.VISIBLE) {
+                b.btnScrollToBottom.animate().alpha(0f).setDuration(180).withEndAction {
+                    _binding?.btnScrollToBottom?.visibility = View.GONE
+                }.start()
             }
         }
     }

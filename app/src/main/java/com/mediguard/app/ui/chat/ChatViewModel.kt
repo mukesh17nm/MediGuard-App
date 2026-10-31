@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -57,7 +58,7 @@ class ChatViewModel(
     val allMessages: StateFlow<List<MessageEntity>> = _userId.flatMapLatest { uid ->
         val effectiveUid = uid ?: authRepository.getEffectiveUserId()
         messageDao.getAllMessages(effectiveUid)
-    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     init {
         scope.launch {
@@ -115,9 +116,26 @@ class ChatViewModel(
             (!nameLower.endsWith(".pdf") && !nameLower.endsWith(".txt") && !nameLower.endsWith(".doc"))
         }
 
+        // Cache attachment locally if provided so permissions persist across follow-up queries
+        val persistentAttachmentUri = if (!attachmentUri.isNullOrBlank()) {
+            saveAttachmentLocally(attachmentUri, attachmentName)
+        } else null
+
+        // If an attachment was uploaded in chat, set it as the active prescription/report context
+        if (!persistentAttachmentUri.isNullOrBlank()) {
+            val docTitle = attachmentName?.takeIf { it.isNotBlank() } ?: "Attached Medical Report"
+            _activePrescription.value = PrescriptionContextState(
+                prescriptionId = "chat_${System.currentTimeMillis()}",
+                title = docTitle,
+                contextSummary = "Attached Medical Document / Lab Report: $docTitle",
+                imageUri = persistentAttachmentUri
+            )
+        }
+
+        val effectiveAttachmentUri = persistentAttachmentUri ?: attachmentUri
         val displayContent = when {
             isImageAttachment -> {
-                if (trimmed.isNotBlank()) "[IMAGE:$attachmentUri]\n$trimmed" else "[IMAGE:$attachmentUri]"
+                if (trimmed.isNotBlank()) "[IMAGE:$effectiveAttachmentUri]\n$trimmed" else "[IMAGE:$effectiveAttachmentUri]"
             }
             !attachmentName.isNullOrBlank() -> {
                 if (trimmed.isNotBlank()) "[Attached: $attachmentName]\n$trimmed" else "[Attached: $attachmentName]"
@@ -145,8 +163,9 @@ class ChatViewModel(
                 }
 
                 val activeCtx = _activePrescription.value
-                val effectiveUri = attachmentUri ?: activeCtx?.imageUri
+                val effectiveUri = persistentAttachmentUri ?: activeCtx?.imageUri
                 val imageBytes = readImageBytes(effectiveUri)
+                val imageMimeType = if (effectiveUri?.endsWith(".png", true) == true) "image/png" else "image/jpeg"
 
                 val query = when {
                     !attachmentName.isNullOrBlank() && trimmed.isNotBlank() ->
@@ -156,6 +175,21 @@ class ChatViewModel(
                     else -> trimmed
                 }
 
+                // Collect multi-turn history excluding current message
+                val messagesSnapshot = allMessages.value.ifEmpty {
+                    runCatching { messageDao.getAllMessages(uid).first() }.getOrDefault(emptyList())
+                }
+                val recentHistory = messagesSnapshot
+                    .filter { it.timestamp < userMsg.timestamp }
+                    .takeLast(6)
+                    .map { msg ->
+                        val clean = msg.content
+                            .replace(Regex("\\[IMAGE:.*?\\]"), "[Attached medical report image]")
+                            .replace(Regex("\\[Attached:.*?\\]"), "[Attached document]")
+                            .trim()
+                        clean to msg.isFromUser
+                    }
+
                 val sessionToken = runCatching {
                     SupabaseService.client.auth.currentSessionOrNull()?.accessToken
                 }.getOrNull()
@@ -164,7 +198,9 @@ class ChatViewModel(
                     question = query,
                     authToken = sessionToken,
                     prescriptionContext = activeCtx?.contextSummary,
-                    imageBytes = imageBytes
+                    imageBytes = imageBytes,
+                    imageMimeType = imageMimeType,
+                    conversationHistory = recentHistory
                 )
 
                 if (ragResult.isSuccess) {
@@ -222,6 +258,7 @@ class ChatViewModel(
 
                 val effectiveUri = attachmentUri ?: activeCtx?.imageUri
                 val imageBytes = readImageBytes(effectiveUri)
+                val imageMimeType = if (effectiveUri?.endsWith(".png", true) == true) "image/png" else "image/jpeg"
 
                 val query = when {
                     !attachment.isNullOrBlank() && failed.isNotBlank() ->
@@ -231,11 +268,26 @@ class ChatViewModel(
                     else -> failed
                 }
 
+                val messagesSnapshot = allMessages.value.ifEmpty {
+                    runCatching { messageDao.getAllMessages(uid).first() }.getOrDefault(emptyList())
+                }
+                val recentHistory = messagesSnapshot
+                    .takeLast(6)
+                    .map { msg ->
+                        val clean = msg.content
+                            .replace(Regex("\\[IMAGE:.*?\\]"), "[Attached medical report image]")
+                            .replace(Regex("\\[Attached:.*?\\]"), "[Attached document]")
+                            .trim()
+                        clean to msg.isFromUser
+                    }
+
                 val ragResult = medicalRagService.queryMedicalChat(
                     question = query,
                     authToken = sessionToken,
                     prescriptionContext = activeCtx?.contextSummary,
-                    imageBytes = imageBytes
+                    imageBytes = imageBytes,
+                    imageMimeType = imageMimeType,
+                    conversationHistory = recentHistory
                 )
 
                 if (ragResult.isSuccess) {
@@ -297,7 +349,7 @@ class ChatViewModel(
             val isPdf = uriString.endsWith(".pdf", ignoreCase = true) ||
                 (uri.scheme == "content" && app.contentResolver.getType(uri)?.contains("pdf", ignoreCase = true) == true)
 
-            if (isPdf) {
+            val rawBytes = if (isPdf) {
                 renderPdfPageToJpeg(uri, app)
             } else if (uri.scheme == "content") {
                 app.contentResolver.openInputStream(uri)?.use { it.readBytes() }
@@ -305,7 +357,66 @@ class ChatViewModel(
                 val file = if (uri.scheme == "file") File(uri.path ?: uriString) else File(uriString)
                 if (file.exists()) file.readBytes() else null
             }
+
+            rawBytes?.let { bytes ->
+                if (bytes.size > 1024 * 1024) {
+                    compressImageBytes(bytes)
+                } else {
+                    bytes
+                }
+            }
         }.getOrNull()
+    }
+
+    private fun compressImageBytes(rawBytes: ByteArray, maxDim: Int = 1600, quality: Int = 85): ByteArray {
+        return runCatching {
+            val options = android.graphics.BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+            }
+            android.graphics.BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, options)
+            var sampleSize = 1
+            while (options.outWidth / sampleSize > maxDim || options.outHeight / sampleSize > maxDim) {
+                sampleSize *= 2
+            }
+            val decodeOptions = android.graphics.BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+            }
+            val bitmap = android.graphics.BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, decodeOptions)
+                ?: return rawBytes
+            val stream = java.io.ByteArrayOutputStream()
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, quality, stream)
+            stream.toByteArray()
+        }.getOrDefault(rawBytes)
+    }
+
+    private fun saveAttachmentLocally(sourceUriStr: String, name: String?): String {
+        val app = application ?: return sourceUriStr
+        return runCatching {
+            val uri = Uri.parse(sourceUriStr)
+            val reportsDir = File(app.filesDir, "chat_reports").apply { if (!exists()) mkdirs() }
+            val ext = when {
+                name?.endsWith(".png", true) == true -> ".png"
+                name?.endsWith(".pdf", true) == true -> ".pdf"
+                else -> ".jpg"
+            }
+            val targetFile = File(reportsDir, "report_${System.currentTimeMillis()}$ext")
+            val stream = if (uri.scheme == "content") {
+                app.contentResolver.openInputStream(uri)
+            } else {
+                val f = if (uri.scheme == "file") File(uri.path ?: sourceUriStr) else File(sourceUriStr)
+                if (f.exists()) f.inputStream() else null
+            }
+            stream?.use { input ->
+                targetFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+            if (targetFile.exists() && targetFile.length() > 0) {
+                targetFile.absolutePath
+            } else {
+                sourceUriStr
+            }
+        }.getOrDefault(sourceUriStr)
     }
 
     private fun renderPdfPageToJpeg(uri: Uri, app: Application): ByteArray? {
@@ -347,6 +458,7 @@ class ChatViewModel(
         scope.launch {
             val uid = authRepository.getEffectiveUserId()
             messageDao.deleteAllMessages(uid)
+            _activePrescription.value = null
             val welcomeMsg = MessageEntity(
                 userId = uid,
                 content = "Hello! 👋 I'm your **MediGuard Assistant**.\n\n" +

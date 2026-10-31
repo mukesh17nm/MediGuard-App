@@ -4,7 +4,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.mediguard.app.R
 import com.mediguard.app.ui.MainActivity
 
@@ -14,6 +17,12 @@ class NotificationHelper(private val context: Context) {
 
     init {
         NotificationSoundManager.setupNotificationChannels(context)
+    }
+
+    private fun getNotificationLogo(): Bitmap? {
+        return runCatching {
+            BitmapFactory.decodeResource(context.resources, R.drawable.ic_mediguard_notif_logo)
+        }.getOrNull()
     }
 
     fun showMedicineReminder(medicineId: String, title: String, message: String, timeOfDay: String = "") {
@@ -72,18 +81,36 @@ class NotificationHelper(private val context: Context) {
         val channelId = NotificationSoundManager.getActiveChannelId(context)
 
         val takenLabel = runCatching { context.getString(R.string.action_taken) }.getOrDefault("Taken")
-        val snoozeLabel = runCatching { context.getString(R.string.action_snooze_10m) }.getOrDefault("Snooze 10m")
+        val snoozeLabel = runCatching { context.getString(R.string.action_snooze_10m) }.getOrDefault("Snooze 10 min")
         val skipLabel = runCatching { context.getString(R.string.action_skip) }.getOrDefault("Skip")
 
         val activeSoundUri = NotificationSoundManager.getActiveSoundUri(context)
         val soundMode = NotificationSoundManager.getSoundMode(context)
         val isSilent = soundMode == NotificationSoundManager.SILENT
 
+        val logoBitmap = getNotificationLogo()
+        val displayTime = if (timeOfDay.isNotBlank()) timeOfDay else "Now"
+        val reminderBody = "It's $displayTime. Please take your scheduled medicine and stay on track with your health."
+
+        val formattedBigText = buildString {
+            append(reminderBody)
+            append("\n\n💊 ")
+            append(title)
+            if (message.isNotBlank() && message != title) {
+                append("\n📋 ")
+                append(message)
+            }
+            append("\n⏰ Scheduled for: ")
+            append(displayTime)
+        }
+
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification_bell)
-            .setContentTitle("MediGuard: $title")
-            .setContentText(message)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setColor(ContextCompat.getColor(context, R.color.brand_teal))
+            .setSubText("Medicine Reminder")
+            .setContentTitle("🔔 Time to Take Your Medicine!")
+            .setContentText(reminderBody)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(formattedBigText))
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -92,6 +119,10 @@ class NotificationHelper(private val context: Context) {
             .addAction(R.drawable.ic_check_circle_teal, takenLabel, takenPendingIntent)
             .addAction(android.R.drawable.ic_popup_sync, snoozeLabel, snoozePendingIntent)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, skipLabel, skipPendingIntent)
+
+        if (logoBitmap != null) {
+            builder.setLargeIcon(logoBitmap)
+        }
 
         if (!isSilent) {
             builder.setSound(activeSoundUri)
@@ -139,8 +170,12 @@ class NotificationHelper(private val context: Context) {
             else -> "📢 MediGuard"
         }
 
+        val logoBitmap = getNotificationLogo()
+
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification_bell)
+            .setColor(ContextCompat.getColor(context, R.color.brand_teal))
+            .setSubText("MediGuard Notice")
             .setContentTitle("$prefix: $title")
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
@@ -149,6 +184,10 @@ class NotificationHelper(private val context: Context) {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+
+        if (logoBitmap != null) {
+            builder.setLargeIcon(logoBitmap)
+        }
 
         if (!isSilent) {
             builder.setSound(activeSoundUri)
