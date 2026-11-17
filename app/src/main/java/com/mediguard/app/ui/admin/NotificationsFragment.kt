@@ -61,6 +61,7 @@ class NotificationsFragment : Fragment() {
         checkAdminStatus()
 
         adminViewModel.loadNotifications()
+        adminViewModel.loadUsers()
     }
 
     private fun checkAdminStatus() {
@@ -168,6 +169,16 @@ class NotificationsFragment : Fragment() {
     private fun observeViewModel() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    adminViewModel.usersList.collect { users ->
+                        val map = users.associate { u ->
+                            val name = u.fullName ?: u.displayName ?: u.email ?: "User"
+                            u.id to name
+                        }
+                        notificationAdapter.setUserNamesMap(map)
+                    }
+                }
+
                 launch {
                     adminViewModel.notificationsList.collect { list ->
                         notificationAdapter.submitList(list)

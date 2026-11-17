@@ -290,7 +290,16 @@ class AdminPrescriptionsFragment : Fragment() {
                     // 2. Fetch authenticated bytes for secure in-app rendering
                     val cleanPath = doc.objectPath.trim().removePrefix("/").removePrefix("prescriptions/").removePrefix("/")
                     val bytes = withContext(Dispatchers.IO) {
-                        SupabaseService.client.storage["prescriptions"].downloadAuthenticated(cleanPath)
+                        try {
+                            SupabaseService.client.storage["prescriptions"].downloadAuthenticated(cleanPath)
+                        } catch (downloadEx: Exception) {
+                            val signedUrl = signedUrlResult.getOrNull()
+                            if (!signedUrl.isNullOrBlank()) {
+                                java.net.URL(signedUrl).openStream().use { it.readBytes() }
+                            } else {
+                                throw downloadEx
+                            }
+                        }
                     }
 
                     val bmp = withContext(Dispatchers.Default) {

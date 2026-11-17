@@ -95,6 +95,14 @@ class AuthRepositoryImpl(private val context: android.content.Context) : AuthRep
                 this.email = email
                 this.password = password
             }
+            val userId = getCurrentUserId()
+            if (!userId.isNullOrBlank()) {
+                try {
+                    com.mediguard.app.notifications.ReminderManager(context).rescheduleUserActiveReminders(userId)
+                } catch (rErr: Exception) {
+                    android.util.Log.w("AuthRepository", "Failed to schedule user reminders on login: ${rErr.message}")
+                }
+            }
             com.mediguard.app.data.remote.LoginActivityTracker.recordLogin(context)
             Result.success(Unit)
         } catch (e: Exception) {
@@ -163,9 +171,32 @@ class AuthRepositoryImpl(private val context: android.content.Context) : AuthRep
 
     private suspend fun performSafeSignOut() {
         try {
-            com.mediguard.app.notifications.ReminderManager(context).cancelAllReminders()
+            val userId = getCurrentUserId()
+            val reminderManager = com.mediguard.app.notifications.ReminderManager(context)
+            if (!userId.isNullOrBlank()) {
+                reminderManager.cancelRemindersForUser(userId)
+            } else {
+                reminderManager.cancelAllReminders()
+            }
+            val nm = context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+            nm?.cancelAll()
         } catch (alarmErr: Exception) {
             android.util.Log.w("AuthRepository", "Failed to cancel alarms on logout: ${alarmErr.message}")
+        }
+        try {
+            val userId = getCurrentUserId()
+            if (!userId.isNullOrBlank()) {
+                val db = com.mediguard.app.data.local.AppDatabase.getDatabase(context)
+                val memoryRepo = com.mediguard.app.data.repository.MedicalMemoryRepositoryImpl(
+                    memoryDao = db.medicalMemoryDao(),
+                    userDao = db.userDao(),
+                    context = context
+                )
+                // Safely purge local Room medical memory cache on logout (preserves Supabase cloud records)
+                memoryRepo.clearLocalRoomCache(userId)
+            }
+        } catch (memErr: Exception) {
+            android.util.Log.w("AuthRepository", "Failed to clear local medical memory cache on logout: ${memErr.message}")
         }
         try {
             com.mediguard.app.data.remote.LoginActivityTracker.recordLogout(context)
@@ -235,6 +266,12 @@ class AuthRepositoryImpl(private val context: android.content.Context) : AuthRep
             }
             if (!isForgotPassword) {
                 com.mediguard.app.data.remote.LoginActivityTracker.recordLogin(context)
+                val verifiedUserId = getCurrentUserId()
+                if (!verifiedUserId.isNullOrBlank()) {
+                    try {
+                        com.mediguard.app.notifications.ReminderManager(context).rescheduleUserActiveReminders(verifiedUserId)
+                    } catch (_: Exception) {}
+                }
             }
             Result.success(Unit)
         } catch (e: Exception) {

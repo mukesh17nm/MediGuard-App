@@ -4,6 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mediguard.app.data.local.entity.MedicineEntity
 import com.mediguard.app.data.local.entity.ScheduleEntity
+import com.mediguard.app.domain.medical.ClinicalSafetyEngine
+import com.mediguard.app.domain.medical.ClinicalSafetyReport
+import com.mediguard.app.domain.medicine.CalculatedMedicineStatus
+import com.mediguard.app.domain.medicine.MedicineStatusHelper
+import com.mediguard.app.domain.model.ExtractedMedicine
 import com.mediguard.app.domain.repository.MedicineRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -11,6 +16,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
 
 sealed class SaveMedicineResult {
     object Idle : SaveMedicineResult()
@@ -34,12 +41,32 @@ class MedicineViewModel(
     val allMedicines: StateFlow<List<MedicineEntity>> = repository.getAllMedicines()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    /**
+     * Performs clinical safety screening across drug-drug interactions, duplicate active ingredients,
+     * duplicate prescription therapies, known allergies, and dosage strengths.
+     */
+    fun evaluateSafety(
+        medicines: List<ExtractedMedicine>,
+        userAllergies: List<String> = emptyList()
+    ): ClinicalSafetyReport {
+        val today = LocalDate.now(ZoneId.systemDefault())
+        val activeMeds = allMedicines.value.filter {
+            MedicineStatusHelper.isMedicineActive(it, today)
+        }
+        return ClinicalSafetyEngine.evaluatePrescriptionSafety(
+            newMedicines = medicines,
+            activeMedicines = activeMeds,
+            userAllergies = userAllergies
+        )
+    }
+
     fun saveMedicine(medicine: MedicineEntity, schedules: List<String>) {
         viewModelScope.launch {
             _saveResult.value = SaveMedicineResult.Loading
             try {
                 repository.saveMedicineWithSchedules(medicine, schedules)
-                if (medicine.remindersEnabled && medicine.status == "Active") {
+                val today = LocalDate.now(ZoneId.systemDefault())
+                if (medicine.remindersEnabled && MedicineStatusHelper.isMedicineActive(medicine, today)) {
                     val doseInfo = medicine.dose.ifEmpty { medicine.strength }
                     schedules.forEach { time ->
                         reminderManager.scheduleReminder(
@@ -47,7 +74,8 @@ class MedicineViewModel(
                             timeOfDay = time,
                             medicineName = medicine.name,
                             doseInfo = doseInfo,
-                            allowImmediateCatchUp = true
+                            allowImmediateCatchUp = true,
+                            userId = medicine.userId
                         )
                     }
                 }
@@ -65,14 +93,15 @@ class MedicineViewModel(
                 // Cancel previous reminders for this medicine first
                 val existingSchedules = repository.getSchedulesForMedicine(medicine.id)
                 existingSchedules.forEach { s ->
-                    reminderManager.cancelReminder(medicine.id, s.timeOfDay)
+                    reminderManager.cancelReminder(medicine.id, s.timeOfDay, userId = medicine.userId)
                 }
-                reminderManager.cancelReminder(medicine.id)
+                reminderManager.cancelReminder(medicine.id, userId = medicine.userId)
 
                 repository.updateMedicineWithSchedules(medicine, schedules)
 
-                // Reschedule new reminders if active and enabled
-                if (medicine.remindersEnabled && medicine.status == "Active") {
+                // Reschedule new reminders if dynamically active and enabled
+                val today = LocalDate.now(ZoneId.systemDefault())
+                if (medicine.remindersEnabled && MedicineStatusHelper.isMedicineActive(medicine, today)) {
                     val doseInfo = medicine.dose.ifEmpty { medicine.strength }
                     schedules.forEach { time ->
                         reminderManager.scheduleReminder(
@@ -80,7 +109,8 @@ class MedicineViewModel(
                             timeOfDay = time,
                             medicineName = medicine.name,
                             doseInfo = doseInfo,
-                            allowImmediateCatchUp = true
+                            allowImmediateCatchUp = true,
+                            userId = medicine.userId
                         )
                     }
                 }
@@ -93,12 +123,14 @@ class MedicineViewModel(
 
     fun toggleMedicineStatus(medicine: MedicineEntity) {
         viewModelScope.launch {
-            val newStatus = if (medicine.status == "Active") "Completed" else "Active"
+            val effective = MedicineStatusHelper.getEffectiveStatus(medicine)
+            val isCompleted = effective == CalculatedMedicineStatus.COMPLETED
+            val newStatus = if (isCompleted) "Active" else "Completed"
             repository.updateMedicineStatus(medicine.id, newStatus)
 
             if (newStatus == "Completed") {
                 // Cancel active alarms when medicine is completed
-                reminderManager.cancelReminder(medicine.id)
+                reminderManager.cancelReminder(medicine.id, userId = medicine.userId)
             } else if (medicine.remindersEnabled) {
                 // Reactivate alarms if marked active again
                 val schedules = repository.getSchedulesForMedicine(medicine.id)
@@ -108,7 +140,8 @@ class MedicineViewModel(
                         medicineId = medicine.id,
                         timeOfDay = sched.timeOfDay,
                         medicineName = medicine.name,
-                        doseInfo = doseInfo
+                        doseInfo = doseInfo,
+                        userId = medicine.userId
                     )
                 }
             }
@@ -117,11 +150,13 @@ class MedicineViewModel(
 
     fun deleteMedicine(id: String) {
         viewModelScope.launch {
+            val med = repository.getMedicineById(id)
+            val userId = med?.userId ?: ""
             val schedules = repository.getSchedulesForMedicine(id)
             schedules.forEach { s ->
-                reminderManager.cancelReminder(id, s.timeOfDay)
+                reminderManager.cancelReminder(id, s.timeOfDay, userId = userId)
             }
-            reminderManager.cancelReminder(id)
+            reminderManager.cancelReminder(id, userId = userId)
             repository.deleteMedicine(id)
         }
     }

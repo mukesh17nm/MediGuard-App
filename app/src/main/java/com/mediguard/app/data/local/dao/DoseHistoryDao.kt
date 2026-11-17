@@ -58,6 +58,9 @@ interface DoseHistoryDao {
     @Query("SELECT * FROM dose_history WHERE userId = :userId AND scheduledTimeMs >= :startOfDay AND scheduledTimeMs < :endOfDay AND syncStatus != 'PENDING_DELETE' ORDER BY scheduledTimeMs ASC")
     suspend fun getTodayDosesSync(userId: String, startOfDay: Long, endOfDay: Long): List<DoseHistoryEntity>
 
+    @Query("UPDATE dose_history SET status = 'Missed', syncStatus = 'PENDING_UPDATE', updatedAt = :timestamp WHERE userId = :userId AND status = 'Pending' AND scheduledTimeMs < :thresholdMs")
+    suspend fun markPastPendingDosesAsMissedForUser(userId: String, thresholdMs: Long, timestamp: Long = System.currentTimeMillis()): Int
+
     @Query("UPDATE dose_history SET status = 'Missed', syncStatus = 'PENDING_UPDATE', updatedAt = :timestamp WHERE status = 'Pending' AND scheduledTimeMs < :thresholdMs")
     suspend fun markPastPendingDosesAsMissed(thresholdMs: Long, timestamp: Long = System.currentTimeMillis()): Int
 

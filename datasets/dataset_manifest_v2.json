@@ -1,0 +1,121 @@
+{
+  "manifest_version": "2.0.0",
+  "generated_at": "2026-10-31T11:32:29.990778+00:00",
+  "repository": "MediGuard_MAD",
+  "environment": "production_ready",
+  "datasets": {
+    "empathetic_dialogues": {
+      "license": "CC BY-NC 4.0",
+      "source": "Facebook AI Research (Rashkin et al., ACL 2019)",
+      "intended_use": "Conversational empathy analysis and evaluation; NOT clinical knowledge",
+      "medical_safety_classification": "NON_CLINICAL_CONVERSATIONAL",
+      "total_files": 3,
+      "total_utterances": 99646,
+      "total_dialogues": 23149,
+      "files": [
+        {
+          "split": "train",
+          "file_path": "datasets/EmpatheticDialogues/train.csv",
+          "size_bytes": 17394764,
+          "sha256": "35053a4e1ef39f6766e7706c9a3c97b8fa090cfb28d32087a8316a606ab1a7dd",
+          "utterance_count": 76673,
+          "dialogue_count": 17844
+        },
+        {
+          "split": "valid",
+          "file_path": "datasets/EmpatheticDialogues/valid.csv",
+          "size_bytes": 38888723,
+          "sha256": "d8a1f0b1281cf60a803b88d5c500f10112461a8fbc87be13dfb5eb5277e664b3",
+          "utterance_count": 12030,
+          "dialogue_count": 2763
+        },
+        {
+          "split": "test",
+          "file_path": "datasets/EmpatheticDialogues/test.csv",
+          "size_bytes": 36608618,
+          "sha256": "a014199d689a11bfd58c19a406ccf18c4fdffd1eb45c5eb31a3a1c880dc15958",
+          "utterance_count": 10943,
+          "dialogue_count": 2542
+        }
+      ]
+    },
+    "meddialog": {
+      "license": "Research Use Only",
+      "source": "MedDialog (Zeng et al., 2020) from online consultation forums",
+      "intended_use": "Offline safety testing, query variation extraction; NOT authoritative clinical ground truth",
+      "medical_safety_classification": "UNVERIFIED_CONSULTATION_QA",
+      "total_files": 2,
+      "total_dialogues": 251731,
+      "files": [
+        {
+          "split": "train",
+          "file_path": "datasets/MedDialog/train.json",
+          "size_bytes": 256477546,
+          "sha256": "1a937245d587d86d62e8a58c87974dbb7243110a45a6fdcdb8c9d38c7bcf68c4",
+          "dialogue_count": 226557
+        },
+        {
+          "split": "validation",
+          "file_path": "datasets/MedDialog/validation.json",
+          "size_bytes": 28599685,
+          "sha256": "cb9dcf9ae6668a27e83e2b0888844562986aeec16ce4f890612bd16726e01f0e",
+          "dialogue_count": 25174
+        }
+      ]
+    },
+    "rxhandbd": {
+      "license": "MIT License",
+      "source": "Zenodo #18478741 (2026)",
+      "intended_use": "Prescription handwriting OCR evaluation & domain vocabulary enhancement",
+      "medical_safety_classification": "OFFLINE_OCR_BENCHMARK",
+      "total_samples": 5578,
+      "distinct_vocabulary_tokens": 1540,
+      "files": [
+        {
+          "split": "train",
+          "label_file": "datasets/rxhandbd/Train_Label.csv",
+          "images_dir": "datasets/rxhandbd/Train_Set",
+          "size_bytes": 84278,
+          "sha256": "25a24a1d3fd86985a705731662c5e6a3436d1e8afaa652c3c45d57fa24d90120",
+          "labeled_count": 4463,
+          "image_files_count": 4463
+        },
+        {
+          "split": "test",
+          "label_file": "datasets/rxhandbd/Test_Labels.csv",
+          "images_dir": "datasets/rxhandbd/Test_Set",
+          "size_bytes": 20718,
+          "sha256": "267213338d700579b1a8242aefafed86ae452163029826cebe4dc4af2c8c2cbb",
+          "labeled_count": 1115,
+          "image_files_count": 1115
+        }
+      ]
+    },
+    "openfda_medical_knowledge": {
+      "license": "CC0 / U.S. Public Domain",
+      "source": "openFDA, DailyMed SPL, NLM RxNorm",
+      "intended_use": "Primary authoritative evidence for RAG vector search",
+      "medical_safety_classification": "AUTHORITATIVE_CLINICAL_GROUND_TRUTH",
+      "files": [
+        {
+          "file_path": "datasets/openfda_curated_ingestion_ready.json",
+          "size_bytes": 1650583,
+          "sha256": "7aabf61581231a133da5bf03645882eebd0e4fa9b9b724595b5a3559173e88e8",
+          "chunk_count": 259
+        },
+        {
+          "file_path": "datasets/openfda_deduplicated_combined.json",
+          "size_bytes": 1653656,
+          "sha256": "eacc67004700cf0e65ef5a0c92d91fc57201f9cc6a2bdaf00993549164c46e72",
+          "chunk_count": 262
+        },
+        {
+          "file_path": "datasets/openfda_targeted_ingestion_ready.json",
+          "size_bytes": 1105155,
+          "sha256": "2b26ce6e7f75c53db16b9c765b13906669bca3f757101e54796ca3f9a90834c6",
+          "chunk_count": 204
+        }
+      ]
+    }
+  }
+}

@@ -381,10 +381,10 @@ class AdminViewModel(
         }
     }
 
-    fun sendBroadcast(title: String, message: String, category: String, targetAudience: String, scheduledAt: String? = null, onComplete: (Boolean) -> Unit) {
+    fun sendBroadcast(title: String, message: String, category: String, targetAudience: String, scheduledAt: String? = null, expiresAt: String? = null, onComplete: (Boolean) -> Unit) {
         viewModelScope.launch {
             _isLoading.value = true
-            adminRepository.sendBroadcastNotification(title, message, category, targetAudience, scheduledAt)
+            adminRepository.sendBroadcastNotification(title, message, category, targetAudience, scheduledAt, expiresAt)
                 .onSuccess {
                     _messageEvent.emit("Notification broadcast successfully")
                     loadNotifications()

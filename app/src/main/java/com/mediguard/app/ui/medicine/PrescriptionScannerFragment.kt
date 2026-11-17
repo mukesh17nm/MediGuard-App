@@ -461,23 +461,77 @@ class PrescriptionScannerFragment : Fragment() {
                     findNavController().navigate(R.id.action_scanner_to_review, bundle)
                 }
                 is PrescriptionOcrEngine.OcrResult.Empty -> {
+                    promptCloudVisionFallbackDialog()
+                }
+                is PrescriptionOcrEngine.OcrResult.Error -> {
                     MaterialAlertDialogBuilder(requireContext())
-                        .setTitle("No Text Detected")
-                        .setMessage("We could not detect clear printed text on this document.\n\nPlease check the lighting, ensure the prescription is not blurry, or try uploading another clear image or PDF.")
-                        .setPositiveButton("Try Again") { _, _ ->
+                        .setTitle("Scanning Notice")
+                        .setMessage(ocrResult.message)
+                        .setPositiveButton("Retry Local OCR") { _, _ ->
                             runOcrAndNavigate()
                         }
-                        .setNegativeButton("Choose Another", null)
+                        .setNeutralButton("Try Cloud AI") { _, _ ->
+                            promptCloudVisionFallbackDialog()
+                        }
+                        .setNegativeButton("Dismiss", null)
+                        .show()
+                }
+            }
+        }
+    }
+
+    private fun promptCloudVisionFallbackDialog() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("No Clear Text Detected")
+            .setMessage(
+                "Local on-device OCR could not detect clear printed text.\n\n" +
+                "Would you like to try Cloud AI Vision to decipher cursive or difficult handwriting?\n\n" +
+                "Privacy Notice: Explicit approval is required. If approved, this single image will be sent securely to Google Generative AI for transcription."
+            )
+            .setPositiveButton("Use Cloud AI") { _, _ ->
+                runCloudVisionWithConsent()
+            }
+            .setNegativeButton("Retake / Choose Another", null)
+            .show()
+    }
+
+    private fun runCloudVisionWithConsent() {
+        val targetUri = currentDocumentUri ?: currentDocumentFile?.let { Uri.fromFile(it) } ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            binding.layoutScanLoading.visibility = View.VISIBLE
+            binding.tvLoadingMessage.text = "Deciphering handwriting with Cloud AI Vision..."
+
+            val ocrResult = PrescriptionOcrEngine.processWithCloudVision(
+                requireContext(),
+                targetUri,
+                userConsentGranted = true
+            )
+
+            binding.layoutScanLoading.visibility = View.GONE
+
+            when (ocrResult) {
+                is PrescriptionOcrEngine.OcrResult.Success -> {
+                    val bundle = Bundle().apply {
+                        putString("ocrText", ocrResult.text)
+                        putString("documentPath", uploadedObjectPath)
+                        putString("fileName", currentFileName)
+                        putString("documentId", currentDocumentId)
+                        currentDocumentUri?.let { putString("imageUri", it.toString()) }
+                    }
+                    findNavController().navigate(R.id.action_scanner_to_review, bundle)
+                }
+                is PrescriptionOcrEngine.OcrResult.Empty -> {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("No Readable Text")
+                        .setMessage("Even with Cloud AI Vision, readable text could not be extracted. Please retake the photo under brighter lighting.")
+                        .setPositiveButton("OK", null)
                         .show()
                 }
                 is PrescriptionOcrEngine.OcrResult.Error -> {
                     MaterialAlertDialogBuilder(requireContext())
-                        .setTitle("Scanning Error")
+                        .setTitle("Cloud Vision Error")
                         .setMessage(ocrResult.message)
-                        .setPositiveButton("Retry") { _, _ ->
-                            runOcrAndNavigate()
-                        }
-                        .setNegativeButton("Dismiss", null)
+                        .setPositiveButton("OK", null)
                         .show()
                 }
             }
@@ -507,8 +561,6 @@ class PrescriptionScannerFragment : Fragment() {
             binding.ivCapturedPreview.visibility = View.VISIBLE
             binding.layoutViewfinderOverlay.visibility = View.GONE
         }
-
-        uploadDocumentToStorage(targetFile.name, targetFile.inputStream(), targetFile.absolutePath)
     }
 
     private fun handleCapturedBitmap(bitmap: Bitmap) {
@@ -531,11 +583,6 @@ class PrescriptionScannerFragment : Fragment() {
             currentDocumentUri = Uri.fromFile(file)
             currentMimeType = "image/jpeg"
             currentFileName = file.name
-
-            val uploadStream = ByteArrayInputStream(file.readBytes())
-            withContext(Dispatchers.Main) {
-                uploadDocumentToStorage(file.name, uploadStream, file.absolutePath)
-            }
         }
     }
 
@@ -575,8 +622,6 @@ class PrescriptionScannerFragment : Fragment() {
                             binding.layoutViewfinderOverlay.visibility = View.GONE
                         }
                     }
-
-                    uploadDocumentToStorage(fileName, localCachedFile.inputStream(), localCachedFile.absolutePath)
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
@@ -615,12 +660,6 @@ class PrescriptionScannerFragment : Fragment() {
         binding.ivCapturedPreview.setImageResource(R.drawable.ic_pdf_rounded)
         binding.ivCapturedPreview.visibility = View.VISIBLE
         binding.layoutViewfinderOverlay.visibility = View.GONE
-    }
-
-    private fun uploadDocumentToStorage(fileName: String, inputStream: java.io.InputStream, localPath: String? = null) {
-        if (isUploading) return
-        isUploading = true
-        documentViewModel.uploadPrescription(fileName, inputStream, localPath)
     }
 
     private fun observeViewModel() {

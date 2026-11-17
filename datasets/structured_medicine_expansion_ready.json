@@ -1,0 +1,1019 @@
+[
+  {
+    "drug_name": "Pantoprazole Sodium",
+    "brand_names": [
+      "Protonix",
+      "Pantocid",
+      "Pan 40",
+      "Pantodac",
+      "Pantel",
+      "Pantop",
+      "Pan-D"
+    ],
+    "clinical_section": "INDICATIONS_AND_USAGE",
+    "content": "Short-term treatment of erosive esophagitis associated with GERD, maintenance of healing of erosive esophagitis, and pathological hypersecretory conditions (Zollinger-Ellison).",
+    "source_title": "FDA DailyMed - Pantoprazole Indications and Usage",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=pantoprazole-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-pantoprazole-indications_and_usage-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "40790",
+      "dosage_forms": [
+        "delayed-release tablet",
+        "delayed-release granules",
+        "intravenous injection"
+      ],
+      "strengths": [
+        "20 mg",
+        "40 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Pantoprazole Sodium",
+    "brand_names": [
+      "Protonix",
+      "Pantocid",
+      "Pan 40",
+      "Pantodac",
+      "Pantel",
+      "Pantop",
+      "Pan-D"
+    ],
+    "clinical_section": "WARNINGS_AND_PRECAUTIONS",
+    "content": "Clostridioides difficile-associated diarrhea; increased risk of bone fractures (hip, wrist, spine) with high-dose long-term therapy; hypomagnesemia; fundic gland polyps.",
+    "source_title": "FDA DailyMed - Pantoprazole Warnings and Precautions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=pantoprazole-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-pantoprazole-warnings_and_precautions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "40790",
+      "dosage_forms": [
+        "delayed-release tablet",
+        "delayed-release granules",
+        "intravenous injection"
+      ],
+      "strengths": [
+        "20 mg",
+        "40 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Pantoprazole Sodium",
+    "brand_names": [
+      "Protonix",
+      "Pantocid",
+      "Pan 40",
+      "Pantodac",
+      "Pantel",
+      "Pantop",
+      "Pan-D"
+    ],
+    "clinical_section": "CONTRAINDICATIONS",
+    "content": "Known hypersensitivity to substituted benzimidazoles (e.g. omeprazole, esomeprazole); concurrent rilpivirine-containing products.",
+    "source_title": "FDA DailyMed - Pantoprazole Contraindications",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=pantoprazole-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-pantoprazole-contraindications-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "40790",
+      "dosage_forms": [
+        "delayed-release tablet",
+        "delayed-release granules",
+        "intravenous injection"
+      ],
+      "strengths": [
+        "20 mg",
+        "40 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Pantoprazole Sodium",
+    "brand_names": [
+      "Protonix",
+      "Pantocid",
+      "Pan 40",
+      "Pantodac",
+      "Pantel",
+      "Pantop",
+      "Pan-D"
+    ],
+    "clinical_section": "DRUG_INTERACTIONS",
+    "content": "Antiretrovirals (atazanavir, nelfinavir); methotrexate (increased toxicity); iron salts, ketoconazole (reduced absorption due to gastric pH rise); warfarin.",
+    "source_title": "FDA DailyMed - Pantoprazole Drug Interactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=pantoprazole-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-pantoprazole-drug_interactions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "40790",
+      "dosage_forms": [
+        "delayed-release tablet",
+        "delayed-release granules",
+        "intravenous injection"
+      ],
+      "strengths": [
+        "20 mg",
+        "40 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Pantoprazole Sodium",
+    "brand_names": [
+      "Protonix",
+      "Pantocid",
+      "Pan 40",
+      "Pantodac",
+      "Pantel",
+      "Pantop",
+      "Pan-D"
+    ],
+    "clinical_section": "ADVERSE_REACTIONS",
+    "content": "Headache, diarrhea, abdominal pain, flatulence, dizziness, joint pain.",
+    "source_title": "FDA DailyMed - Pantoprazole Adverse Reactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=pantoprazole-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-pantoprazole-adverse_reactions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "40790",
+      "dosage_forms": [
+        "delayed-release tablet",
+        "delayed-release granules",
+        "intravenous injection"
+      ],
+      "strengths": [
+        "20 mg",
+        "40 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Cefixime Trihydrate",
+    "brand_names": [
+      "Suprax",
+      "Zifi",
+      "Taxim-O",
+      "Cefix",
+      "Mahacef",
+      "Omnicef-O"
+    ],
+    "clinical_section": "INDICATIONS_AND_USAGE",
+    "content": "Uncomplicated urinary tract infections, otitis media, pharyngitis and tonsillitis, acute exacerbations of chronic bronchitis, and uncomplicated gonorrhea.",
+    "source_title": "FDA DailyMed - Cefixime Indications and Usage",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=cefixime-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-cefixime-indications_and_usage-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "25033",
+      "dosage_forms": [
+        "tablet",
+        "chewable tablet",
+        "capsule",
+        "oral suspension"
+      ],
+      "strengths": [
+        "50 mg/5ml",
+        "100 mg/5ml",
+        "100 mg",
+        "200 mg",
+        "400 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Cefixime Trihydrate",
+    "brand_names": [
+      "Suprax",
+      "Zifi",
+      "Taxim-O",
+      "Cefix",
+      "Mahacef",
+      "Omnicef-O"
+    ],
+    "clinical_section": "WARNINGS_AND_PRECAUTIONS",
+    "content": "Hypersensitivity reactions (anaphylaxis, Stevens-Johnson syndrome). Clostridioides difficile colitis. Cephalosporin class cross-sensitivity in penicillin-allergic patients.",
+    "source_title": "FDA DailyMed - Cefixime Warnings and Precautions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=cefixime-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-cefixime-warnings_and_precautions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "25033",
+      "dosage_forms": [
+        "tablet",
+        "chewable tablet",
+        "capsule",
+        "oral suspension"
+      ],
+      "strengths": [
+        "50 mg/5ml",
+        "100 mg/5ml",
+        "100 mg",
+        "200 mg",
+        "400 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Cefixime Trihydrate",
+    "brand_names": [
+      "Suprax",
+      "Zifi",
+      "Taxim-O",
+      "Cefix",
+      "Mahacef",
+      "Omnicef-O"
+    ],
+    "clinical_section": "CONTRAINDICATIONS",
+    "content": "Known allergy to cefixime or other cephalosporin antibiotics.",
+    "source_title": "FDA DailyMed - Cefixime Contraindications",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=cefixime-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-cefixime-contraindications-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "25033",
+      "dosage_forms": [
+        "tablet",
+        "chewable tablet",
+        "capsule",
+        "oral suspension"
+      ],
+      "strengths": [
+        "50 mg/5ml",
+        "100 mg/5ml",
+        "100 mg",
+        "200 mg",
+        "400 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Cefixime Trihydrate",
+    "brand_names": [
+      "Suprax",
+      "Zifi",
+      "Taxim-O",
+      "Cefix",
+      "Mahacef",
+      "Omnicef-O"
+    ],
+    "clinical_section": "DRUG_INTERACTIONS",
+    "content": "Carbamazepine (elevated carbamazepine levels); warfarin and anticoagulants (elevated prothrombin time); probenecid.",
+    "source_title": "FDA DailyMed - Cefixime Drug Interactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=cefixime-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-cefixime-drug_interactions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "25033",
+      "dosage_forms": [
+        "tablet",
+        "chewable tablet",
+        "capsule",
+        "oral suspension"
+      ],
+      "strengths": [
+        "50 mg/5ml",
+        "100 mg/5ml",
+        "100 mg",
+        "200 mg",
+        "400 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Cefixime Trihydrate",
+    "brand_names": [
+      "Suprax",
+      "Zifi",
+      "Taxim-O",
+      "Cefix",
+      "Mahacef",
+      "Omnicef-O"
+    ],
+    "clinical_section": "ADVERSE_REACTIONS",
+    "content": "Diarrhea, loose stools, nausea, dyspepsia, abdominal pain, flatulence, headache.",
+    "source_title": "FDA DailyMed - Cefixime Adverse Reactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=cefixime-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-cefixime-adverse_reactions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "25033",
+      "dosage_forms": [
+        "tablet",
+        "chewable tablet",
+        "capsule",
+        "oral suspension"
+      ],
+      "strengths": [
+        "50 mg/5ml",
+        "100 mg/5ml",
+        "100 mg",
+        "200 mg",
+        "400 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Moxifloxacin Hydrochloride",
+    "brand_names": [
+      "Vigamox",
+      "Moxicip",
+      "Moxif",
+      "Avelox",
+      "Milflox",
+      "Mahaflox"
+    ],
+    "clinical_section": "INDICATIONS_AND_USAGE",
+    "content": "Ophthalmic: Bacterial conjunctivitis caused by susceptible strains. Systemic (Oral/IV): Acute bacterial sinusitis, community-acquired pneumonia, complicated skin infections.",
+    "source_title": "FDA DailyMed - Moxifloxacin Indications and Usage",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=vigamox-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-moxifloxacin-indications_and_usage-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "139462",
+      "dosage_forms": [
+        "ophthalmic solution (eye drops)",
+        "tablet",
+        "intravenous injection"
+      ],
+      "strengths": [
+        "0.5%",
+        "400 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Moxifloxacin Hydrochloride",
+    "brand_names": [
+      "Vigamox",
+      "Moxicip",
+      "Moxif",
+      "Avelox",
+      "Milflox",
+      "Mahaflox"
+    ],
+    "clinical_section": "WARNINGS_AND_PRECAUTIONS",
+    "content": "Ophthalmic: Prolonged use may result in overgrowth of nonsusceptible organisms including fungi. Do not wear contact lenses while symptomatic. Systemic: Boxed warning for tendinitis, peripheral neuropathy, CNS effects, and myasthenia gravis exacerbation.",
+    "source_title": "FDA DailyMed - Moxifloxacin Warnings and Precautions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=vigamox-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-moxifloxacin-warnings_and_precautions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "139462",
+      "dosage_forms": [
+        "ophthalmic solution (eye drops)",
+        "tablet",
+        "intravenous injection"
+      ],
+      "strengths": [
+        "0.5%",
+        "400 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Moxifloxacin Hydrochloride",
+    "brand_names": [
+      "Vigamox",
+      "Moxicip",
+      "Moxif",
+      "Avelox",
+      "Milflox",
+      "Mahaflox"
+    ],
+    "clinical_section": "CONTRAINDICATIONS",
+    "content": "Hypersensitivity to moxifloxacin, other quinolones/fluoroquinolones, or formulation components.",
+    "source_title": "FDA DailyMed - Moxifloxacin Contraindications",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=vigamox-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-moxifloxacin-contraindications-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "139462",
+      "dosage_forms": [
+        "ophthalmic solution (eye drops)",
+        "tablet",
+        "intravenous injection"
+      ],
+      "strengths": [
+        "0.5%",
+        "400 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Moxifloxacin Hydrochloride",
+    "brand_names": [
+      "Vigamox",
+      "Moxicip",
+      "Moxif",
+      "Avelox",
+      "Milflox",
+      "Mahaflox"
+    ],
+    "clinical_section": "DRUG_INTERACTIONS",
+    "content": "Ophthalmic has negligible systemic absorption. Systemic: QT-prolonging antiarrhythmics, antacids, sucralfate, didanosine.",
+    "source_title": "FDA DailyMed - Moxifloxacin Drug Interactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=vigamox-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-moxifloxacin-drug_interactions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "139462",
+      "dosage_forms": [
+        "ophthalmic solution (eye drops)",
+        "tablet",
+        "intravenous injection"
+      ],
+      "strengths": [
+        "0.5%",
+        "400 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Moxifloxacin Hydrochloride",
+    "brand_names": [
+      "Vigamox",
+      "Moxicip",
+      "Moxif",
+      "Avelox",
+      "Milflox",
+      "Mahaflox"
+    ],
+    "clinical_section": "ADVERSE_REACTIONS",
+    "content": "Ophthalmic: Transient eye irritation, decreased visual acuity, dry eye, subconjunctival hemorrhage. Systemic: Nausea, diarrhea, headache, dizziness.",
+    "source_title": "FDA DailyMed - Moxifloxacin Adverse Reactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=vigamox-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-moxifloxacin-adverse_reactions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "139462",
+      "dosage_forms": [
+        "ophthalmic solution (eye drops)",
+        "tablet",
+        "intravenous injection"
+      ],
+      "strengths": [
+        "0.5%",
+        "400 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Carboxymethylcellulose",
+    "brand_names": [
+      "Refresh Tears",
+      "Celluvisc",
+      "Refresh Plus",
+      "LubiTears",
+      "Tears Plus",
+      "EcoTears"
+    ],
+    "clinical_section": "INDICATIONS_AND_USAGE",
+    "content": "Temporary relief of burning, irritation, and discomfort due to dryness of the eye, or exposure to wind and sun. Ocular lubricant and tear supplement.",
+    "source_title": "FDA DailyMed - Carboxymethylcellulose Indications and Usage",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=refresh-tears-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-carboxymethylcellulose-indications_and_usage-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "1373479",
+      "dosage_forms": [
+        "ophthalmic solution (eye drops)",
+        "ophthalmic gel"
+      ],
+      "strengths": [
+        "0.5%",
+        "1.0%"
+      ]
+    }
+  },
+  {
+    "drug_name": "Carboxymethylcellulose",
+    "brand_names": [
+      "Refresh Tears",
+      "Celluvisc",
+      "Refresh Plus",
+      "LubiTears",
+      "Tears Plus",
+      "EcoTears"
+    ],
+    "clinical_section": "WARNINGS_AND_PRECAUTIONS",
+    "content": "To avoid contamination, do not touch tip of container to any surface. Replace cap after use. Discontinue use and consult doctor if eye pain, changes in vision, or continued redness occur.",
+    "source_title": "FDA DailyMed - Carboxymethylcellulose Warnings and Precautions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=refresh-tears-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-carboxymethylcellulose-warnings_and_precautions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "1373479",
+      "dosage_forms": [
+        "ophthalmic solution (eye drops)",
+        "ophthalmic gel"
+      ],
+      "strengths": [
+        "0.5%",
+        "1.0%"
+      ]
+    }
+  },
+  {
+    "drug_name": "Carboxymethylcellulose",
+    "brand_names": [
+      "Refresh Tears",
+      "Celluvisc",
+      "Refresh Plus",
+      "LubiTears",
+      "Tears Plus",
+      "EcoTears"
+    ],
+    "clinical_section": "CONTRAINDICATIONS",
+    "content": "Hypersensitivity to carboxymethylcellulose sodium or any component of the lubricant.",
+    "source_title": "FDA DailyMed - Carboxymethylcellulose Contraindications",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=refresh-tears-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-carboxymethylcellulose-contraindications-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "1373479",
+      "dosage_forms": [
+        "ophthalmic solution (eye drops)",
+        "ophthalmic gel"
+      ],
+      "strengths": [
+        "0.5%",
+        "1.0%"
+      ]
+    }
+  },
+  {
+    "drug_name": "Carboxymethylcellulose",
+    "brand_names": [
+      "Refresh Tears",
+      "Celluvisc",
+      "Refresh Plus",
+      "LubiTears",
+      "Tears Plus",
+      "EcoTears"
+    ],
+    "clinical_section": "DRUG_INTERACTIONS",
+    "content": "If using other ophthalmic drops, allow at least 5-10 minutes between administrations; apply lubricating drops last.",
+    "source_title": "FDA DailyMed - Carboxymethylcellulose Drug Interactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=refresh-tears-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-carboxymethylcellulose-drug_interactions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "1373479",
+      "dosage_forms": [
+        "ophthalmic solution (eye drops)",
+        "ophthalmic gel"
+      ],
+      "strengths": [
+        "0.5%",
+        "1.0%"
+      ]
+    }
+  },
+  {
+    "drug_name": "Carboxymethylcellulose",
+    "brand_names": [
+      "Refresh Tears",
+      "Celluvisc",
+      "Refresh Plus",
+      "LubiTears",
+      "Tears Plus",
+      "EcoTears"
+    ],
+    "clinical_section": "ADVERSE_REACTIONS",
+    "content": "Transient mild stinging or temporary blurry vision immediately after instillation.",
+    "source_title": "FDA DailyMed - Carboxymethylcellulose Adverse Reactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=refresh-tears-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-carboxymethylcellulose-adverse_reactions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "1373479",
+      "dosage_forms": [
+        "ophthalmic solution (eye drops)",
+        "ophthalmic gel"
+      ],
+      "strengths": [
+        "0.5%",
+        "1.0%"
+      ]
+    }
+  },
+  {
+    "drug_name": "Telmisartan",
+    "brand_names": [
+      "Micardis",
+      "Telma",
+      "Telmikem",
+      "Telsar",
+      "Telvas"
+    ],
+    "clinical_section": "INDICATIONS_AND_USAGE",
+    "content": "Hypertension (high blood pressure) management and cardiovascular risk reduction in patients unable to take ACE inhibitors.",
+    "source_title": "FDA DailyMed - Telmisartan Indications and Usage",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=telmisartan-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-telmisartan-indications_and_usage-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "38454",
+      "dosage_forms": [
+        "tablet"
+      ],
+      "strengths": [
+        "20 mg",
+        "40 mg",
+        "80 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Telmisartan",
+    "brand_names": [
+      "Micardis",
+      "Telma",
+      "Telmikem",
+      "Telsar",
+      "Telvas"
+    ],
+    "clinical_section": "WARNINGS_AND_PRECAUTIONS",
+    "content": "Boxed warning: Fetal toxicity (do not use in pregnancy). Hyperkalemia, hypotension in volume-depleted patients, impaired renal function.",
+    "source_title": "FDA DailyMed - Telmisartan Warnings and Precautions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=telmisartan-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-telmisartan-warnings_and_precautions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "38454",
+      "dosage_forms": [
+        "tablet"
+      ],
+      "strengths": [
+        "20 mg",
+        "40 mg",
+        "80 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Telmisartan",
+    "brand_names": [
+      "Micardis",
+      "Telma",
+      "Telmikem",
+      "Telsar",
+      "Telvas"
+    ],
+    "clinical_section": "CONTRAINDICATIONS",
+    "content": "Do not coadminister with aliskiren in patients with diabetes; known hypersensitivity to telmisartan.",
+    "source_title": "FDA DailyMed - Telmisartan Contraindications",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=telmisartan-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-telmisartan-contraindications-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "38454",
+      "dosage_forms": [
+        "tablet"
+      ],
+      "strengths": [
+        "20 mg",
+        "40 mg",
+        "80 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Telmisartan",
+    "brand_names": [
+      "Micardis",
+      "Telma",
+      "Telmikem",
+      "Telsar",
+      "Telvas"
+    ],
+    "clinical_section": "DRUG_INTERACTIONS",
+    "content": "Potassium supplements and potassium-sparing diuretics (elevates hyperkalemia); NSAIDs (blunts antihypertensive effect, worsens renal failure); lithium (increased lithium levels).",
+    "source_title": "FDA DailyMed - Telmisartan Drug Interactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=telmisartan-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-telmisartan-drug_interactions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "38454",
+      "dosage_forms": [
+        "tablet"
+      ],
+      "strengths": [
+        "20 mg",
+        "40 mg",
+        "80 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Telmisartan",
+    "brand_names": [
+      "Micardis",
+      "Telma",
+      "Telmikem",
+      "Telsar",
+      "Telvas"
+    ],
+    "clinical_section": "ADVERSE_REACTIONS",
+    "content": "Sinusitis, upper respiratory infection, diarrhea, back pain, dizziness.",
+    "source_title": "FDA DailyMed - Telmisartan Adverse Reactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=telmisartan-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-telmisartan-adverse_reactions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "38454",
+      "dosage_forms": [
+        "tablet"
+      ],
+      "strengths": [
+        "20 mg",
+        "40 mg",
+        "80 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Cetirizine Hydrochloride",
+    "brand_names": [
+      "Zyrtec",
+      "Cetzine",
+      "Alerid",
+      "Okacet",
+      "Zyncet"
+    ],
+    "clinical_section": "INDICATIONS_AND_USAGE",
+    "content": "Relief of symptoms associated with seasonal and perennial allergic rhinitis (sneezing, rhinorrhea, nasal itching, itchy watery eyes) and uncomplicated skin manifestations of chronic idiopathic urticaria.",
+    "source_title": "FDA DailyMed - Cetirizine Indications and Usage",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=cetirizine-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-cetirizine-indications_and_usage-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "20610",
+      "dosage_forms": [
+        "tablet",
+        "chewable tablet",
+        "syrup",
+        "oral solution"
+      ],
+      "strengths": [
+        "5 mg/5ml",
+        "5 mg",
+        "10 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Cetirizine Hydrochloride",
+    "brand_names": [
+      "Zyrtec",
+      "Cetzine",
+      "Alerid",
+      "Okacet",
+      "Zyncet"
+    ],
+    "clinical_section": "WARNINGS_AND_PRECAUTIONS",
+    "content": "Central nervous system depression; caution when driving or operating machinery. Avoid concurrent alcohol.",
+    "source_title": "FDA DailyMed - Cetirizine Warnings and Precautions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=cetirizine-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-cetirizine-warnings_and_precautions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "20610",
+      "dosage_forms": [
+        "tablet",
+        "chewable tablet",
+        "syrup",
+        "oral solution"
+      ],
+      "strengths": [
+        "5 mg/5ml",
+        "5 mg",
+        "10 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Cetirizine Hydrochloride",
+    "brand_names": [
+      "Zyrtec",
+      "Cetzine",
+      "Alerid",
+      "Okacet",
+      "Zyncet"
+    ],
+    "clinical_section": "CONTRAINDICATIONS",
+    "content": "Hypersensitivity to cetirizine or hydroxyzine; end-stage renal disease (creatinine clearance < 10 mL/min).",
+    "source_title": "FDA DailyMed - Cetirizine Contraindications",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=cetirizine-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-cetirizine-contraindications-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "20610",
+      "dosage_forms": [
+        "tablet",
+        "chewable tablet",
+        "syrup",
+        "oral solution"
+      ],
+      "strengths": [
+        "5 mg/5ml",
+        "5 mg",
+        "10 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Cetirizine Hydrochloride",
+    "brand_names": [
+      "Zyrtec",
+      "Cetzine",
+      "Alerid",
+      "Okacet",
+      "Zyncet"
+    ],
+    "clinical_section": "DRUG_INTERACTIONS",
+    "content": "Alcohol and CNS depressants (additive impairment); theophylline (modest decrease in cetirizine clearance).",
+    "source_title": "FDA DailyMed - Cetirizine Drug Interactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=cetirizine-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-cetirizine-drug_interactions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "20610",
+      "dosage_forms": [
+        "tablet",
+        "chewable tablet",
+        "syrup",
+        "oral solution"
+      ],
+      "strengths": [
+        "5 mg/5ml",
+        "5 mg",
+        "10 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Cetirizine Hydrochloride",
+    "brand_names": [
+      "Zyrtec",
+      "Cetzine",
+      "Alerid",
+      "Okacet",
+      "Zyncet"
+    ],
+    "clinical_section": "ADVERSE_REACTIONS",
+    "content": "Somnolence, fatigue, dry mouth, pharyngitis, dizziness.",
+    "source_title": "FDA DailyMed - Cetirizine Adverse Reactions",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=cetirizine-core-spl",
+    "publication_date": "2026-02-01",
+    "source_identifier": "dailymed-cetirizine-adverse_reactions-001",
+    "metadata": {
+      "source": "FDA DailyMed SPL",
+      "verification_status": "VERIFIED",
+      "rxcui": "20610",
+      "dosage_forms": [
+        "tablet",
+        "chewable tablet",
+        "syrup",
+        "oral solution"
+      ],
+      "strengths": [
+        "5 mg/5ml",
+        "5 mg",
+        "10 mg"
+      ]
+    }
+  },
+  {
+    "drug_name": "Pantoprazole Sodium",
+    "brand_names": [
+      "Protonix",
+      "Pantocid",
+      "Pan 40"
+    ],
+    "clinical_section": "MISSED_DOSE",
+    "content": "If you miss a dose of pantoprazole, take it as soon as you remember. However, if it is almost time for your next scheduled dose, skip the missed dose and resume your regular dosing schedule. Do not take two doses at the same time or extra medication to make up for a missed dose.",
+    "source_title": "MedlinePlus Drug Information - Pantoprazole",
+    "source_url": "https://medlineplus.gov/druginfo/meds/a601246.html",
+    "publication_date": "2026-02-01",
+    "source_identifier": "medlineplus-pantoprazole-missed-dose-001",
+    "metadata": {
+      "source": "MedlinePlus",
+      "verification_status": "VERIFIED"
+    }
+  },
+  {
+    "drug_name": "Telmisartan",
+    "brand_names": [
+      "Micardis",
+      "Telma",
+      "Telmikem"
+    ],
+    "clinical_section": "MISSED_DOSE",
+    "content": "If you forget to take a dose of telmisartan, take it as soon as you remember on the same day. If you do not remember until the following day, skip the missed dose and continue with your normal dosing schedule. Do not take a double dose to compensate for the forgotten dose.",
+    "source_title": "MedlinePlus Drug Information - Telmisartan",
+    "source_url": "https://medlineplus.gov/druginfo/meds/a601249.html",
+    "publication_date": "2026-02-01",
+    "source_identifier": "medlineplus-telmisartan-missed-dose-001",
+    "metadata": {
+      "source": "MedlinePlus",
+      "verification_status": "VERIFIED"
+    }
+  },
+  {
+    "drug_name": "Cetirizine Hydrochloride",
+    "brand_names": [
+      "Zyrtec",
+      "Cetzine",
+      "Alerid"
+    ],
+    "clinical_section": "MISSED_DOSE",
+    "content": "If you miss a dose of cetirizine, take it as soon as you remember. If it is close to the time for your next dose, skip the missed dose and take only your next regularly scheduled dose. Never take extra doses or more than the recommended maximum daily amount.",
+    "source_title": "MedlinePlus Drug Information - Cetirizine",
+    "source_url": "https://medlineplus.gov/druginfo/meds/a698026.html",
+    "publication_date": "2026-02-01",
+    "source_identifier": "medlineplus-cetirizine-missed-dose-001",
+    "metadata": {
+      "source": "MedlinePlus",
+      "verification_status": "VERIFIED"
+    }
+  },
+  {
+    "drug_name": "Cefixime Trihydrate",
+    "brand_names": [
+      "Suprax",
+      "Zifi",
+      "Taxim-O"
+    ],
+    "clinical_section": "MISSED_DOSE",
+    "content": "Take the missed dose of cefixime as soon as you remember. If it is nearly time for your next dose, skip the missed dose and resume your regular dosing schedule. Always complete the entire prescribed course of cefixime even if symptoms subside, to prevent antibiotic resistance.",
+    "source_title": "MedlinePlus Drug Information - Cefixime",
+    "source_url": "https://medlineplus.gov/druginfo/meds/a690007.html",
+    "publication_date": "2026-02-01",
+    "source_identifier": "medlineplus-cefixime-missed-dose-001",
+    "metadata": {
+      "source": "MedlinePlus",
+      "verification_status": "VERIFIED"
+    }
+  }
+]

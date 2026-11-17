@@ -3,6 +3,7 @@ package com.mediguard.app.util
 import com.mediguard.app.domain.medical.PrescriptionDrugKnowledge
 import com.mediguard.app.domain.model.ExtractedMedicine
 import com.mediguard.app.domain.model.FieldConfidence
+import com.mediguard.app.domain.model.FieldLevelConfidence
 import com.mediguard.app.domain.model.MedicalDocumentType
 import com.mediguard.app.domain.model.PrescriptionSummary
 import java.text.SimpleDateFormat
@@ -29,6 +30,11 @@ object PrescriptionParser {
 
     private val NUMERIC_FREQUENCY_REGEX = Regex(
         """\b([012])-([012])-([012])\b"""
+    )
+
+    private val QUANTITY_REGEX = Regex(
+        """\b(?:qty|quantity|count|total|#)\s*[:\-]?\s*(\d+)\s*(tablets?|tabs?|capsules?|caps?|pills?|bottles?|strips?|vials?|tubes?)?\b""",
+        RegexOption.IGNORE_CASE
     )
 
     private val COMMON_DRUG_PREFIXES = listOf(
@@ -437,9 +443,12 @@ object PrescriptionParser {
         }
         val isKnown = PrescriptionDrugKnowledge.isKnownMedicine(lower)
         val hasStrength = STRENGTH_REGEX.containsMatchIn(stripped)
-        val hasImplicitStrength = Regex("""\b(?:[A-Za-z\+\s]+)\s+(1|2|2\.5|5|10|15|20|25|30|40|50|75|100|125|150|200|250|300|375|400|500|600|625|650|850|1000|1\.5)\b""").containsMatchIn(stripped)
+        val hasImplicitStrength = Regex("""\b(?:[A-Za-z\+\s]+)\s+(2\.5|5|10|15|20|25|30|40|50|75|100|125|150|200|250|300|375|400|500|600|625|650|850|1000|1\.5)\b(?!\s*(?:tablets?|tabs?|capsules?|caps?|pills?|puffs?|drops?|spoons?|tsp|tbsp|ml|days?|d|weeks?|wks?|w|months?|mos?|m))""", RegexOption.IGNORE_CASE).containsMatchIn(stripped)
+        val hasDose = DOSE_REGEX.containsMatchIn(stripped)
+        val hasFrequency = NUMERIC_FREQUENCY_REGEX.containsMatchIn(stripped) ||
+                Regex("""\b(od|bd|bid|tds|tid|qid|hs|sos|daily|once daily|twice daily|thrice daily)\b""", RegexOption.IGNORE_CASE).containsMatchIn(stripped)
 
-        if (hasListPrefix && (hasDrugPrefix || isKnown || hasStrength || hasImplicitStrength)) return true
+        if (hasListPrefix && (hasDrugPrefix || isKnown || hasStrength || hasImplicitStrength || hasDose || hasFrequency)) return true
         if (hasDrugPrefix) return true
         if (isKnown && (hasStrength || hasImplicitStrength || mightBeMedicineLine(line))) return true
 
@@ -604,7 +613,7 @@ object PrescriptionParser {
                 strength = "$amount $unit"
             } else {
                 // Check for standalone numeric strength after drug name (e.g., "Para 500", "Pantel 40", "Augmentin 625", "Dolo 650")
-                val implicitMatch = Regex("""\b(?:[A-Za-z\+\s]+)\s+(1|2|2\.5|5|10|15|20|25|30|40|50|75|100|125|150|200|250|300|375|400|500|600|625|650|850|1000|1\.5)\b""").find(workingText)
+                val implicitMatch = Regex("""\b(?:[A-Za-z\+\s]+)\s+(2\.5|5|10|15|20|25|30|40|50|75|100|125|150|200|250|300|375|400|500|600|625|650|850|1000|1\.5)\b(?!\s*(?:tablets?|tabs?|capsules?|caps?|pills?|puffs?|drops?|spoons?|tsp|tbsp|ml|days?|d|weeks?|wks?|w|months?|mos?|m))""", RegexOption.IGNORE_CASE).find(workingText)
                 if (implicitMatch != null) {
                     val amt = implicitMatch.groupValues[1]
                     strength = if (amt == "1.5") "1.5 g" else "$amt mg"
@@ -697,6 +706,15 @@ object PrescriptionParser {
             }
         }
 
+        // Extract Quantity (e.g. Qty: 10, Qty 30, #60, 10 tablets)
+        var quantity: String? = null
+        val qtyMatch = QUANTITY_REGEX.find(workingText)
+        if (qtyMatch != null) {
+            val amount = qtyMatch.groupValues[1]
+            val unit = qtyMatch.groupValues[2].trim()
+            quantity = if (unit.isNotEmpty()) "$amount $unit" else amount
+        }
+
         // Extract Meal Instructions
         var mealInstructions: String? = null
         when {
@@ -749,31 +767,48 @@ object PrescriptionParser {
         val warnings = clinicalInfo?.warnings ?: PrescriptionDrugKnowledge.getFallbackWarnings()
         val sideEffects = clinicalInfo?.sideEffects?.takeIf { it.isNotBlank() }
 
-        // Choose best display name: if recognized in clinical database, prioritize generic or recognized brand
-        val finalMedicineName = if (clinicalInfo != null) {
+        // Brand Name vs Generic Name separation
+        val genericName: String?
+        val brandName: String?
+        val displayMedicineName: String
+
+        if (clinicalInfo != null) {
             val matchesGeneric = rawName.equals(clinicalInfo.genericName, ignoreCase = true) ||
                     PrescriptionDrugKnowledge.matchesWholeWord(rawName, clinicalInfo.genericName)
             if (matchesGeneric) {
-                clinicalInfo.genericName
+                genericName = clinicalInfo.genericName
+                brandName = null
+                displayMedicineName = clinicalInfo.genericName
             } else {
                 val matchedBrand = clinicalInfo.brandNames.firstOrNull { brand ->
                     brand.equals(rawName, ignoreCase = true) ||
                     PrescriptionDrugKnowledge.matchesWholeWord(rawName, brand)
                 }
-                matchedBrand ?: run {
+                if (matchedBrand != null) {
+                    genericName = clinicalInfo.genericName
+                    brandName = matchedBrand
+                    displayMedicineName = matchedBrand
+                } else {
                     val ocrMatched = clinicalInfo.ocrSpellingVariations.firstOrNull { variation ->
                         variation.equals(rawName, ignoreCase = true) ||
                         PrescriptionDrugKnowledge.matchesWholeWord(rawName, variation)
                     }
                     if (ocrMatched != null) {
-                        clinicalInfo.brandNames.firstOrNull() ?: clinicalInfo.genericName
+                        genericName = clinicalInfo.genericName
+                        val candidateBrand = clinicalInfo.brandNames.firstOrNull() ?: rawName
+                        brandName = candidateBrand
+                        displayMedicineName = candidateBrand
                     } else {
-                        rawName
+                        genericName = clinicalInfo.genericName
+                        brandName = rawName
+                        displayMedicineName = rawName
                     }
                 }
             }
         } else {
-            rawName
+            genericName = null
+            brandName = rawName
+            displayMedicineName = rawName
         }
 
         val effectiveRoute = if (route == "Oral" && clinicalInfo?.defaultRoute != null && clinicalInfo.defaultRoute != "Oral") {
@@ -782,27 +817,118 @@ object PrescriptionParser {
             route
         }
 
-        // Ambiguity / Quality verification checks
+        // Field-level Confidence & Missing/Uncertain fields tracking
+        val missingFields = mutableListOf<String>()
+        val uncertainFields = mutableListOf<String>()
+        val uncertaintyFlags = mutableListOf<String>()
+
         val isHandwritingOrAmbiguous = checkHandwritingOrAmbiguity(rawName)
         val isKnownMed = clinicalInfo != null
-        val missingCrucialInfo = strength == null || frequency == null || dosage == null
-        val needsConfirmation = isHandwritingOrAmbiguous || missingCrucialInfo || !isKnownMed
 
-        val confidence = when {
+        // Strength confidence
+        val strengthConfidence = if (strength != null) {
+            FieldConfidence.HIGH
+        } else {
+            missingFields.add("strength")
+            uncertaintyFlags.add("Strength not detected in prescription text")
+            FieldConfidence.LOW
+        }
+
+        // Dosage confidence
+        val dosageConfidence = if (dosage != null) {
+            FieldConfidence.HIGH
+        } else {
+            missingFields.add("dosage")
+            FieldConfidence.LOW
+        }
+
+        // Frequency confidence
+        val frequencyConfidence = if (frequency != null) {
+            FieldConfidence.HIGH
+        } else {
+            missingFields.add("frequency")
+            uncertaintyFlags.add("Frequency/dosing schedule not detected")
+            FieldConfidence.LOW
+        }
+
+        // Duration confidence
+        val durationConfidence = if (duration != null) {
+            FieldConfidence.HIGH
+        } else {
+            missingFields.add("duration")
+            FieldConfidence.LOW
+        }
+
+        // Quantity confidence
+        val quantityConfidence = if (quantity != null) {
+            FieldConfidence.HIGH
+        } else {
+            missingFields.add("quantity")
+            FieldConfidence.LOW
+        }
+
+        // Medicine Name & Generic/Brand confidence
+        if (isHandwritingOrAmbiguous) {
+            uncertainFields.add("medicineName")
+            uncertaintyFlags.add("Unclear handwriting or noisy OCR detected in medicine name: '$rawName'")
+        }
+        if (!isKnownMed) {
+            uncertaintyFlags.add("Medicine '$rawName' not matched to verified clinical reference database")
+        }
+
+        val nameConfidence = when {
+            isHandwritingOrAmbiguous -> FieldConfidence.LOW
+            !isKnownMed -> FieldConfidence.MEDIUM
+            else -> FieldConfidence.HIGH
+        }
+
+        val genericConfidence = when {
+            genericName != null -> FieldConfidence.HIGH
+            !isKnownMed -> FieldConfidence.LOW
+            else -> FieldConfidence.MEDIUM
+        }
+
+        val brandConfidence = when {
+            brandName != null && isKnownMed -> FieldConfidence.HIGH
+            brandName != null -> FieldConfidence.MEDIUM
+            else -> FieldConfidence.HIGH
+        }
+
+        val fieldConfidence = FieldLevelConfidence(
+            medicineName = nameConfidence,
+            genericName = genericConfidence,
+            brandName = brandConfidence,
+            strength = strengthConfidence,
+            dosage = dosageConfidence,
+            frequency = frequencyConfidence,
+            duration = durationConfidence,
+            quantity = quantityConfidence,
+            route = FieldConfidence.HIGH,
+            specialInstructions = if (specialInstructions != null || mealInstructions != null) FieldConfidence.HIGH else FieldConfidence.MEDIUM
+        )
+
+        val isUncertain = isHandwritingOrAmbiguous || uncertainFields.isNotEmpty()
+        val missingCrucialInfo = strength == null || frequency == null || dosage == null
+        val needsManualReview = isUncertain || missingCrucialInfo || !isKnownMed
+
+        val overallConfidence = when {
             isHandwritingOrAmbiguous || !isKnownMed -> FieldConfidence.LOW
-            missingCrucialInfo -> FieldConfidence.MEDIUM
+            missingFields.isNotEmpty() -> FieldConfidence.MEDIUM
             else -> FieldConfidence.HIGH
         }
 
         return ExtractedMedicine(
             id = UUID.randomUUID().toString(),
-            medicineName = finalMedicineName,
+            medicineName = displayMedicineName,
+            genericName = genericName,
+            brandName = brandName,
             strength = strength,
             dosage = dosage,
             dosageUnit = dosageUnit,
             route = effectiveRoute,
             frequency = frequency,
             duration = duration,
+            quantity = quantity,
             startDate = startDateMs,
             endDate = endDateMs,
             mealInstructions = mealInstructions,
@@ -810,11 +936,17 @@ object PrescriptionParser {
             uses = uses,
             warnings = warnings,
             sideEffects = sideEffects,
-            reminderTimes = mutableListOf(), // Never invent reminder times!
-            confidence = confidence,
+            reminderTimes = mutableListOf(), // Safety-First: NEVER invent reminder times!
+            confidence = overallConfidence,
+            fieldConfidence = fieldConfidence,
             sourceText = line,
-            needsConfirmation = needsConfirmation,
-            isSelectedForReminder = true
+            needsConfirmation = needsManualReview,
+            isSelectedForReminder = true,
+            needsManualReview = needsManualReview,
+            isUncertain = isUncertain,
+            uncertainFields = uncertainFields,
+            uncertaintyFlags = uncertaintyFlags,
+            missingFields = missingFields
         )
     }
 
@@ -835,14 +967,20 @@ object PrescriptionParser {
                 text = text.substring(0, strengthIdx).trim()
             }
         } else {
-            // Cut off at first occurrence of frequency, duration, or meal instructions
-            val cutRegex = Regex(
-                """\b(for\s*\d+|1-0-1|0-0-1|1-1-1|1-0-0|od|bd|bid|tds|tid|qid|hs|sos|once|twice|thrice|daily|before|after)\b""",
-                RegexOption.IGNORE_CASE
-            )
-            val cutMatch = cutRegex.find(text)
-            if (cutMatch != null && cutMatch.range.first > 2) {
-                text = text.substring(0, cutMatch.range.first).trim()
+            // Check if dosage appears in text (e.g. "SpecialCompoundX 1 tablet")
+            val doseMatch = DOSE_REGEX.find(text)
+            if (doseMatch != null && doseMatch.range.first > 2) {
+                text = text.substring(0, doseMatch.range.first).trim()
+            } else {
+                // Cut off at first occurrence of frequency, duration, or meal instructions
+                val cutRegex = Regex(
+                    """\b(for\s*\d+|1-0-1|0-0-1|1-1-1|1-0-0|od|bd|bid|tds|tid|qid|hs|sos|once|twice|thrice|daily|before|after)\b""",
+                    RegexOption.IGNORE_CASE
+                )
+                val cutMatch = cutRegex.find(text)
+                if (cutMatch != null && cutMatch.range.first > 2) {
+                    text = text.substring(0, cutMatch.range.first).trim()
+                }
             }
         }
 

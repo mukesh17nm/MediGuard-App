@@ -133,6 +133,9 @@
         <action
             android:id="@+id/action_home_to_notifications"
             app:destination="@id/nav_notifications" />
+        <action
+            android:id="@+id/action_home_to_nearby_healthcare"
+            app:destination="@id/nav_nearby_healthcare" />
     </fragment>
 
     <fragment
@@ -259,11 +262,20 @@
             android:id="@+id/action_more_to_complete_profile"
             app:destination="@id/nav_complete_profile" />
         <action
+            android:id="@+id/action_more_to_medical_memory"
+            app:destination="@id/nav_medical_memory" />
+        <action
             android:id="@+id/action_more_to_welcome"
             app:destination="@id/nav_welcome"
             app:popUpTo="@id/nav_graph"
             app:popUpToInclusive="true" />
     </fragment>
+
+    <fragment
+        android:id="@+id/nav_medical_memory"
+        android:name="com.mediguard.app.ui.more.MedicalMemoryFragment"
+        android:label="My Medical Memory"
+        tools:layout="@layout/fragment_medical_memory" />
 
     <fragment
         android:id="@+id/nav_complete_profile"
@@ -469,5 +481,11 @@
             app:nullable="true"
             android:defaultValue="@null" />
     </fragment>
+
+    <fragment
+        android:id="@+id/nav_nearby_healthcare"
+        android:name="com.mediguard.app.ui.nearby.NearbyHealthcareFragment"
+        android:label="Find Healthcare Near You"
+        tools:layout="@layout/fragment_nearby_healthcare" />
 
 </navigation>

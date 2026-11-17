@@ -9,6 +9,8 @@ import com.mediguard.app.data.local.entity.MedicineEntity
 import com.mediguard.app.domain.model.AdherenceCalculator
 import com.mediguard.app.domain.model.AdherenceStats
 import io.github.jan.supabase.gotrue.auth
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.rpc
 import com.mediguard.app.data.remote.SupabaseService
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +27,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val doseHistoryDao = db.doseHistoryDao()
     private val medicineDao = db.medicineDao()
     private val userDao = db.userDao()
+
+    private val adminRepository: com.mediguard.app.domain.repository.AdminRepository by lazy {
+        com.mediguard.app.data.repository.AdminRepositoryImpl(application)
+    }
+
+    private val _unreadNotifCount = MutableStateFlow<Long>(0L)
+    val unreadNotifCount: StateFlow<Long> = _unreadNotifCount.asStateFlow()
 
     private val _todayDoses = MutableStateFlow<List<DoseItem>>(emptyList())
     val todayDoses: StateFlow<List<DoseItem>> = _todayDoses.asStateFlow()
@@ -64,6 +73,32 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         loadUserName()
         loadTodayDoses()
         loadActiveMedicines()
+        refreshUnreadNotifications()
+    }
+
+    fun refreshUnreadNotifications() {
+        viewModelScope.launch {
+            try {
+                val session = SupabaseService.client.auth.currentSessionOrNull()
+                if (session != null) {
+                    val rpcCount = try {
+                        SupabaseService.client.postgrest.rpc("get_unread_notification_count").decodeAs<Long>()
+                    } catch (_: Exception) {
+                        0L
+                    }
+                    val repoCount = try {
+                        adminRepository.getBroadcastNotifications().getOrNull()?.count { !it.isRead }?.toLong() ?: 0L
+                    } catch (_: Exception) {
+                        0L
+                    }
+                    _unreadNotifCount.value = maxOf(rpcCount, repoCount)
+                } else {
+                    _unreadNotifCount.value = 0L
+                }
+            } catch (_: Exception) {
+                // Keep existing count on transient failure
+            }
+        }
     }
 
     private fun loadUserName() {
@@ -95,7 +130,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val currentUserId = SupabaseService.client.auth.currentSessionOrNull()?.user?.id ?: "guest"
                 val meds = medicineDao.getAllMedicinesList(currentUserId)
-                _firstActiveMedicine.value = meds.firstOrNull { it.status == "Active" } ?: meds.firstOrNull()
+                val today = java.time.LocalDate.now(java.time.ZoneId.systemDefault())
+                _firstActiveMedicine.value = meds.firstOrNull {
+                    com.mediguard.app.domain.medicine.MedicineStatusHelper.isMedicineActive(it, today)
+                } ?: meds.firstOrNull()
             } catch (_: Exception) {
                 _firstActiveMedicine.value = null
             }
@@ -151,10 +189,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 val dayStart = dayCal.timeInMillis
                 val dayEnd = dayStart + 24L * 60 * 60 * 1000L
 
+                val dayLocalDate = java.time.Instant.ofEpochMilli(dayStart).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
                 for (med in activeMeds) {
-                    if (med.status != "Active") continue
-                    if (med.startDate > dayEnd) continue
-                    if (med.endDate != null && med.endDate < dayStart) continue
+                    if (!com.mediguard.app.domain.medicine.MedicineStatusHelper.isMedicineActive(med, dayLocalDate)) continue
 
                     val schedules = medicineDao.getSchedulesForMedicine(med.id, currentUserId).ifEmpty {
                         medicineDao.getSchedulesForMedicineLegacy(med.id)
@@ -188,9 +225,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
 
-            // Automatically transition any past pending doses (older than 60 minutes) to "Missed"
+            // Automatically transition any past pending doses (older than 60 minutes) to "Missed" for this user
             val graceThresholdMs = now - (60 * 60 * 1000L)
-            doseHistoryDao.markPastPendingDosesAsMissed(graceThresholdMs)
+            doseHistoryDao.markPastPendingDosesAsMissedForUser(currentUserId, graceThresholdMs)
         } catch (_: Exception) {}
     }
 

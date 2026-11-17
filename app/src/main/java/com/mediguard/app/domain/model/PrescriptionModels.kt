@@ -8,6 +8,19 @@ enum class FieldConfidence {
     LOW
 }
 
+data class FieldLevelConfidence(
+    val medicineName: FieldConfidence = FieldConfidence.HIGH,
+    val genericName: FieldConfidence = FieldConfidence.HIGH,
+    val brandName: FieldConfidence = FieldConfidence.HIGH,
+    val strength: FieldConfidence = FieldConfidence.HIGH,
+    val dosage: FieldConfidence = FieldConfidence.HIGH,
+    val frequency: FieldConfidence = FieldConfidence.HIGH,
+    val duration: FieldConfidence = FieldConfidence.HIGH,
+    val quantity: FieldConfidence = FieldConfidence.HIGH,
+    val route: FieldConfidence = FieldConfidence.HIGH,
+    val specialInstructions: FieldConfidence = FieldConfidence.HIGH
+) : Serializable
+
 enum class MedicalDocumentType {
     PRESCRIPTION,
     DISCHARGE_SUMMARY,
@@ -168,12 +181,15 @@ data class MedicalReportDetails(
 data class ExtractedMedicine(
     val id: String = java.util.UUID.randomUUID().toString(),
     var medicineName: String,
+    var genericName: String? = null,
+    var brandName: String? = null,
     var strength: String? = null,
     var dosage: String? = null,
     var dosageUnit: String? = null,
     var route: String? = null,
     var frequency: String? = null,
     var duration: String? = null,
+    var quantity: String? = null,
     var startDate: Long? = null,
     var endDate: Long? = null,
     var mealInstructions: String? = null,
@@ -183,9 +199,15 @@ data class ExtractedMedicine(
     var sideEffects: String? = null,
     var reminderTimes: MutableList<String> = mutableListOf(),
     var confidence: FieldConfidence = FieldConfidence.HIGH,
+    var fieldConfidence: FieldLevelConfidence = FieldLevelConfidence(),
     var sourceText: String = "",
     var needsConfirmation: Boolean = false,
-    var isSelectedForReminder: Boolean = true
+    var isSelectedForReminder: Boolean = true,
+    var needsManualReview: Boolean = false,
+    var isUncertain: Boolean = false,
+    var uncertainFields: List<String> = emptyList(),
+    var uncertaintyFlags: List<String> = emptyList(),
+    var missingFields: List<String> = emptyList()
 ) : Serializable
 
 data class PrescriptionSummary(
@@ -208,7 +230,8 @@ data class PrescriptionSummary(
     val diagnosisMeaning: String? = null,
     val documentType: MedicalDocumentType = MedicalDocumentType.PRESCRIPTION,
     val eyeReport: EyeReportDetails? = null,
-    val medicalReport: MedicalReportDetails? = null
+    val medicalReport: MedicalReportDetails? = null,
+    val clinicalSafetyReport: com.mediguard.app.domain.medical.ClinicalSafetyReport? = null
 ) : Serializable {
 
     /**
@@ -366,6 +389,14 @@ data class PrescriptionSummary(
             }
         }
 
+        // Clinical Safety & Interaction Screening Section
+        if (medicines.isNotEmpty()) {
+            val safety = clinicalSafetyReport ?: com.mediguard.app.domain.medical.ClinicalSafetyEngine.evaluatePrescriptionSafety(medicines)
+            if (safety.hasAnyAlerts) {
+                sb.append("\n").append(safety.toMarkdown()).append("\n")
+            }
+        }
+
         sb.append("\n---\n")
         sb.append("*This report is an AI-assisted clinical summary. Always follow your doctor's instructions and verify medications with your pharmacist.*")
 
@@ -516,7 +547,7 @@ data class PrescriptionSummary(
                 f.contains("HS") || f.contains("NIGHT") || f.contains("BED") -> listOf("09:00 PM")
                 f.contains("SOS") || f.contains("PRN") -> listOf("As needed (SOS)")
                 f.contains("OD") || f.contains("ONCE") || f.contains("1-0-0") || f.contains("DAILY") -> listOf("08:00 AM")
-                else -> listOf("08:00 AM")
+                else -> emptyList() // Safety-first: Never invent reminder times for unknown or missing frequencies!
             }
         }
     }

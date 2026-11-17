@@ -31,7 +31,15 @@ class ViewModelFactory(
         if (modelClass.isAssignableFrom(com.mediguard.app.ui.chat.ChatViewModel::class.java)) {
             val database = AppDatabase.getDatabase(application)
             val authRepository = com.mediguard.app.data.repository.AuthRepositoryImpl(application)
-            return com.mediguard.app.ui.chat.ChatViewModel(database.messageDao(), authRepository, application = application) as T
+            val memoryRepository = com.mediguard.app.data.repository.MedicalMemoryRepositoryImpl(database.medicalMemoryDao(), application)
+            val memoryRetrievalService = com.mediguard.app.domain.medicalmemory.MedicalMemoryRetrievalService(memoryRepository)
+            return com.mediguard.app.ui.chat.ChatViewModel(
+                messageDao = database.messageDao(),
+                authRepository = authRepository,
+                medicalMemoryRepository = memoryRepository,
+                medicalMemoryRetrievalService = memoryRetrievalService,
+                application = application
+            ) as T
         }
         if (modelClass.isAssignableFrom(com.mediguard.app.ui.medicine.DocumentViewModel::class.java)) {
             val repository = com.mediguard.app.data.repository.DocumentRepositoryImpl(application)
@@ -40,6 +48,15 @@ class ViewModelFactory(
         if (modelClass.isAssignableFrom(com.mediguard.app.ui.admin.AdminViewModel::class.java)) {
             val repository = com.mediguard.app.data.repository.AdminRepositoryImpl(application)
             return com.mediguard.app.ui.admin.AdminViewModel(repository) as T
+        }
+        if (modelClass.isAssignableFrom(com.mediguard.app.ui.more.MedicalMemoryViewModel::class.java)) {
+            val database = AppDatabase.getDatabase(application)
+            val authRepository = com.mediguard.app.data.repository.AuthRepositoryImpl(application)
+            val memoryRepository = com.mediguard.app.data.repository.MedicalMemoryRepositoryImpl(database.medicalMemoryDao(), application)
+            return com.mediguard.app.ui.more.MedicalMemoryViewModel(memoryRepository, authRepository) as T
+        }
+        if (modelClass.isAssignableFrom(com.mediguard.app.ui.nearby.NearbyHealthcareViewModel::class.java)) {
+            return com.mediguard.app.ui.nearby.NearbyHealthcareViewModel(application) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

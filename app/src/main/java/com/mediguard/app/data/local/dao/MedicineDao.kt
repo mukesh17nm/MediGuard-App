@@ -116,4 +116,10 @@ interface MedicineDao {
 
     @Query("SELECT * FROM medicines WHERE deletedAt IS NULL AND status = 'Active' AND remindersEnabled = 1")
     suspend fun getAllActiveMedicinesWithReminders(): List<MedicineEntity>
+
+    @Query("SELECT * FROM medicines WHERE deletedAt IS NULL AND userId = :userId AND status = 'Active' AND remindersEnabled = 1")
+    suspend fun getActiveMedicinesWithRemindersForUser(userId: String): List<MedicineEntity>
+
+    @Query("SELECT * FROM medicines WHERE deletedAt IS NULL AND userId = :userId")
+    suspend fun getAllMedicinesForUser(userId: String): List<MedicineEntity>
 }

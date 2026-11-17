@@ -1,0 +1,72 @@
+[
+  {
+    "local_path": "datasets/dataset_manifest_v2.json",
+    "remote_path": "manifests/dataset_manifest_v2.json",
+    "success": true,
+    "size_bytes": 4681,
+    "sha256": "fc7529711533280da9aec7998240bf68b308d5dbdb02d5fa35a761bdbd3939f4"
+  },
+  {
+    "local_path": "datasets/complete_audit_report_v2.json",
+    "remote_path": "reports/complete_audit_report_v2.json",
+    "success": true,
+    "size_bytes": 3514,
+    "sha256": "8e2da34eb0cb0ea08c9e45e69d620bc025a9c3e029f0713fed1ef72bf4c01c7d"
+  },
+  {
+    "local_path": "datasets/DATA_QUALITY_AND_PROVENANCE_REPORT.md",
+    "remote_path": "reports/DATA_QUALITY_AND_PROVENANCE_REPORT.md",
+    "success": true,
+    "size_bytes": 2426,
+    "sha256": "1c947cf974340c8a287c6b401ba9c6baeccfcbcd50765d828767032124fc9f70"
+  },
+  {
+    "local_path": "datasets/openfda_deduplicated_combined.json",
+    "remote_path": "processed/openfda_deduplicated_combined.json",
+    "success": true,
+    "size_bytes": 1653656,
+    "sha256": "eacc67004700cf0e65ef5a0c92d91fc57201f9cc6a2bdaf00993549164c46e72"
+  },
+  {
+    "local_path": "datasets/openfda_curated_ingestion_ready.json",
+    "remote_path": "processed/openfda_curated_ingestion_ready.json",
+    "success": true,
+    "size_bytes": 1650583,
+    "sha256": "7aabf61581231a133da5bf03645882eebd0e4fa9b9b724595b5a3559173e88e8"
+  },
+  {
+    "local_path": "datasets/openfda_targeted_ingestion_ready.json",
+    "remote_path": "processed/openfda_targeted_ingestion_ready.json",
+    "success": true,
+    "size_bytes": 1105155,
+    "sha256": "2b26ce6e7f75c53db16b9c765b13906669bca3f757101e54796ca3f9a90834c6"
+  },
+  {
+    "local_path": "datasets/rxhandbd/Train_Label.csv",
+    "remote_path": "raw/prescription-ocr/Train_Label.csv",
+    "success": true,
+    "size_bytes": 84278,
+    "sha256": "25a24a1d3fd86985a705731662c5e6a3436d1e8afaa652c3c45d57fa24d90120"
+  },
+  {
+    "local_path": "datasets/rxhandbd/Test_Labels.csv",
+    "remote_path": "raw/prescription-ocr/Test_Labels.csv",
+    "success": true,
+    "size_bytes": 20718,
+    "sha256": "267213338d700579b1a8242aefafed86ae452163029826cebe4dc4af2c8c2cbb"
+  },
+  {
+    "local_path": "datasets/medical_knowledge_pack/MediGuard_Medical_Knowledge_Pack.zip",
+    "remote_path": "raw/medical-knowledge/MediGuard_Medical_Knowledge_Pack.zip",
+    "success": true,
+    "size_bytes": 95153,
+    "sha256": "965309aba84ea816532d271c94bf42bffc468be4a816e25c9edfb4744c6dc168"
+  },
+  {
+    "local_path": "datasets/EmpatheticDialogues/test.csv",
+    "remote_path": "raw/empathetic-dialogues/test.csv",
+    "success": true,
+    "size_bytes": 36608618,
+    "sha256": "a014199d689a11bfd58c19a406ccf18c4fdffd1eb45c5eb31a3a1c880dc15958"
+  }
+]

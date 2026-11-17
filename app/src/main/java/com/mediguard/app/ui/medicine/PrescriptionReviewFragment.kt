@@ -12,7 +12,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
@@ -438,9 +441,15 @@ class PrescriptionReviewFragment : Fragment() {
         binding.tvMedFoundText.text = "💊 $count medicine${if (count != 1) "s" else ""} detected — tap \"Set Medicine Reminders\" below to add ${if (count > 1) "them all" else "it"} automatically"
         binding.btnSetReminders.text = if (count > 0) "⏰ Set Medicine Reminders ($count)" else "⏰ Set Medicine Reminders"
 
-        // Dynamically keep Markdown report synced with current medicines list
+        // Dynamically keep Markdown report synced with current medicines list and clinical safety screening
         currentSummary?.let { s ->
-            val updated = s.copy(medicines = currentMedicines.toList())
+            val activeMeds = runCatching { medicineViewModel.allMedicines.value }.getOrDefault(emptyList())
+                .filter { it.status == "Active" && it.deletedAt == null }
+            val safety = com.mediguard.app.domain.medical.ClinicalSafetyEngine.evaluatePrescriptionSafety(
+                newMedicines = currentMedicines.toList(),
+                activeMedicines = activeMeds
+            )
+            val updated = s.copy(medicines = currentMedicines.toList(), clinicalSafetyReport = safety)
             binding.tvReportMarkdown.text = com.mediguard.app.util.MarkdownRenderer.render(updated.generateMarkdownReport())
         }
 
@@ -632,6 +641,9 @@ class PrescriptionReviewFragment : Fragment() {
 
             // Since user explicitly edited and verified this medicine:
             medicine.needsConfirmation = false
+            medicine.needsManualReview = false
+            medicine.isUncertain = false
+            medicine.uncertaintyFlags = emptyList()
             medicine.confidence = FieldConfidence.HIGH
 
             medicineAdapter.notifyItemChanged(position)
@@ -731,7 +743,7 @@ class PrescriptionReviewFragment : Fragment() {
             return
         }
 
-        // Ensure all selected medicines have default reminder times populated
+        // Ensure medicines with recognized frequency have default reminder times populated
         for (med in toProcess) {
             if (med.reminderTimes.isEmpty()) {
                 val suggested = PrescriptionSummary.suggestTimesForFrequency(med.frequency)
@@ -739,6 +751,71 @@ class PrescriptionReviewFragment : Fragment() {
             }
         }
 
+        // Safety-first: Check for medicines selected for reminders that still lack reminder times (e.g., unknown or missing frequency)
+        val missingReminderTimes = toProcess.filter { it.isSelectedForReminder && it.reminderTimes.isEmpty() }
+        if (missingReminderTimes.isNotEmpty()) {
+            val names = missingReminderTimes.joinToString(", ") { it.medicineName }
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Missing Reminder Times")
+                .setMessage(
+                    "The following medication(s) have no dosing frequency or reminder times set:\n\n" +
+                    "$names\n\n" +
+                    "To prevent missed or incorrect doses, please tap '+ Add Time' on each card or save without automated reminders."
+                )
+                .setPositiveButton("Configure Times", null)
+                .setNegativeButton("Save Without Reminders") { _, _ ->
+                    missingReminderTimes.forEach { it.isSelectedForReminder = false }
+                    executeSaveMedicines(includeReminders = toProcess.any { it.isSelectedForReminder })
+                }
+                .show()
+            return
+        }
+
+        // Clinical Safety & Interaction Screening check before committing to schedule
+        val activeMeds = runCatching { medicineViewModel.allMedicines.value }.getOrDefault(emptyList())
+            .filter { it.status == "Active" && it.deletedAt == null }
+        val safety = com.mediguard.app.domain.medical.ClinicalSafetyEngine.evaluatePrescriptionSafety(
+            newMedicines = toProcess,
+            activeMedicines = activeMeds
+        )
+
+        if (safety.hasContraindications) {
+            val inters = safety.interactions.filter { it.severity == com.mediguard.app.domain.medical.InteractionSeverity.CONTRAINDICATED }
+            val details = inters.joinToString("\n\n") { "• ${it.medicineA} + ${it.medicineB}: ${it.clinicalEffect}" }
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("🚨 Severe Interaction Warning")
+                .setMessage(
+                    "MediGuard detected one or more contraindicated combinations:\n\n$details\n\nDo NOT start or alter these medications without urgent consultation with your prescribing physician or pharmacist."
+                )
+                .setPositiveButton("I Will Consult Doctor First") { _, _ ->
+                    proceedWithNotificationCheckAndSave()
+                }
+                .setNegativeButton("Review Medicines", null)
+                .show()
+            return
+        }
+
+        if (safety.duplicateIngredients.isNotEmpty()) {
+            val dups = safety.duplicateIngredients.joinToString("\n\n") {
+                "• ${it.medicineA} and ${it.medicineB} both contain ${it.activeIngredient}"
+            }
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("⚠️ Duplicate Active Ingredient")
+                .setMessage(
+                    "Duplicate active ingredient(s) detected:\n\n$dups\n\nTaking multiple medications with the same active constituent increases overdose toxicity risk. Please consult your doctor or pharmacist."
+                )
+                .setPositiveButton("Acknowledge & Save") { _, _ ->
+                    proceedWithNotificationCheckAndSave()
+                }
+                .setNegativeButton("Review", null)
+                .show()
+            return
+        }
+
+        proceedWithNotificationCheckAndSave()
+    }
+
+    private fun proceedWithNotificationCheckAndSave() {
         // Notification permission check for Android 13+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(
@@ -875,6 +952,32 @@ class PrescriptionReviewFragment : Fragment() {
                 medicinesCount = currentMedicines.size,
                 status = "SAVED"
             )
+        }
+
+        // Asynchronously extract and persist to Patient Medical Memory
+        val docId = documentId ?: UUID.randomUUID().toString()
+        val docTitle = currentSummary?.doctorOrClinic
+        val prescDate = currentSummary?.prescriptionDate
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching {
+                val app = activity?.application as? com.mediguard.app.MediGuardApplication ?: return@launch
+                val db = com.mediguard.app.data.local.AppDatabase.getDatabase(app)
+                val memoryRepo = com.mediguard.app.data.repository.MedicalMemoryRepositoryImpl(db.medicalMemoryDao(), app)
+                if (memoryRepo.isMemoryEnabled(currentUserId)) {
+                    val erasedTimestamp = memoryRepo.getMemoryErasedTimestamp(currentUserId)
+                    val memories = com.mediguard.app.domain.medicalmemory.MedicalMemoryProcessor.processPrescription(
+                        userId = currentUserId,
+                        documentId = docId,
+                        doctorName = docTitle,
+                        prescriptionDate = prescDate,
+                        medicines = medicinesToSave,
+                        memoryErasedAt = erasedTimestamp
+                    )
+                    if (memories.isNotEmpty()) {
+                        memoryRepo.saveMemories(memories)
+                    }
+                }
+            }
         }
 
         isSavingInProgress = false

@@ -212,6 +212,58 @@
                         android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"/>
                 </com.google.android.material.card.MaterialCardView>
+
+                <!-- Expired (count) Chip -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/chipExpired"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:cardCornerRadius="18dp"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="#E2E8F0"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="10dp">
+                    <TextView
+                        android:id="@+id/tvChipExpired"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="18dp"
+                        android:paddingVertical="9dp"
+                        android:text="Expired (0)"
+                        android:textColor="#00674F"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"/>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Paused (count) Chip -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/chipPaused"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:cardCornerRadius="18dp"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="#E2E8F0"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <TextView
+                        android:id="@+id/tvChipPaused"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="18dp"
+                        android:paddingVertical="9dp"
+                        android:text="Paused (0)"
+                        android:textColor="#00674F"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"/>
+                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
         </HorizontalScrollView>
 

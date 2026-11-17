@@ -1,11 +1,13 @@
 package com.mediguard.app.ui.home
 
+import android.Manifest
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -13,6 +15,8 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -25,6 +29,8 @@ import com.mediguard.app.ViewModelFactory
 import com.mediguard.app.data.local.AppDatabase
 import com.mediguard.app.data.remote.SupabaseService
 import com.mediguard.app.databinding.FragmentHomeBinding
+import com.mediguard.app.ui.nearby.NearbyHealthcareFragment
+import com.mediguard.app.util.LocationHelper
 import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.storage.storage
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +41,22 @@ import java.io.File
 class HomeFragment : Fragment() {
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
+
+    private var locationProgressDialog: AlertDialog? = null
+
+    private val locationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val fineGranted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true
+        val coarseGranted = permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        val granted = fineGranted || coarseGranted
+
+        if (granted) {
+            fetchLocationAndNavigateToNearby()
+        } else {
+            handleLocationPermissionDenied()
+        }
+    }
 
     private val viewModel: HomeViewModel by viewModels {
         ViewModelFactory(requireActivity().application as com.mediguard.app.MediGuardApplication)
@@ -62,9 +84,12 @@ class HomeFragment : Fragment() {
             findNavController().navigate(R.id.action_home_to_complete_profile)
         }
 
-        // Notification Bell Click -> Open Reminders / Notification Summary
+        // Notification Bell Click -> Open Notifications Screen directly
+        binding.btnNotificationBell.setOnClickListener {
+            findNavController().navigate(R.id.action_home_to_notifications)
+        }
         binding.ivNotification.setOnClickListener {
-            showNotificationBellDialog()
+            findNavController().navigate(R.id.action_home_to_notifications)
         }
 
         // Take Now Button
@@ -108,7 +133,7 @@ class HomeFragment : Fragment() {
         }
 
         binding.cardActionNearby.setOnClickListener {
-            launchNearbyPharmacyIntent()
+            handleNearbyActionClicked()
         }
     }
 
@@ -119,6 +144,18 @@ class HomeFragment : Fragment() {
                 launch {
                     viewModel.userName.collect { name ->
                         binding.tvGreeting.text = "Hi, $name \uD83D\uDC4B"
+                    }
+                }
+
+                // Unread Notification Badge (+1, red count badge)
+                launch {
+                    viewModel.unreadNotifCount.collect { count ->
+                        if (count > 0) {
+                            binding.tvHomeBellBadge.visibility = View.VISIBLE
+                            binding.tvHomeBellBadge.text = if (count > 99) "99+" else if (count == 1L) "+1" else count.toString()
+                        } else {
+                            binding.tvHomeBellBadge.visibility = View.GONE
+                        }
                     }
                 }
 
@@ -183,7 +220,25 @@ class HomeFragment : Fragment() {
                                     }
                                 }
                                 if (!photoLoaded) {
-                                    resetDefaultHomePillIcon()
+                                    val density = resources.displayMetrics.density
+                                    val size34dp = (34 * density).toInt()
+                                    binding.ivPillIcon.layoutParams = FrameLayout.LayoutParams(size34dp, size34dp).apply {
+                                        gravity = Gravity.CENTER
+                                    }
+                                    binding.ivPillIcon.scaleType = ImageView.ScaleType.FIT_CENTER
+                                    binding.ivPillIcon.imageTintList = null
+                                    binding.ivPillIcon.clearColorFilter()
+
+                                    val dosageForm = com.mediguard.app.domain.medicine.DosageForm.resolve(
+                                        nextDose.medicine.unit,
+                                        nextDose.medicine.instructions,
+                                        nextDose.medicine.name
+                                    )
+                                    dosageForm.applyToImageView(
+                                        imageView = binding.ivPillIcon,
+                                        cardView = binding.cardPillIcon,
+                                        preferCataloguePng = true
+                                    )
                                 }
                             } else {
                                 binding.tvMedName.text = "All caught up!"
@@ -208,7 +263,7 @@ class HomeFragment : Fragment() {
                         if (med != null) {
                             binding.tvHomeMedName.text = med.name
                             binding.tvHomeMedDosage.text = "${med.dose} · ${med.frequency}"
-                            binding.chipHomeMedStatus.text = med.status
+                            binding.chipHomeMedStatus.text = com.mediguard.app.domain.medicine.MedicineStatusHelper.getEffectiveStatus(med).displayName
                             binding.cardHomeMedicine.setOnClickListener {
                                 findNavController().navigate(R.id.nav_medicines)
                             }
@@ -247,20 +302,125 @@ class HomeFragment : Fragment() {
             .show()
     }
 
-    private fun launchNearbyPharmacyIntent() {
-        try {
-            val gmmIntentUri = Uri.parse("geo:0,0?q=pharmacy+near+me")
-            val mapIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri)
-            mapIntent.setPackage("com.google.android.apps.maps")
-            if (mapIntent.resolveActivity(requireActivity().packageManager) != null) {
-                startActivity(mapIntent)
-            } else {
-                val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/pharmacy+near+me"))
-                startActivity(browserIntent)
-            }
-        } catch (_: Exception) {
-            Toast.makeText(requireContext(), "Opening nearby pharmacy search...", Toast.LENGTH_SHORT).show()
+    private fun handleNearbyActionClicked() {
+        if (LocationHelper.hasLocationPermission(requireContext())) {
+            fetchLocationAndNavigateToNearby()
+        } else {
+            showLocationRationaleDialog()
         }
+    }
+
+    private fun showLocationRationaleDialog() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Find Healthcare Near You")
+            .setMessage("MediGuard uses your location to show hospitals, clinics, and pharmacies closest to you on Google Maps.\n\nYour location is only used to center your search and is never stored or uploaded.")
+            .setPositiveButton("Allow Location") { _, _ ->
+                locationPermissionLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    )
+                )
+            }
+            .setNegativeButton("Continue Without Location") { _, _ ->
+                navigateToNearbyHealthcare(null, null)
+            }
+            .show()
+    }
+
+    private fun handleLocationPermissionDenied() {
+        val showRationale = shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) ||
+                shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_COARSE_LOCATION)
+
+        if (showRationale) {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Location Access Denied")
+                .setMessage("Without location access, Google Maps will search around its default area. You can still browse nearby healthcare categories.")
+                .setPositiveButton("Continue") { _, _ ->
+                    navigateToNearbyHealthcare(null, null)
+                }
+                .setNegativeButton("Retry") { _, _ ->
+                    locationPermissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                }
+                .show()
+        } else {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Location Permission Disabled")
+                .setMessage("Location access has been disabled in settings. You can enable it in App Settings or continue searching with Google Maps' default area.")
+                .setPositiveButton("Continue") { _, _ ->
+                    navigateToNearbyHealthcare(null, null)
+                }
+                .setNeutralButton("Settings") { _, _ ->
+                    try {
+                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = Uri.fromParts("package", requireContext().packageName, null)
+                        }
+                        startActivity(intent)
+                    } catch (_: Exception) {
+                        navigateToNearbyHealthcare(null, null)
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+    }
+
+    private fun fetchLocationAndNavigateToNearby() {
+        if (!isAdded) return
+
+        if (!LocationHelper.isLocationEnabled(requireContext())) {
+            Toast.makeText(
+                requireContext(),
+                "Device location is turned off. Google Maps will search around you.",
+                Toast.LENGTH_SHORT
+            ).show()
+            navigateToNearbyHealthcare(null, null)
+            return
+        }
+
+        val progressView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_loading_location, null)
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setView(progressView)
+            .setCancelable(true)
+            .setOnCancelListener {
+                navigateToNearbyHealthcare(null, null)
+            }
+            .create()
+        dialog.show()
+        locationProgressDialog = dialog
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val userLoc = try {
+                LocationHelper.getCurrentLocation(requireContext(), timeoutMs = 5000L)
+            } catch (_: Exception) {
+                null
+            }
+
+            if (isAdded) {
+                dialog.dismiss()
+                locationProgressDialog = null
+                navigateToNearbyHealthcare(
+                    latitude = userLoc?.latitude,
+                    longitude = userLoc?.longitude
+                )
+            }
+        }
+    }
+
+    private fun navigateToNearbyHealthcare(latitude: Double?, longitude: Double?) {
+        if (!isAdded) return
+        val bundle = Bundle().apply {
+            if (latitude != null && longitude != null) {
+                putDouble(NearbyHealthcareFragment.ARG_LATITUDE, latitude)
+                putDouble(NearbyHealthcareFragment.ARG_LONGITUDE, longitude)
+            }
+        }
+        findNavController().navigate(R.id.action_home_to_nearby_healthcare, bundle)
     }
 
     private fun resetDefaultHomePillIcon() {
@@ -326,7 +486,18 @@ class HomeFragment : Fragment() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        viewModel.refresh()
+        viewModel.refreshUnreadNotifications()
+        lifecycleScope.launch {
+            com.mediguard.app.notifications.BroadcastNotificationManager.checkAndDeliverBroadcasts(requireContext().applicationContext)
+        }
+    }
+
     override fun onDestroyView() {
+        locationProgressDialog?.dismiss()
+        locationProgressDialog = null
         super.onDestroyView()
         _binding = null
     }

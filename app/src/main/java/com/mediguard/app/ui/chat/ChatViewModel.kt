@@ -1,6 +1,7 @@
 package com.mediguard.app.ui.chat
 
 import android.app.Application
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,7 +19,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.UUID
 
 data class PrescriptionContextState(
     val prescriptionId: String,
@@ -31,14 +34,35 @@ class ChatViewModel(
     private val messageDao: MessageDao,
     private val authRepository: com.mediguard.app.domain.repository.AuthRepository,
     private val medicalRagService: com.mediguard.app.data.remote.MedicalRagService = com.mediguard.app.data.remote.MedicalRagService(),
+    private val medicalMemoryRepository: com.mediguard.app.domain.medicalmemory.MedicalMemoryRepository? = null,
+    private val medicalMemoryRetrievalService: com.mediguard.app.domain.medicalmemory.MedicalMemoryRetrievalService? = null,
     private val application: Application? = null,
     private val coroutineScope: kotlinx.coroutines.CoroutineScope? = null
 ) : ViewModel() {
+
+    private val memoryRepo: com.mediguard.app.domain.medicalmemory.MedicalMemoryRepository? by lazy {
+        medicalMemoryRepository ?: application?.let { app ->
+            val db = com.mediguard.app.data.local.AppDatabase.getDatabase(app)
+            com.mediguard.app.data.repository.MedicalMemoryRepositoryImpl(db.medicalMemoryDao(), app)
+        }
+    }
+
+    private val memoryRetrieval: com.mediguard.app.domain.medicalmemory.MedicalMemoryRetrievalService? by lazy {
+        medicalMemoryRetrievalService ?: memoryRepo?.let {
+            com.mediguard.app.domain.medicalmemory.MedicalMemoryRetrievalService(it)
+        }
+    }
 
     private val scope: kotlinx.coroutines.CoroutineScope
         get() = coroutineScope ?: viewModelScope
 
     private val _userId = MutableStateFlow<String?>(null)
+
+    private val _currentConversationId = MutableStateFlow(java.util.UUID.randomUUID().toString())
+    val currentConversationId: StateFlow<String> = _currentConversationId
+
+    private val _conversationSummary = MutableStateFlow<String?>(null)
+    val conversationSummary: StateFlow<String?> = _conversationSummary
 
     private val _isSending = MutableStateFlow(false)
     val isSending: StateFlow<Boolean> = _isSending
@@ -162,6 +186,28 @@ class ChatViewModel(
                     syncMessageToRemote(userMsg)
                 }
 
+                // Asynchronously extract and persist patient medical memory if enabled
+                val activeMemoryRepo = memoryRepo
+                if (trimmed.isNotBlank() && activeMemoryRepo != null) {
+                    scope.launch(Dispatchers.IO) {
+                        runCatching {
+                            if (activeMemoryRepo.isMemoryEnabled(uid)) {
+                                val erasedTimestamp = activeMemoryRepo.getMemoryErasedTimestamp(uid)
+                                val extracted = com.mediguard.app.domain.medicalmemory.MedicalMemoryProcessor.processChatMessage(
+                                    userId = uid,
+                                    messageId = _currentConversationId.value,
+                                    messageText = trimmed,
+                                    recordedTimestamp = userMsg.timestamp,
+                                    memoryErasedAt = erasedTimestamp
+                                )
+                                if (extracted.isNotEmpty()) {
+                                    activeMemoryRepo.saveMemories(extracted)
+                                }
+                            }
+                        }
+                    }
+                }
+
                 val activeCtx = _activePrescription.value
                 val effectiveUri = persistentAttachmentUri ?: activeCtx?.imageUri
                 val imageBytes = readImageBytes(effectiveUri)
@@ -175,13 +221,16 @@ class ChatViewModel(
                     else -> trimmed
                 }
 
+                // Retrieve patient personal medical context (allergies, active medications, history)
+                val personalContext = memoryRetrieval?.retrievePersonalContext(uid, query)
+
                 // Collect multi-turn history excluding current message
                 val messagesSnapshot = allMessages.value.ifEmpty {
                     runCatching { messageDao.getAllMessages(uid).first() }.getOrDefault(emptyList())
                 }
                 val recentHistory = messagesSnapshot
                     .filter { it.timestamp < userMsg.timestamp }
-                    .takeLast(6)
+                    .takeLast(14)
                     .map { msg ->
                         val clean = msg.content
                             .replace(Regex("\\[IMAGE:.*?\\]"), "[Attached medical report image]")
@@ -190,18 +239,51 @@ class ChatViewModel(
                         clean to msg.isFromUser
                     }
 
+                if (messagesSnapshot.size >= 8) {
+                    val rollingSummary = buildRollingConversationSummary(messagesSnapshot)
+                    if (rollingSummary.isNotBlank()) {
+                        _conversationSummary.value = rollingSummary
+                    }
+                }
+
                 val sessionToken = runCatching {
                     SupabaseService.client.auth.currentSessionOrNull()?.accessToken
                 }.getOrNull()
 
-                val ragResult = medicalRagService.queryMedicalChat(
-                    question = query,
-                    authToken = sessionToken,
-                    prescriptionContext = activeCtx?.contextSummary,
-                    imageBytes = imageBytes,
-                    imageMimeType = imageMimeType,
-                    conversationHistory = recentHistory
-                )
+                val ragResult = if (!personalContext?.summaryMarkdown.isNullOrBlank() || personalContext?.relevantAllergies?.isNotEmpty() == true) {
+                    medicalRagService.queryMedicalChat(
+                        question = query,
+                        authToken = sessionToken,
+                        prescriptionContext = activeCtx?.contextSummary,
+                        imageBytes = imageBytes,
+                        imageMimeType = imageMimeType,
+                        conversationHistory = recentHistory,
+                        patientMemoryContext = personalContext?.summaryMarkdown,
+                        patientAllergies = personalContext?.relevantAllergies.orEmpty(),
+                        conversationSummary = _conversationSummary.value
+                    )
+                } else if (!_conversationSummary.value.isNullOrBlank()) {
+                    medicalRagService.queryMedicalChat(
+                        question = query,
+                        authToken = sessionToken,
+                        prescriptionContext = activeCtx?.contextSummary,
+                        imageBytes = imageBytes,
+                        imageMimeType = imageMimeType,
+                        conversationHistory = recentHistory,
+                        patientMemoryContext = null,
+                        patientAllergies = emptyList(),
+                        conversationSummary = _conversationSummary.value
+                    )
+                } else {
+                    medicalRagService.queryMedicalChat(
+                        question = query,
+                        authToken = sessionToken,
+                        prescriptionContext = activeCtx?.contextSummary,
+                        imageBytes = imageBytes,
+                        imageMimeType = imageMimeType,
+                        conversationHistory = recentHistory
+                    )
+                }
 
                 if (ragResult.isSuccess) {
                     val response = ragResult.getOrThrow()
@@ -281,14 +363,43 @@ class ChatViewModel(
                         clean to msg.isFromUser
                     }
 
-                val ragResult = medicalRagService.queryMedicalChat(
-                    question = query,
-                    authToken = sessionToken,
-                    prescriptionContext = activeCtx?.contextSummary,
-                    imageBytes = imageBytes,
-                    imageMimeType = imageMimeType,
-                    conversationHistory = recentHistory
-                )
+                // Retrieve patient personal medical context (allergies, active medications, history)
+                val personalContext = memoryRetrieval?.retrievePersonalContext(uid, query)
+
+                val ragResult = if (!personalContext?.summaryMarkdown.isNullOrBlank() || personalContext?.relevantAllergies?.isNotEmpty() == true) {
+                    medicalRagService.queryMedicalChat(
+                        question = query,
+                        authToken = sessionToken,
+                        prescriptionContext = activeCtx?.contextSummary,
+                        imageBytes = imageBytes,
+                        imageMimeType = imageMimeType,
+                        conversationHistory = recentHistory,
+                        patientMemoryContext = personalContext?.summaryMarkdown,
+                        patientAllergies = personalContext?.relevantAllergies.orEmpty(),
+                        conversationSummary = _conversationSummary.value
+                    )
+                } else if (!_conversationSummary.value.isNullOrBlank()) {
+                    medicalRagService.queryMedicalChat(
+                        question = query,
+                        authToken = sessionToken,
+                        prescriptionContext = activeCtx?.contextSummary,
+                        imageBytes = imageBytes,
+                        imageMimeType = imageMimeType,
+                        conversationHistory = recentHistory,
+                        patientMemoryContext = null,
+                        patientAllergies = emptyList(),
+                        conversationSummary = _conversationSummary.value
+                    )
+                } else {
+                    medicalRagService.queryMedicalChat(
+                        question = query,
+                        authToken = sessionToken,
+                        prescriptionContext = activeCtx?.contextSummary,
+                        imageBytes = imageBytes,
+                        imageMimeType = imageMimeType,
+                        conversationHistory = recentHistory
+                    )
+                }
 
                 if (ragResult.isSuccess) {
                     val response = ragResult.getOrThrow()
@@ -454,11 +565,110 @@ class ChatViewModel(
         }.getOrNull()
     }
 
+    fun startNewChat() {
+        val newId = java.util.UUID.randomUUID().toString()
+        _currentConversationId.value = newId
+        _activePrescription.value = null
+        _errorMessage.value = null
+        _lastFailedMessage.value = null
+        _lastFailedAttachment.value = null
+        _lastFailedAttachmentUri.value = null
+        _conversationSummary.value = null
+    }
+
+    private fun buildRollingConversationSummary(messages: List<MessageEntity>): String {
+        val sb = StringBuilder()
+        val discussedMedicines = mutableSetOf<String>()
+        val userCorrections = mutableListOf<String>()
+        val familyMentions = mutableListOf<String>()
+
+        val commonMedicines = listOf(
+            "paracetamol", "metformin", "amoxicillin", "ibuprofen", "aspirin",
+            "atorvastatin", "omeprazole", "pantoprazole", "cetirizine", "azithromycin",
+            "dolo", "calpol", "crocin", "augmentin", "glycomet", "telmisartan", "amlodipine"
+        )
+
+        for (msg in messages) {
+            val lower = msg.content.lowercase(java.util.Locale.ROOT)
+            for (med in commonMedicines) {
+                if (Regex("""\b$med\b""", RegexOption.IGNORE_CASE).containsMatchIn(lower)) {
+                    discussedMedicines.add(med.replaceFirstChar { it.uppercase() })
+                }
+            }
+            if (msg.isFromUser) {
+                val correctionMatch = Regex("""\b(?:i\s+meant|actually|sorry\s*,?\s*i\s+take|correction\s*:?)\s+([a-zA-Z0-9\s]+)""", RegexOption.IGNORE_CASE).find(msg.content)
+                if (correctionMatch != null) {
+                    userCorrections.add(msg.content.trim())
+                }
+                val familyMatch = Regex("""\b(?:my\s+)?(mother|father|mom|dad|brother|sister|son|daughter)\s+has\s+([a-zA-Z0-9\s]+)""", RegexOption.IGNORE_CASE).find(msg.content)
+                if (familyMatch != null) {
+                    familyMentions.add(msg.content.trim())
+                }
+            }
+        }
+
+        if (discussedMedicines.isNotEmpty()) {
+            sb.append("• Discussed medications: ${discussedMedicines.joinToString(", ")}\n")
+        }
+        if (userCorrections.isNotEmpty()) {
+            sb.append("• User corrections / adjustments: ${userCorrections.takeLast(2).joinToString("; ")}\n")
+        }
+        if (familyMentions.isNotEmpty()) {
+            sb.append("• Voluntarily mentioned family context (not patient's own condition): ${familyMentions.takeLast(2).joinToString("; ")}\n")
+        }
+
+        return sb.toString().trim()
+    }
+
     fun clearChatHistory() {
         scope.launch {
             val uid = authRepository.getEffectiveUserId()
+            val convId = _currentConversationId.value
+
+            // 1. Delete local Room messages
             messageDao.deleteAllMessages(uid)
+
+            // 2. Mark chat cleared timestamp in SharedPreferences to prevent SyncWorker from restoring old cloud messages
+            val clearedTimestamp = System.currentTimeMillis()
+            application?.let { app ->
+                val prefs = app.getSharedPreferences("mediguard_chat_prefs", Context.MODE_PRIVATE)
+                prefs.edit().putLong("last_chat_cleared_${uid}", clearedTimestamp).apply()
+            }
+
+            // 3. Delete messages from Supabase cloud
+            withContext(Dispatchers.IO) {
+                try {
+                    val client = SupabaseService.client
+                    val sessionUser = client.auth.currentSessionOrNull()?.user
+                    if (sessionUser != null && sessionUser.id == uid) {
+                        client.postgrest["messages"].delete {
+                            filter {
+                                eq("user_id", uid)
+                            }
+                        }
+                        android.util.Log.i("ChatViewModel", "Permanently deleted messages from Supabase for $uid")
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.w("ChatViewModel", "Failed to delete messages from Supabase: ${e.message}")
+                }
+
+                // 4. Delete conversation-derived medical memory notes
+                try {
+                    val activeMemoryRepo = memoryRepo
+                    if (activeMemoryRepo != null) {
+                        activeMemoryRepo.deleteMemoriesBySourceId(uid, convId)
+                    }
+                    Unit
+                } catch (e: Exception) {
+                    android.util.Log.w("ChatViewModel", "Failed to delete chat-derived memories: ${e.message}")
+                }
+            }
+
+            // 5. Reset conversation and show clean welcome message
             _activePrescription.value = null
+            _conversationSummary.value = null
+            _currentConversationId.value = UUID.randomUUID().toString()
+
             val welcomeMsg = MessageEntity(
                 userId = uid,
                 content = "Hello! 👋 I'm your **MediGuard Assistant**.\n\n" +

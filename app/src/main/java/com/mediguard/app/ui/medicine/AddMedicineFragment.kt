@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,6 +35,8 @@ import com.mediguard.app.ViewModelFactory
 import com.mediguard.app.data.local.entity.MedicineEntity
 import com.mediguard.app.data.remote.SupabaseService
 import com.mediguard.app.databinding.FragmentAddMedicineBinding
+import com.mediguard.app.domain.medicine.DosageForm
+import com.mediguard.app.domain.medicine.IndianMedicineCatalogue
 import com.mediguard.app.ui.common.ImageCropDialogFragment
 import io.github.jan.supabase.gotrue.auth
 import kotlinx.coroutines.launch
@@ -61,6 +64,7 @@ class AddMedicineFragment : Fragment() {
     private var selectedTabletPhotoPath: String? = null
     private var editingMedicineId: String? = null
     private var editingMedicine: MedicineEntity? = null
+    private var selectedDosageForm: DosageForm? = null
 
     private val photoPickerLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
@@ -127,6 +131,66 @@ class AddMedicineFragment : Fragment() {
             }
         }
 
+        // Setup medicine name autocomplete with dosage form icons
+        val autocompleteAdapter = MedicineAutocompleteAdapter(requireContext())
+        binding.etMedicineName.setAdapter(autocompleteAdapter)
+        binding.etMedicineName.setOnItemClickListener { parent, _, position, _ ->
+            val suggestion = parent.getItemAtPosition(position) as? MedicineSuggestion
+            if (suggestion != null) {
+                updateDosageFormUi(suggestion.dosageForm)
+                binding.etMedicineName.setText(suggestion.displayName, false)
+                binding.etMedicineName.setSelection(suggestion.displayName.length)
+                if (binding.etDosage.text.isNullOrBlank()) {
+                    val defaultDose = when (suggestion.dosageForm) {
+                        DosageForm.ROUND_TABLET, DosageForm.OVAL_TABLET, DosageForm.OBLONG_TABLET,
+                        DosageForm.TRIANGULAR_TABLET, DosageForm.SQUARE_TABLET, DosageForm.DIAMOND_TABLET,
+                        DosageForm.HEART_TABLET, DosageForm.EFFERVESCENT_TABLET, DosageForm.CHEWABLE_TABLET,
+                        DosageForm.DISPERSIBLE_TABLET, DosageForm.ODT, DosageForm.EXTENDED_RELEASE_TABLET,
+                        DosageForm.BILAYER_TABLET, DosageForm.ENTERIC_COATED_TABLET, DosageForm.SUBLINGUAL_TABLET,
+                        DosageForm.BUCCAL_TABLET, DosageForm.SCORED_TABLET, DosageForm.CAPLET -> "1 Tablet"
+                        DosageForm.CAPSULE, DosageForm.SOFTGEL -> "1 Capsule"
+                        DosageForm.LOZENGE -> "1 Lozenge"
+                        DosageForm.SYRUP -> "5 ml"
+                        DosageForm.DROPS, DosageForm.EYE_DROPS -> "2 Drops"
+                        DosageForm.INHALER -> "1 Puff"
+                        DosageForm.NASAL_SPRAY -> "1 Spray"
+                        DosageForm.INJECTION, DosageForm.INJECTION_VIAL -> "1 Dose"
+                        DosageForm.TUBE_CREAM, DosageForm.CREAM, DosageForm.OINTMENT -> "Apply thin layer"
+                        DosageForm.ORAL_POWDER, DosageForm.GRANULES, DosageForm.SACHET -> "1 Sachet"
+                        DosageForm.SUPPOSITORY -> "1 Suppository"
+                        DosageForm.TRANSDERMAL_PATCH -> "1 Patch"
+                        else -> ""
+                    }
+                    if (defaultDose.isNotBlank()) {
+                        binding.etDosage.setText(defaultDose)
+                    }
+                }
+            }
+        }
+
+        binding.etMedicineName.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                val text = s?.toString()?.trim().orEmpty()
+                if (text.length >= 2) {
+                    val matches = IndianMedicineCatalogue.findByGenericName(text)
+                    if (matches.isNotEmpty()) {
+                        updateDosageFormUi(matches.first().dosageForm)
+                    } else if (selectedDosageForm == null) {
+                        val resolved = DosageForm.resolve(unit = null, name = text)
+                        if (resolved != DosageForm.GENERIC) {
+                            updateDosageFormUi(resolved)
+                        }
+                    }
+                }
+            }
+        })
+
+        binding.btnChangeDosageForm.setOnClickListener {
+            showDosageFormSelectionDialog()
+        }
+
         // Setup reminder time picker and chips
         renderReminderChips()
 
@@ -190,9 +254,13 @@ class AddMedicineFragment : Fragment() {
 
         binding.btnRemoveTabletPhoto.setOnClickListener {
             selectedTabletPhotoPath = null
-            binding.ivTabletPhotoPreview.visibility = View.GONE
             binding.btnRemoveTabletPhoto.visibility = View.GONE
-            binding.layoutPhotoPlaceholder.visibility = View.VISIBLE
+            if (selectedDosageForm != null) {
+                updateDosageFormUi(selectedDosageForm!!)
+            } else {
+                binding.ivTabletPhotoPreview.visibility = View.GONE
+                binding.layoutPhotoPlaceholder.visibility = View.VISIBLE
+            }
         }
 
         // If editing an existing medicine, load its data
@@ -206,6 +274,46 @@ class AddMedicineFragment : Fragment() {
         }
     }
 
+    private fun updateDosageFormUi(form: DosageForm) {
+        selectedDosageForm = form
+        binding.cardDosageFormPreview.visibility = View.VISIBLE
+        binding.tvDosageFormName.text = form.displayName
+        binding.tvDosageFormSubtitle.text = "Visual form from Indian Medicine Catalogue"
+
+        form.applyToImageView(
+            imageView = binding.ivDosageFormIcon,
+            cardView = binding.cardDosageFormIcon,
+            preferCataloguePng = true
+        )
+
+        // If user hasn't selected a custom camera photo, also show the authentic catalogue tablet image in the photo card!
+        if (selectedTabletPhotoPath == null) {
+            val targetRes = if (form.catalogueIconResId != 0) form.catalogueIconResId else form.iconResId
+            binding.ivTabletPhotoPreview.setImageResource(targetRes)
+            binding.ivTabletPhotoPreview.scaleType = ImageView.ScaleType.FIT_CENTER
+            binding.ivTabletPhotoPreview.imageTintList = null
+            binding.ivTabletPhotoPreview.clearColorFilter()
+            binding.ivTabletPhotoPreview.visibility = View.VISIBLE
+            binding.layoutPhotoPlaceholder.visibility = View.GONE
+            binding.btnRemoveTabletPhoto.visibility = View.GONE
+        }
+    }
+
+    private fun showDosageFormSelectionDialog() {
+        val forms = DosageForm.entries.filter { it != DosageForm.GENERIC && it != DosageForm.CAPLET }.toList()
+        val items = forms.map { it.displayName }.toTypedArray()
+        val currentIndex = forms.indexOf(selectedDosageForm).let { if (it >= 0) it else 0 }
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Select Dosage Form / Tablet Shape")
+            .setSingleChoiceItems(items, currentIndex) { dialog, which ->
+                updateDosageFormUi(forms[which])
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     private fun setupEditMode(medicineId: String) {
         binding.toolbar.title = "Edit Medicine"
         binding.btnSave.text = "Update Medicine"
@@ -213,6 +321,9 @@ class AddMedicineFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             val medicine = viewModel.getMedicineById(medicineId) ?: return@launch
             editingMedicine = medicine
+            val resolvedForm = DosageForm.resolve(medicine.unit, medicine.instructions, medicine.name)
+            selectedDosageForm = resolvedForm
+            updateDosageFormUi(resolvedForm)
 
             binding.etMedicineName.setText(medicine.name)
             binding.etDosage.setText(medicine.dose.ifEmpty { medicine.strength })
@@ -588,11 +699,19 @@ class AddMedicineFragment : Fragment() {
         }
 
         val existing = editingMedicine
+        val formToSave = selectedDosageForm ?: DosageForm.resolve(
+            unit = existing?.unit,
+            instructions = finalInstructions,
+            name = name
+        )
+        val unitToSave = formToSave.name
+
         if (existing != null) {
             val updatedMedicine = existing.copy(
                 name = name,
                 strength = dosage,
                 dose = dosage,
+                unit = unitToSave,
                 frequency = frequencyText,
                 startDate = selectedStartDate ?: existing.startDate,
                 endDate = selectedEndDate,
@@ -610,7 +729,7 @@ class AddMedicineFragment : Fragment() {
                 name = name,
                 strength = dosage,
                 dose = dosage,
-                unit = "",
+                unit = unitToSave,
                 frequency = frequencyText,
                 startDate = selectedStartDate ?: System.currentTimeMillis(),
                 endDate = selectedEndDate,

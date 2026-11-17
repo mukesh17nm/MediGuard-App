@@ -64,16 +64,18 @@ class PrescriptionMedicineAdapter(
             }
 
             // Confidence / Verification Badge
-            if (medicine.needsConfirmation || medicine.confidence == FieldConfidence.LOW) {
-                binding.tvStatusBadge.text = "Needs confirmation"
+            val requiresReview = medicine.needsManualReview || medicine.needsConfirmation || medicine.isUncertain || medicine.confidence == FieldConfidence.LOW
+            if (requiresReview) {
+                binding.tvStatusBadge.text = if (medicine.isUncertain) "⚠️ Uncertain" else "⚠️ Needs Review"
                 binding.tvStatusBadge.setTextColor(Color.parseColor("#B45309")) // Amber 700
                 binding.tvStatusBadge.background = ContextCompat.getDrawable(context, R.drawable.shape_menu_icon_bg_orange)
 
                 binding.layoutWarning.visibility = View.VISIBLE
                 val reason = when {
+                    medicine.uncertaintyFlags.isNotEmpty() -> medicine.uncertaintyFlags.joinToString("\n• ", prefix = "• ")
                     medicine.confidence == FieldConfidence.LOW -> "Handwritten or unverified medicine name. Please confirm details."
                     medicine.strength == null && medicine.dosage == null -> "Strength and dosage not detected from prescription text."
-                    medicine.frequency == null -> "Frequency not detected in prescription."
+                    medicine.frequency == null -> "Frequency/dosing schedule not detected in prescription."
                     else -> "Please verify medicine details before saving."
                 }
                 binding.tvWarningText.text = reason
@@ -100,13 +102,19 @@ class PrescriptionMedicineAdapter(
             binding.tvMedicineFrequency.text = if (!medicine.frequency.isNullOrBlank()) {
                 "Freq: ${medicine.frequency}"
             } else {
-                "Freq: Not detected"
+                "Freq: Not detected (Manual entry required)"
             }
 
-            binding.tvMedicineDuration.text = if (!medicine.duration.isNullOrBlank()) {
-                "Duration: ${medicine.duration}"
-            } else {
-                "Duration: Not detected"
+            binding.tvMedicineDuration.text = buildString {
+                append("Duration: ")
+                if (!medicine.duration.isNullOrBlank()) {
+                    append(medicine.duration)
+                } else {
+                    append("Not specified")
+                }
+                if (!medicine.quantity.isNullOrBlank()) {
+                    append(" (Qty: ${medicine.quantity})")
+                }
             }
 
             binding.tvMedicineRoute.text = "Route: ${medicine.route ?: "Oral"}"
@@ -126,7 +134,10 @@ class PrescriptionMedicineAdapter(
                 "Instructions: Standard administration"
             }
 
-            binding.tvMedicineUses.text = "Uses: ${medicine.uses ?: "Prescription medication (Consult physician)"}"
+            val genericInfo = if (!medicine.genericName.isNullOrBlank() && !medicine.medicineName.equals(medicine.genericName, true)) {
+                "Generic: ${medicine.genericName} • "
+            } else ""
+            binding.tvMedicineUses.text = "$genericInfo${medicine.uses ?: "Prescription medication (Consult physician)"}"
             binding.tvMedicineWarnings.text = "Warnings: ${medicine.warnings ?: "Take strictly as prescribed. Check for interactions."}"
 
             // Reminders Section

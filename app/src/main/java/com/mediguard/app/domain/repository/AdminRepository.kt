@@ -24,7 +24,7 @@ interface AdminRepository {
     suspend fun updateUserRole(userId: String, newRole: String, isSuspended: Boolean): Result<Unit>
     suspend fun getFeedbackList(category: String? = null, status: String? = null): Result<List<FeedbackDto>>
     suspend fun updateFeedbackStatus(feedbackId: String, newStatus: String, notes: String? = null): Result<Unit>
-    suspend fun sendBroadcastNotification(title: String, message: String, category: String, targetAudience: String, scheduledAt: String? = null): Result<String>
+    suspend fun sendBroadcastNotification(title: String, message: String, category: String, targetAudience: String, scheduledAt: String? = null, expiresAt: String? = null): Result<String>
     suspend fun getBroadcastNotifications(audienceFilter: String? = null): Result<List<BroadcastNotificationDto>>
     suspend fun getUnreadNotificationCount(): Result<Long>
     suspend fun markNotificationAsRead(notificationId: String): Result<Unit>

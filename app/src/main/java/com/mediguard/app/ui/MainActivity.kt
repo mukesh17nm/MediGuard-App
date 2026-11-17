@@ -25,6 +25,7 @@ import io.github.jan.supabase.gotrue.handleDeeplinks
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -74,6 +75,7 @@ class MainActivity : AppCompatActivity() {
 
         intent?.let { intentVal ->
             SupabaseService.client.handleDeeplinks(intentVal)
+            handleIncomingNotificationIntent(intentVal)
             intentVal.data?.let { uri ->
                 if (currentVerifiedRole != "ADMIN") {
                     when (uri.host) {
@@ -196,7 +198,7 @@ class MainActivity : AppCompatActivity() {
                     // Claim any unauthenticated guest medicines, schedules, and history into the user account
                     com.mediguard.app.data.local.GuestDataClaimManager(this@MainActivity).claimGuestData("guest", userId)
                     com.mediguard.app.data.local.GuestDataClaimManager(this@MainActivity).claimGuestData("local_user", userId)
-                    com.mediguard.app.notifications.ReminderManager(this@MainActivity).rescheduleAllActiveReminders()
+                    com.mediguard.app.notifications.ReminderManager(this@MainActivity).rescheduleUserActiveReminders(userId)
                     com.mediguard.app.data.sync.SyncManager.triggerImmediateSync(this@MainActivity)
                 }
 
@@ -295,6 +297,33 @@ class MainActivity : AppCompatActivity() {
                     val db = AppDatabase.getDatabase(this@MainActivity)
                     db.userDao().insertUser(profile.toEntity(syncStatus = "SYNCED"))
                 }
+                lifecycleScope.launch(Dispatchers.IO) {
+                    try {
+                        val db = AppDatabase.getDatabase(this@MainActivity)
+                        val memoryRepo = com.mediguard.app.data.repository.MedicalMemoryRepositoryImpl(
+                            memoryDao = db.medicalMemoryDao(),
+                            userDao = db.userDao(),
+                            context = applicationContext
+                        )
+                        memoryRepo.restoreAccountMedicalMemory(userId)
+                    } catch (e: Exception) {
+                        android.util.Log.w("MainActivity", "Medical memory restoration skipped/failed: ${e.message}")
+                    }
+                }
+                // Asynchronously restore account medical memory from Supabase cloud into Room cache
+                lifecycleScope.launch(Dispatchers.IO) {
+                    try {
+                        val db = AppDatabase.getDatabase(this@MainActivity)
+                        val memoryRepo = com.mediguard.app.data.repository.MedicalMemoryRepositoryImpl(
+                            memoryDao = db.medicalMemoryDao(),
+                            userDao = db.userDao(),
+                            context = applicationContext
+                        )
+                        memoryRepo.restoreAccountMedicalMemory(userId)
+                    } catch (e: Exception) {
+                        android.util.Log.w("MainActivity", "Medical memory restoration skipped/failed: ${e.message}")
+                    }
+                }
                 navController.navigate(R.id.nav_home, null, navOptions)
             }
             RoleNavigationDestination.PATIENT_COMPLETE_PROFILE -> {
@@ -306,6 +335,19 @@ class MainActivity : AppCompatActivity() {
                 if (profile != null) {
                     val db = AppDatabase.getDatabase(this@MainActivity)
                     db.userDao().insertUser(profile.toEntity(syncStatus = "SYNCED"))
+                }
+                lifecycleScope.launch(Dispatchers.IO) {
+                    try {
+                        val db = AppDatabase.getDatabase(this@MainActivity)
+                        val memoryRepo = com.mediguard.app.data.repository.MedicalMemoryRepositoryImpl(
+                            memoryDao = db.medicalMemoryDao(),
+                            userDao = db.userDao(),
+                            context = applicationContext
+                        )
+                        memoryRepo.restoreAccountMedicalMemory(userId)
+                    } catch (e: Exception) {
+                        android.util.Log.w("MainActivity", "Medical memory restoration skipped/failed: ${e.message}")
+                    }
                 }
                 if (navController.currentDestination?.id != R.id.nav_complete_profile) {
                     navController.navigate(R.id.nav_complete_profile, null, navOptions)
@@ -385,10 +427,14 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             com.mediguard.app.notifications.BroadcastNotificationManager.checkAndDeliverBroadcasts(applicationContext)
         }
+        com.mediguard.app.util.AppUpdateManager.promptUpdateIfAvailable(this)
     }
 
     override fun onDestroy() {
         dismissVerificationDialog()
+        if (isFinishing) {
+            com.mediguard.app.util.AppUpdateManager.onActivityExit()
+        }
         super.onDestroy()
     }
 
@@ -397,6 +443,7 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         intent?.let { intentVal ->
             SupabaseService.client.handleDeeplinks(intentVal)
+            handleIncomingNotificationIntent(intentVal)
             val navHostFragment = supportFragmentManager
                 .findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
             navHostFragment?.let { host ->
@@ -409,6 +456,43 @@ class MainActivity : AppCompatActivity() {
                             "complete_profile" -> host.navController.navigate(R.id.nav_complete_profile)
                             else -> {}
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun handleIncomingNotificationIntent(intent: Intent) {
+        if (intent.action == com.mediguard.app.notifications.NotificationHelper.ACTION_OPEN_REMINDER_DIALOG) {
+            val medicineId = intent.getStringExtra(com.mediguard.app.notifications.ReminderManager.EXTRA_MEDICINE_ID).orEmpty()
+            val timeOfDay = intent.getStringExtra(com.mediguard.app.notifications.ReminderManager.EXTRA_TIME_OF_DAY).orEmpty()
+            val targetUserId = intent.getStringExtra(com.mediguard.app.notifications.ReminderManager.EXTRA_USER_ID).orEmpty()
+            val currentSessionUserId = SupabaseService.client.auth.currentSessionOrNull()?.user?.id
+
+            // Account isolation guard
+            if (targetUserId.isNotBlank() && currentSessionUserId != null && targetUserId != currentSessionUserId) {
+                android.util.Log.w("MainActivity", "Suppressed reminder popup for mismatched account: target=$targetUserId, active=$currentSessionUserId")
+                return
+            }
+
+            if (medicineId.isNotBlank()) {
+                supportFragmentManager.findFragmentByTag(com.mediguard.app.ui.medicine.MedicineReminderDialogFragment.TAG)?.let {
+                    (it as? androidx.fragment.app.DialogFragment)?.dismissAllowingStateLoss()
+                }
+                val dialog = com.mediguard.app.ui.medicine.MedicineReminderDialogFragment.newInstance(medicineId, timeOfDay, targetUserId)
+                dialog.show(supportFragmentManager, com.mediguard.app.ui.medicine.MedicineReminderDialogFragment.TAG)
+            }
+        }
+
+        if (intent.getBooleanExtra("OPEN_ANNOUNCEMENT", false)) {
+            val navHostFragment = supportFragmentManager
+                .findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
+            navHostFragment?.navController?.let { nav ->
+                if (nav.currentDestination?.id != R.id.nav_notifications) {
+                    try {
+                        nav.navigate(R.id.nav_notifications)
+                    } catch (e: Exception) {
+                        android.util.Log.w("MainActivity", "Failed to navigate to notifications: ${e.message}")
                     }
                 }
             }

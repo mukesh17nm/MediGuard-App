@@ -188,20 +188,18 @@ class ChatFragment : Fragment() {
             }
         }
 
-        // Auto-scroll chat to latest message on layout resize (keyboard appearance) or focus
+        // Auto-scroll chat on keyboard appearance ONLY if user was already viewing the latest message
         binding.rvChat.addOnLayoutChangeListener { _, _, _, _, bottom, _, _, _, oldBottom ->
             if (bottom < oldBottom && adapter.itemCount > 0) {
-                _binding?.rvChat?.post {
-                    _binding?.rvChat?.smoothScrollToPosition(adapter.itemCount - 1)
+                val lm = _binding?.rvChat?.layoutManager as? LinearLayoutManager
+                val lastVisible = lm?.findLastVisibleItemPosition() ?: -1
+                val totalItems = adapter.itemCount
+                // Only scroll if user was already at or near the very bottom (within 1 item)
+                if (lastVisible >= totalItems - 2) {
+                    _binding?.rvChat?.post {
+                        _binding?.rvChat?.scrollToPosition(totalItems - 1)
+                    }
                 }
-            }
-        }
-
-        binding.etMessage.setOnFocusChangeListener { _, hasFocus ->
-            if (hasFocus && adapter.itemCount > 0) {
-                _binding?.rvChat?.postDelayed({
-                    _binding?.rvChat?.smoothScrollToPosition(adapter.itemCount - 1)
-                }, 150)
             }
         }
 
@@ -363,12 +361,16 @@ class ChatFragment : Fragment() {
     }
 
     private fun showChatMenu() {
-        val options = arrayOf("Clear Chat History", "Medical Safety Disclaimer")
+        val options = arrayOf("New Chat Session", "Clear Chat History", "Medical Safety Disclaimer")
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Chat Options")
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> {
+                        viewModel.startNewChat()
+                        Toast.makeText(requireContext(), "Started new conversation session", Toast.LENGTH_SHORT).show()
+                    }
+                    1 -> {
                         MaterialAlertDialogBuilder(requireContext())
                             .setTitle("Clear Chat History?")
                             .setMessage("Are you sure you want to delete all messages in this conversation?")
@@ -379,7 +381,7 @@ class ChatFragment : Fragment() {
                             .setNegativeButton("Cancel", null)
                             .show()
                     }
-                    1 -> {
+                    2 -> {
                         MaterialAlertDialogBuilder(requireContext())
                             .setTitle("Medical Disclaimer")
                             .setMessage("MediGuard AI provides general educational guidance and dose reminders only. It does not provide medical diagnoses or replace consultations with licensed healthcare providers. In medical emergencies, contact emergency services immediately.")

@@ -74,3 +74,34 @@ logcat*.txt
 temp.txt
 .ingest_checkpoint.json
 *.checkpoint.json
+
+# Generated APKs and release artifacts
+output/*.apk
+*.aab
+
+# Generated reports and temporary files
+reports/
+scratch/
+*.log
+build_log.txt
+output.txt
+
+# Local database and backup files
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# IDE temporary files
+*.iml
+
+# Python generated output
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Large datasets — stored in Supabase Storage
+datasets/MedDialog/train.json
+datasets/MedDialog/validation.json
+datasets/EmpatheticDialogues/

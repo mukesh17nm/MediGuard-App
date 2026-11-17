@@ -77,21 +77,46 @@
                         android:contentDescription="Profile avatar" />
                 </com.google.android.material.card.MaterialCardView>
 
-                <ImageView
-                    android:id="@+id/ivNotification"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="14dp"
-                    android:padding="6dp"
+                <FrameLayout
+                    android:id="@+id/btnNotificationBell"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:focusable="true"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@android:drawable/ic_popup_reminder"
-                    android:contentDescription="Notifications"
                     app:layout_constraintBottom_toBottomOf="@id/cardProfileAvatar"
                     app:layout_constraintEnd_toStartOf="@id/cardProfileAvatar"
-                    app:layout_constraintTop_toTopOf="@id/cardProfileAvatar"
-                    app:tint="?attr/colorOnSurfaceVariant" />
+                    app:layout_constraintTop_toTopOf="@id/cardProfileAvatar">
+
+                    <ImageView
+                        android:id="@+id/ivNotification"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_notification_bell"
+                        android:contentDescription="Notifications"
+                        app:tint="#F59E0B" />
+
+                    <TextView
+                        android:id="@+id/tvHomeBellBadge"
+                        android:layout_width="wrap_content"
+                        android:minWidth="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="top|end"
+                        android:layout_marginTop="2dp"
+                        android:layout_marginEnd="2dp"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:background="@drawable/bg_circle_red"
+                        android:gravity="center"
+                        android:textColor="#FFFFFF"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        tools:visibility="visible"
+                        tools:text="+1" />
+                </FrameLayout>
 
                 <LinearLayout
                     android:id="@+id/layoutGreeting"
@@ -747,7 +772,7 @@
                             android:layout_height="30dp"
                             android:src="@drawable/ic_action_location_pin"
                             app:tint="@color/qa_nearby_tint"
-                            android:contentDescription="Nearby Pharmacies" />
+                            android:contentDescription="Nearby Healthcare" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -762,7 +787,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Pharmacies"
+                            android:text="Healthcare"
                             android:textSize="11sp"
                             android:layout_marginTop="1dp"
                             android:textColor="@color/qa_subtitle"

@@ -168,6 +168,9 @@
                         android:text="All Users"
                         android:checked="true"
                         android:textColor="#111827"
+                        android:textSize="14sp"
+                        android:paddingVertical="6dp"
+                        android:background="?attr/selectableItemBackground"
                         app:buttonTint="#00897B" />
 
                     <RadioButton
@@ -177,6 +180,9 @@
                         android:layout_weight="1"
                         android:text="Patients Only"
                         android:textColor="#111827"
+                        android:textSize="14sp"
+                        android:paddingVertical="6dp"
+                        android:background="?attr/selectableItemBackground"
                         app:buttonTint="#00897B" />
                 </LinearLayout>
 
@@ -193,6 +199,9 @@
                         android:layout_weight="1"
                         android:text="Admins Only"
                         android:textColor="#111827"
+                        android:textSize="14sp"
+                        android:paddingVertical="6dp"
+                        android:background="?attr/selectableItemBackground"
                         app:buttonTint="#00897B" />
 
                     <RadioButton
@@ -202,6 +211,9 @@
                         android:layout_weight="1"
                         android:text="Specific User"
                         android:textColor="#111827"
+                        android:textSize="14sp"
+                        android:paddingVertical="6dp"
+                        android:background="?attr/selectableItemBackground"
                         app:buttonTint="#00897B" />
                 </LinearLayout>
             </RadioGroup>
@@ -340,6 +352,51 @@
                     android:textColor="#111827"
                     android:textSize="14sp" />
             </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Notification Expiry Duration -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Notification Expiry (Auto-Dismiss)"
+                android:textColor="#374151"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="6dp" />
+
+            <RadioGroup
+                android:id="@+id/rgExpiry"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="24dp"
+                android:orientation="horizontal">
+
+                <RadioButton
+                    android:id="@+id/rbExpiryNone"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="No Expiry"
+                    android:checked="true"
+                    android:textColor="#111827"
+                    app:buttonTint="#00897B" />
+
+                <RadioButton
+                    android:id="@+id/rbExpiry24h"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="24 Hours"
+                    android:textColor="#111827"
+                    app:buttonTint="#00897B" />
+
+                <RadioButton
+                    android:id="@+id/rbExpiry7d"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="7 Days"
+                    android:textColor="#111827"
+                    app:buttonTint="#00897B" />
+            </RadioGroup>
 
             <!-- Broadcast Button -->
             <com.google.android.material.button.MaterialButton

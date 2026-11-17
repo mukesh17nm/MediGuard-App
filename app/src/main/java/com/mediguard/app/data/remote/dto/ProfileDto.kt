@@ -17,6 +17,8 @@ data class ProfileDto(
     @SerialName("blood_group") val bloodGroup: String?,
     val role: String? = null,
     @SerialName("is_suspended") val isSuspended: Boolean? = null,
+    @SerialName("is_memory_enabled") val isMemoryEnabled: Boolean? = true,
+    @SerialName("memory_erased_at") val memoryErasedAt: String? = null,
     @SerialName("created_at") val createdAt: String?,
     @SerialName("updated_at") val updatedAt: String?
 )

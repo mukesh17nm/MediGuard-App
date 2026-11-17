@@ -50,8 +50,9 @@ class MedicineRepositoryImpl(
         todayCal.add(java.util.Calendar.DAY_OF_YEAR, 1)
         val endOfDay = todayCal.timeInMillis
 
-        // Respect medicine start date and end date
-        val isEligibleToday = medicine.startDate <= endOfDay && (medicine.endDate == null || medicine.endDate >= startOfDay)
+        // Respect medicine start date, end date, and expiry date
+        val todayLocalDate = java.time.LocalDate.now(java.time.ZoneId.systemDefault())
+        val isEligibleToday = com.mediguard.app.domain.medicine.MedicineStatusHelper.isMedicineActive(effectiveMedicine, todayLocalDate)
 
         if (isEligibleToday) {
             val newDoses = mutableListOf<com.mediguard.app.data.local.entity.DoseHistoryEntity>()
@@ -163,8 +164,8 @@ class MedicineRepositoryImpl(
         todayCal.add(java.util.Calendar.DAY_OF_YEAR, 1)
         val endOfDay = todayCal.timeInMillis
 
-        val isEligibleToday = medicine.status == "Active" &&
-            medicine.startDate <= endOfDay && (medicine.endDate == null || medicine.endDate >= startOfDay)
+        val todayLocalDate = java.time.LocalDate.now(java.time.ZoneId.systemDefault())
+        val isEligibleToday = com.mediguard.app.domain.medicine.MedicineStatusHelper.isMedicineActive(effectiveMedicine, todayLocalDate)
 
         if (isEligibleToday) {
             // Clean up any stale uncompleted pending doses for today so new schedules take immediate effect

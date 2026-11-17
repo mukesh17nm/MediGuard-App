@@ -33,13 +33,13 @@ android {
         applicationId = "com.mediguard.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 5
+        versionName = "1.4.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
-            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
+            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86_64"))
         }
 
         buildConfigField("String", "SUPABASE_URL", "\"${localProperties.getProperty("SUPABASE_URL", "").replace("\"", "")}\"")
@@ -50,14 +50,13 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     splits {
         abi {
-            isEnable = false
-        }
-        density {
             isEnable = false
         }
     }
@@ -71,6 +70,9 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+    }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
     }
 }
 
@@ -135,4 +137,7 @@ dependencies {
 
     // ML Kit Text Recognition (Latin)
     implementation("com.google.mlkit:text-recognition:16.0.0")
+
+    // Google Play Services Location
+    implementation("com.google.android.gms:play-services-location:21.2.0")
 }

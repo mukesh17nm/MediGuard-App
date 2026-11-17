@@ -503,6 +503,8 @@ object PrescriptionDrugKnowledge {
         "morning", "afternoon", "night", "food", "meals", "water", "daily", "days", "weeks", "months"
     )
 
+    fun getAllCatalogueDrugs(): List<DrugClinicalInfo> = DRUG_DATABASE
+
     /**
      * Find clinical drug information by matching name against generic or brand names.
      * Uses strict whole-word boundary matching and explicit negative filtering.

@@ -285,6 +285,11 @@ class MoreFragment : Fragment() {
             }
         }
 
+        // My Medical Memory
+        binding.menuMedicalMemory.setOnClickListener {
+            findNavController().navigate(R.id.action_more_to_medical_memory)
+        }
+
         // Help & Support
         binding.menuHelp.setOnClickListener {
             MaterialAlertDialogBuilder(requireContext())
@@ -375,6 +380,9 @@ class MoreFragment : Fragment() {
                             "Your Medicines. Your Reminders. Your Health, Organized."
                 )
                 .setPositiveButton("OK", null)
+                .setNeutralButton("Check for Updates") { _, _ ->
+                    com.mediguard.app.util.AppUpdateManager.checkAndHandleUserInitiatedUpdate(requireActivity())
+                }
                 .show()
         }
 
@@ -722,7 +730,8 @@ class MoreFragment : Fragment() {
     }
 
     private fun dispatchShareApk(sourceApk: File, formattedSize: String) {
-        val cacheApk = File(requireContext().cacheDir, "MediGuard_v1.0.apk")
+        val vName = com.mediguard.app.BuildConfig.VERSION_NAME
+        val cacheApk = File(requireContext().cacheDir, "MediGuard_v${vName}.apk")
         sourceApk.copyTo(cacheApk, overwrite = true)
         val apkUri = androidx.core.content.FileProvider.getUriForFile(
             requireContext(),
@@ -740,14 +749,14 @@ class MoreFragment : Fragment() {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "application/vnd.android.package-archive"
             putExtra(Intent.EXTRA_STREAM, apkUri)
-            putExtra(Intent.EXTRA_SUBJECT, "Meet MediGuard – Your Personal Medication Companion")
+            putExtra(Intent.EXTRA_SUBJECT, "Meet MediGuard v$vName – Your Personal Medication Companion")
             putExtra(Intent.EXTRA_TEXT, promoMessage)
-            putExtra(Intent.EXTRA_TITLE, "MediGuard ($formattedSize)")
+            putExtra(Intent.EXTRA_TITLE, "MediGuard v$vName ($formattedSize)")
             clipData = android.content.ClipData.newUri(requireContext().contentResolver, "MediGuard APK", apkUri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
 
-        val chooser = Intent.createChooser(intent, "Share MediGuard ($formattedSize)")
+        val chooser = Intent.createChooser(intent, "Share MediGuard v$vName ($formattedSize)")
         startActivity(chooser)
     }
 

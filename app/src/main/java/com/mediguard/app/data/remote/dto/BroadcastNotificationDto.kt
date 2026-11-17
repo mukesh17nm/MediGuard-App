@@ -12,6 +12,7 @@ data class BroadcastNotificationDto(
     @SerialName("category") val category: String = "GENERAL", // IMPORTANT, MAINTENANCE, NEW_FEATURE, REMINDER, GENERAL
     @SerialName("target_audience") val targetAudience: String = "ALL", // ALL, PATIENTS, ADMINS
     @SerialName("scheduled_at") val scheduledAt: String? = null,
+    @SerialName("expires_at") val expiresAt: String? = null,
     @SerialName("status") val status: String = "SENT", // SENT, SCHEDULED, DRAFT
     @SerialName("created_at") val createdAt: String? = null,
     var isRead: Boolean = false

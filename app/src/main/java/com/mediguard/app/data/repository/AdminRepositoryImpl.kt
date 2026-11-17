@@ -353,7 +353,8 @@ class AdminRepositoryImpl(private val context: Context) : AdminRepository {
         message: String,
         category: String,
         targetAudience: String,
-        scheduledAt: String?
+        scheduledAt: String?,
+        expiresAt: String?
     ): Result<String> = withContext(Dispatchers.IO) {
         try {
             // Strategy 1: Attempt secure RPC send_broadcast_notification
@@ -364,6 +365,7 @@ class AdminRepositoryImpl(private val context: Context) : AdminRepository {
                     put("p_category", category)
                     put("p_target_audience", targetAudience)
                     scheduledAt?.let { put("p_scheduled_at", it) }
+                    expiresAt?.let { put("p_expires_at", it) }
                 }
                 val notifId = SupabaseService.client.postgrest.rpc("send_broadcast_notification", params).decodeAs<String>()
                 return@withContext Result.success(notifId)
@@ -382,6 +384,7 @@ class AdminRepositoryImpl(private val context: Context) : AdminRepository {
                 put("target_audience", targetAudience)
                 put("status", "SENT")
                 scheduledAt?.let { put("scheduled_at", it) }
+                expiresAt?.let { put("expires_at", it) }
                 currentAdminId?.let { put("created_by", it) }
             }
             SupabaseService.client.postgrest["broadcast_notifications"].insert(payload)
@@ -690,13 +693,15 @@ class AdminRepositoryImpl(private val context: Context) : AdminRepository {
                 outcome = "SUCCESS"
             )
 
-            // Stop if the required audit operation fails
+            // Mandatory Fail-Closed Security: Stop immediately if the required audit operation fails.
+            // An administrator is NEVER permitted to access patient prescriptions without a durable audit record.
             if (auditResult.isFailure) {
+                val auditEx = auditResult.exceptionOrNull()
                 return@withContext Result.failure(
-                    auditResult.exceptionOrNull()
-                        ?: IllegalStateException(
-                            "Unable to record the required access audit."
-                        )
+                    SecurityException(
+                        "Access Denied: Mandatory clinical access audit failed to record. " +
+                            (auditEx?.message ?: "Audit operation failed.")
+                    )
                 )
             }
 

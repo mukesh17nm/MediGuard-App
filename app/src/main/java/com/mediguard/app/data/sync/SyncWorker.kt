@@ -72,6 +72,10 @@ class SyncWorker(
 
                     for (remoteMed in remoteMedicines) {
                         if (!isValidUuid(remoteMed.id)) continue
+                        if (remoteMed.deletedAt != null) {
+                            db.medicineDao().hardDeleteMedicine(remoteMed.id, userId)
+                            continue
+                        }
                         val localMed = db.medicineDao().getMedicineByIdIncludingDeleted(remoteMed.id, userId)
                         if (localMed == null) {
                             db.medicineDao().insertMedicine(remoteMed.toEntity(syncStatus = "SYNCED"))
@@ -169,6 +173,12 @@ class SyncWorker(
                 }
 
                 // --- 4. DOSE HISTORY SYNC ---
+                // Reconcile and transition past overdue pending doses (older than 2-hour grace period) to Missed
+                try {
+                    val twoHoursAgo = System.currentTimeMillis() - (2 * 60 * 60 * 1000L)
+                    db.doseHistoryDao().markPastPendingDosesAsMissedForUser(userId, twoHoursAgo)
+                } catch (_: Exception) {}
+
                 val pendingHistory = db.doseHistoryDao().getUnsyncedHistory(userId)
                 for (hist in pendingHistory) {
                     if (!isValidUuid(hist.id) || !isValidUuid(hist.medicineId) || hist.userId != userId) {
@@ -332,6 +342,9 @@ class SyncWorker(
 
                     // 2. Pull remote messages from cloud
                     try {
+                        val chatPrefs = applicationContext.getSharedPreferences("mediguard_chat_prefs", Context.MODE_PRIVATE)
+                        val lastClearedAt = chatPrefs.getLong("last_chat_cleared_${userId}", 0L)
+
                         val remoteMsgs = client.postgrest["messages"].select {
                             filter { eq("user_id", userId) }
                             order("created_at", io.github.jan.supabase.postgrest.query.Order.ASCENDING)
@@ -340,6 +353,9 @@ class SyncWorker(
 
                         for (remoteMsg in remoteMsgs) {
                             val entity = remoteMsg.toEntity(syncStatus = "SYNCED")
+                            if (lastClearedAt > 0L && entity.timestamp <= lastClearedAt) {
+                                continue
+                            }
                             val existing = db.messageDao().getMessageByTimestamp(userId, entity.timestamp)
                             if (existing == null) {
                                 db.messageDao().insertMessage(entity)
@@ -356,6 +372,24 @@ class SyncWorker(
                     com.mediguard.app.notifications.BroadcastNotificationManager.checkAndDeliverBroadcasts(applicationContext)
                 } catch (e: Exception) {
                     android.util.Log.w("SyncWorker", "Broadcast notification sync check failed: ${e.message}")
+                }
+
+                // --- 8. PATIENT MEDICAL MEMORY SYNC ---
+                if (isValidUuid(userId)) {
+                    try {
+                        val memoryRepo = com.mediguard.app.data.repository.MedicalMemoryRepositoryImpl(
+                            memoryDao = db.medicalMemoryDao(),
+                            userDao = db.userDao(),
+                            context = applicationContext
+                        )
+                        // 1. Push pending local memory changes to cloud (respecting tombstone)
+                        memoryRepo.syncPendingMemories(userId)
+                        // 2. Reconcile / pull latest memories from cloud
+                        memoryRepo.restoreAccountMedicalMemory(userId)
+                    } catch (e: Exception) {
+                        android.util.Log.w("SyncWorker", "Medical memory sync error: ${e.message}")
+                        syncErrors = true
+                    }
                 }
 
                 if (syncErrors) {

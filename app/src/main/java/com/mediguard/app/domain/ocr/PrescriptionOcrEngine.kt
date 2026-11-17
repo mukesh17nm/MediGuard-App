@@ -7,8 +7,10 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.pdf.PdfRenderer
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.google.mlkit.vision.common.InputImage
@@ -18,21 +20,35 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import java.io.File
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.min
 
+/**
+ * Safety-First OCR Engine for MediGuard.
+ *
+ * Execution Policy:
+ * 1. Google ML Kit On-Device Text Recognition is the PRIMARY and OFFLINE OCR engine.
+ * 2. Cloud Vision (Gemini) is NEVER invoked automatically or without explicit user consent.
+ * 3. EXIF orientation correction is performed before OCR to ensure right-side-up reading.
+ * 4. Image dimensions and file size are strictly validated before processing.
+ * 5. Grayscale & contrast enhancement is applied locally if ink contrast is low.
+ * 6. OCR confidence represents character recognition quality, NEVER clinical correctness.
+ */
 object PrescriptionOcrEngine {
 
+    const val MAX_IMAGE_FILE_SIZE_BYTES = 20L * 1024L * 1024L // 20 MB
+    const val MIN_IMAGE_DIMENSION_PX = 100
+    const val MAX_IMAGE_DIMENSION_PX = 4096
     const val MAX_PDF_PAGES = 10
     const val MAX_PDF_FILE_SIZE_BYTES = 15L * 1024L * 1024L // 15 MB
 
     sealed class OcrResult {
         data class Success(val text: String, val pageCount: Int = 1) : OcrResult()
-        data class Empty(val message: String = "No text could be detected in this document. Please verify the lighting and image quality.") : OcrResult()
+        data class Empty(val message: String = "No readable text detected in this document. Please ensure good lighting and clear focus.") : OcrResult()
         data class Error(val message: String, val throwable: Throwable? = null) : OcrResult()
     }
 
@@ -55,33 +71,65 @@ object PrescriptionOcrEngine {
         }
     }
 
+    /**
+     * Primary on-device image OCR with EXIF orientation correction and dimension validation.
+     */
     suspend fun processImage(
         context: Context,
         uri: Uri
     ): OcrResult = withContext(Dispatchers.IO) {
-        // 1. High-fidelity Gemini Multimodal Vision (reads cursive handwriting, all medicines, and lab reports)
-        val visionResult = queryGeminiVisionFallback(context, uri)
-        if (!visionResult.isNullOrBlank()) {
-            return@withContext OcrResult.Success(visionResult, pageCount = 1)
+        val bitmapResult = decodeBitmapWithOrientationAndValidation(context, uri)
+        if (bitmapResult.isFailure) {
+            val ex = bitmapResult.exceptionOrNull()
+            return@withContext OcrResult.Error(ex?.message ?: "Invalid image file", ex)
         }
 
-        // 2. On-device ML Kit fallback (offline support)
-        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        val bitmap = bitmapResult.getOrThrow()
         try {
-            val inputImage = InputImage.fromFilePath(context, uri)
+            processBitmapInternal(bitmap)
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    /**
+     * Primary on-device bitmap OCR (e.g., from direct camera capture preview).
+     */
+    suspend fun processBitmap(
+        bitmap: Bitmap
+    ): OcrResult = withContext(Dispatchers.IO) {
+        if (bitmap.width < MIN_IMAGE_DIMENSION_PX || bitmap.height < MIN_IMAGE_DIMENSION_PX) {
+            return@withContext OcrResult.Error(
+                "Image dimensions too small (${bitmap.width}x${bitmap.height}px). Minimum required is ${MIN_IMAGE_DIMENSION_PX}x${MIN_IMAGE_DIMENSION_PX}px."
+            )
+        }
+        processBitmapInternal(bitmap)
+    }
+
+    /**
+     * Processes bitmap strictly on-device using ML Kit Text Recognition.
+     * Applies contrast enhancement as a second pass if text length is sparse (< 30 chars).
+     */
+    private suspend fun processBitmapInternal(bitmap: Bitmap): OcrResult {
+        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        return try {
+            val inputImage = InputImage.fromBitmap(bitmap, 0)
             val visionText = recognizeText(recognizer, inputImage)
             var fullText = formatVisionText(visionText)
 
-            // If initial pass detected very little text, try contrast enhancement
+            // If initial pass detected very little text, try on-device contrast enhancement
             if (fullText.length < 30) {
-                val enhancedBitmap = enhanceBitmapForOcr(context, uri)
+                val enhancedBitmap = enhanceBitmapContrast(bitmap)
                 if (enhancedBitmap != null) {
-                    val enhancedImage = InputImage.fromBitmap(enhancedBitmap, 0)
-                    val enhancedVision = recognizeText(recognizer, enhancedImage)
-                    val enhancedText = formatVisionText(enhancedVision)
-                    enhancedBitmap.recycle()
-                    if (enhancedText.length > fullText.length) {
-                        fullText = enhancedText
+                    try {
+                        val enhancedImage = InputImage.fromBitmap(enhancedBitmap, 0)
+                        val enhancedVision = recognizeText(recognizer, enhancedImage)
+                        val enhancedText = formatVisionText(enhancedVision)
+                        if (enhancedText.length > fullText.length) {
+                            fullText = enhancedText
+                        }
+                    } finally {
+                        enhancedBitmap.recycle()
                     }
                 }
             }
@@ -92,43 +140,148 @@ object PrescriptionOcrEngine {
                 OcrResult.Success(fullText, pageCount = 1)
             }
         } catch (e: Exception) {
-            OcrResult.Error("Error scanning image: ${e.message}", e)
+            OcrResult.Error("On-device OCR error: ${e.message}", e)
         } finally {
             recognizer.close()
         }
     }
 
-    suspend fun processBitmap(
-        bitmap: Bitmap
+    /**
+     * Optional Cloud OCR Fallback using Gemini Vision.
+     * STRICT REQUIREMENT: Only invoked if userConsentGranted == true.
+     */
+    suspend fun processWithCloudVision(
+        context: Context?,
+        uri: Uri?,
+        userConsentGranted: Boolean
     ): OcrResult = withContext(Dispatchers.IO) {
-        // 1. High-fidelity Gemini Multimodal Vision first
-        try {
-            val bos = java.io.ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 90, bos)
-            val bytes = bos.toByteArray()
-            val visionResult = queryGeminiVisionWithBytes(bytes)
-            if (!visionResult.isNullOrBlank()) {
-                return@withContext OcrResult.Success(visionResult, pageCount = 1)
-            }
-        } catch (_: Exception) {}
+        if (!userConsentGranted) {
+            return@withContext OcrResult.Error("Cloud OCR cancelled: explicit user consent is required before transmitting prescription images.")
+        }
 
-        // 2. On-device ML Kit fallback
-        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        try {
-            val inputImage = InputImage.fromBitmap(bitmap, 0)
-            val visionText = recognizeText(recognizer, inputImage)
-            val fullText = formatVisionText(visionText)
+        if (context == null || uri == null) {
+            return@withContext OcrResult.Error("Context or Image URI is missing.")
+        }
 
-            if (fullText.isBlank()) {
-                OcrResult.Empty()
-            } else {
-                OcrResult.Success(fullText, pageCount = 1)
+        val bytes = try {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        } catch (e: Exception) {
+            return@withContext OcrResult.Error("Failed to read image for cloud transcription: ${e.message}", e)
+        }
+
+        if (bytes == null || bytes.isEmpty()) {
+            return@withContext OcrResult.Error("Prescription image is empty (0 bytes).")
+        }
+
+        if (bytes.size > MAX_IMAGE_FILE_SIZE_BYTES) {
+            return@withContext OcrResult.Error("Image exceeds 20MB limit for cloud analysis.")
+        }
+
+        val cloudText = queryGeminiVisionWithBytes(bytes)
+        if (!cloudText.isNullOrBlank()) {
+            OcrResult.Success(cloudText, pageCount = 1)
+        } else {
+            OcrResult.Empty("Cloud AI Vision could not extract readable text from this prescription.")
+        }
+    }
+
+    /**
+     * Validates image file size, dimensions, format, and applies EXIF orientation correction.
+     */
+    private fun decodeBitmapWithOrientationAndValidation(context: Context, uri: Uri): Result<Bitmap> {
+        // 1. File size validation
+        try {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                val fileSize = pfd.statSize
+                if (fileSize > MAX_IMAGE_FILE_SIZE_BYTES) {
+                    return Result.failure(IllegalArgumentException("Image file size (${fileSize / (1024 * 1024)}MB) exceeds maximum limit of 20MB."))
+                }
+                if (fileSize <= 0) {
+                    return Result.failure(IllegalArgumentException("Selected image file is empty (0 bytes)."))
+                }
             }
         } catch (e: Exception) {
-            OcrResult.Error("Error scanning photo: ${e.message}", e)
-        } finally {
-            recognizer.close()
+            return Result.failure(IllegalArgumentException("Unable to inspect image file: ${e.message}", e))
         }
+
+        // 2. Decode bounds to validate dimensions without allocating full memory
+        val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        try {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, boundsOptions)
+            }
+        } catch (e: Exception) {
+            return Result.failure(IllegalArgumentException("Unable to decode image bounds: ${e.message}", e))
+        }
+
+        val origWidth = boundsOptions.outWidth
+        val origHeight = boundsOptions.outHeight
+        if (origWidth < MIN_IMAGE_DIMENSION_PX || origHeight < MIN_IMAGE_DIMENSION_PX) {
+            return Result.failure(
+                IllegalArgumentException("Image dimensions too small (${origWidth}x${origHeight}px). Minimum required is ${MIN_IMAGE_DIMENSION_PX}x${MIN_IMAGE_DIMENSION_PX}px.")
+            )
+        }
+
+        // Check format
+        val mimeType = boundsOptions.outMimeType
+        if (mimeType != null && !mimeType.startsWith("image/")) {
+            return Result.failure(IllegalArgumentException("Unsupported file type: $mimeType. Please provide a JPEG, PNG, or WEBP image."))
+        }
+
+        // 3. Downsample if extremely huge (> 4096px) to avoid OutOfMemoryError
+        var sampleSize = 1
+        var w = origWidth
+        var h = origHeight
+        while (w > MAX_IMAGE_DIMENSION_PX || h > MAX_IMAGE_DIMENSION_PX) {
+            sampleSize *= 2
+            w /= 2
+            h /= 2
+        }
+
+        val decodeOptions = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+
+        val decodedBitmap = try {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, decodeOptions)
+            }
+        } catch (e: Exception) {
+            null
+        } ?: return Result.failure(IllegalStateException("Failed to decode image data into bitmap."))
+
+        // 4. EXIF Orientation inspection & correction
+        val rotationDegrees = try {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                val exif = ExifInterface(stream)
+                val orientation = exif.getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+                )
+                when (orientation) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> 0f
+                }
+            } ?: 0f
+        } catch (_: Exception) {
+            0f
+        }
+
+        val finalBitmap = if (rotationDegrees != 0f) {
+            val matrix = Matrix().apply { postRotate(rotationDegrees) }
+            val rotated = Bitmap.createBitmap(decodedBitmap, 0, 0, decodedBitmap.width, decodedBitmap.height, matrix, true)
+            if (rotated != decodedBitmap) {
+                decodedBitmap.recycle()
+            }
+            rotated
+        } else {
+            decodedBitmap
+        }
+
+        return Result.success(finalBitmap)
     }
 
     suspend fun processPdf(
@@ -162,10 +315,9 @@ object PrescriptionOcrEngine {
             for (pageIndex in 0 until pagesToProcess) {
                 val page = renderer.openPage(pageIndex)
                 try {
-                    // Calculate reasonable high-res dimensions (capped at 2048px width)
                     val baseWidth = page.width
                     val baseHeight = page.height
-                    val scale = if (baseWidth > 0 && baseWidth < 1000) 2f else 1.5f
+                    val scale = if (baseWidth in 1..999) 2f else 1.5f
                     val targetWidth = (baseWidth * scale).toInt().coerceAtMost(2048)
                     val targetHeight = (baseHeight * scale).toInt().coerceAtMost(2048)
 
@@ -219,29 +371,32 @@ object PrescriptionOcrEngine {
             }
     }
 
+    /**
+     * Preserves OCR text blocks and lines in vertical top-to-bottom reading order.
+     */
     private fun formatVisionText(visionText: Text): String {
         val sb = StringBuilder()
-        for (block in visionText.textBlocks) {
-            for (line in block.lines) {
-                sb.append(line.text.trim()).append("\n")
+        val sortedBlocks = visionText.textBlocks.sortedBy { it.boundingBox?.top ?: 0 }
+        for (block in sortedBlocks) {
+            val sortedLines = block.lines.sortedBy { it.boundingBox?.top ?: 0 }
+            for (line in sortedLines) {
+                val t = line.text.trim()
+                if (t.isNotEmpty()) {
+                    sb.append(t).append("\n")
+                }
             }
         }
         return sb.toString().trim()
     }
 
-    private fun enhanceBitmapForOcr(context: Context, uri: Uri): Bitmap? {
+    private fun enhanceBitmapContrast(original: Bitmap): Bitmap? {
         return try {
-            val input = context.contentResolver.openInputStream(uri) ?: return null
-            val original = BitmapFactory.decodeStream(input) ?: return null
-            input.close()
-
             val width = original.width
             val height = original.height
             val enhanced = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(enhanced)
             val paint = Paint()
 
-            // High contrast grayscale ColorMatrix to sharpen faint ink on paper
             val matrix = ColorMatrix()
             matrix.setSaturation(0f)
             val contrast = 1.35f
@@ -255,17 +410,7 @@ object PrescriptionOcrEngine {
             matrix.postConcat(contrastMatrix)
             paint.colorFilter = ColorMatrixColorFilter(matrix)
             canvas.drawBitmap(original, 0f, 0f, paint)
-            original.recycle()
             enhanced
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    private suspend fun queryGeminiVisionFallback(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
-        try {
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@withContext null
-            queryGeminiVisionWithBytes(bytes)
         } catch (_: Exception) {
             null
         }
@@ -275,7 +420,7 @@ object PrescriptionOcrEngine {
         try {
             val apiKey = com.mediguard.app.BuildConfig.GEMINI_API_KEY.trim().removeSurrounding("\"")
             if (apiKey.isBlank() || apiKey == "placeholder") return@withContext null
-            if (bytes.isEmpty() || bytes.size > 8 * 1024 * 1024) return@withContext null
+            if (bytes.isEmpty() || bytes.size > MAX_IMAGE_FILE_SIZE_BYTES) return@withContext null
 
             val base64Data = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
             val models = listOf("gemini-2.5-flash", "gemini-2.5-flash-lite")
@@ -292,29 +437,20 @@ object PrescriptionOcrEngine {
                     }
 
                     val prompt = """
-                    You are an expert clinical document transcription AI specializing in Indian doctor prescriptions and medical laboratory reports.
-                    Carefully examine and transcribe every handwritten and printed element of this medical document.
+                    You are an expert clinical document transcription AI specializing in doctor prescriptions.
+                    Transcribe every handwritten and printed element of this medical document accurately.
                     
                     CRITICAL PRESCRIPTION RULES:
-                    1. Transcribe EVERY SINGLE medication visible on the prescription. Do NOT miss or omit any tablet, capsule, syrup, drop, injection, gum paint, or ointment.
-                    2. For each medication, format clearly on its own line:
-                       - Drug prefix (Tab. / Cap. / Syp. / Adv: / Inj.)
-                       - Medicine name accurately deciphered (e.g., Augmentin 625, Enzoflam, Pan-D, Hexigel)
-                       - Strength / concentration (e.g., 625mg, 40mg, 1%)
-                       - Frequency schedule (e.g., 1-0-1, 1-0-0, 1-1-1, BD, OD, TDS)
-                       - Food timing (e.g., after meals, before meals, with food)
-                       - Duration (e.g., x 5 days, x 1 week, x 1 month)
-                       - Special administration instructions (e.g., gum paint massage, apply locally, with warm water)
+                    1. Transcribe EVERY SINGLE medication visible.
+                    2. For each medication, format on its own line:
+                       - Drug form (Tab. / Cap. / Syp. / Inj. / Oint.)
+                       - Medicine name (accurately deciphered)
+                       - Strength (e.g., 500mg, 40mg)
+                       - Frequency schedule (e.g., 1-0-1, OD, BD, TDS)
+                       - Food timing (e.g., after meals, before meals)
+                       - Duration (e.g., x 5 days, x 1 week)
                     
-                    CRITICAL LAB REPORT RULES (Blood tests, Sugar, BP, Lipid, Urine, Eye):
-                    1. Transcribe patient name, age, gender, date, and referring doctor.
-                    2. For all test parameters (Fasting/PPBS Glucose, HbA1c, Blood Pressure, Hemoglobin, Lipid Profile, Urine Pus cells, Eye refraction):
-                       - Parameter Name
-                       - Observed Value
-                       - Units (e.g., mg/dL, mmHg, g/dL, %)
-                       - Reference Interval / Biological Reference Range
-                    
-                    Output plain clean text without markdown code blocks, backticks, or conversational preamble.
+                    Output plain clean text without markdown formatting or conversational preamble.
                     """.trimIndent()
 
                     val escapedPrompt = org.json.JSONObject.quote(prompt)

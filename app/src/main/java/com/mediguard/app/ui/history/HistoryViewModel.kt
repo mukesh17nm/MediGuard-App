@@ -302,10 +302,9 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                 val dayStart = dayCal.timeInMillis
                 val dayEnd = dayStart + 24L * 60 * 60 * 1000L
 
+                val dayLocalDate = java.time.Instant.ofEpochMilli(dayStart).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
                 for (med in activeMeds) {
-                    if (med.status != "Active") continue
-                    if (med.startDate > dayEnd) continue
-                    if (med.endDate != null && med.endDate < dayStart) continue
+                    if (!com.mediguard.app.domain.medicine.MedicineStatusHelper.isMedicineActive(med, dayLocalDate)) continue
 
                     val schedules = medicineDao.getSchedulesForMedicine(med.id, currentUserId).ifEmpty {
                         medicineDao.getSchedulesForMedicineLegacy(med.id)
@@ -339,9 +338,9 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
 
-            // Automatically transition any past pending doses (older than 60 minutes) to "Missed"
+            // Automatically transition any past pending doses (older than 60 minutes) to "Missed" for this user
             val graceThresholdMs = now - (60 * 60 * 1000L)
-            doseHistoryDao.markPastPendingDosesAsMissed(graceThresholdMs)
+            doseHistoryDao.markPastPendingDosesAsMissedForUser(currentUserId, graceThresholdMs)
         } catch (_: Exception) {}
     }
 

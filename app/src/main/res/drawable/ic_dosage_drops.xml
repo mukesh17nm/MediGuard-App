@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Drops (Eye / Ear / Liquid Drops) vector -->
+    <path
+        android:fillColor="#00897B"
+        android:pathData="M12,2.69L6.63,9.79C5.35,11.48 4.67,13.43 4.67,15.38c0,4.04 3.29,7.33 7.33,7.33s7.33,-3.29 7.33,-7.33c0,-1.95 -0.68,-3.9 -1.96,-5.59L12,2.69zM12,20.71c-2.94,0 -5.33,-2.39 -5.33,-5.33 0,-1.43 0.55,-2.93 1.6,-4.31L12,6.29l3.73,4.78c1.05,1.38 1.6,2.88 1.6,4.31 0,2.94 -2.39,5.33 -5.33,5.33z"/>
+</vector>

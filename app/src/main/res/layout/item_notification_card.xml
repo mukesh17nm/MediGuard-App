@@ -104,8 +104,27 @@
             android:layout_marginTop="10dp"
             android:lineSpacingExtra="3dp"
             android:textColor="#4B5563"
+            android:textColorLink="#0D9488"
+            android:autoLink="web"
+            android:linksClickable="true"
             android:textSize="13sp"
             tools:text="MediGuard servers will undergo routine performance improvements on Sunday at 2:00 AM UTC. Medication reminders scheduled during this window will still trigger locally." />
+
+        <!-- Direct Update / Link Action Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDownloadUpdate"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="12dp"
+            android:text="📥 Download &amp; Install Update"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:cornerRadius="12dp"
+            app:backgroundTint="#0D9488"
+            tools:visibility="visible" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

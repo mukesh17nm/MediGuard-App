@@ -41,29 +41,12 @@ class HistoryAdapter(private var items: List<HistoryItem> = emptyList()) :
         binding.tvTime.text = item.time
         binding.tvStatus.text = item.status
 
-        val name = item.medicationName.lowercase(Locale.ROOT)
-        when {
-            name.contains("insulin") || name.contains("inject") -> {
-                binding.cardStatusIcon.setCardBackgroundColor(Color.parseColor("#F3E8FF"))
-                binding.ivStatus.setImageResource(R.drawable.ic_syringe)
-                binding.ivStatus.imageTintList = ColorStateList.valueOf(Color.parseColor("#9333EA"))
-            }
-            name.contains("para") -> {
-                binding.cardStatusIcon.setCardBackgroundColor(Color.parseColor("#FEF3E2"))
-                binding.ivStatus.setImageResource(R.drawable.ic_pills_multi)
-                binding.ivStatus.imageTintList = ColorStateList.valueOf(Color.parseColor("#F59E0B"))
-            }
-            name.contains("bi complex") -> {
-                binding.cardStatusIcon.setCardBackgroundColor(Color.parseColor("#E8F8F0"))
-                binding.ivStatus.setImageResource(R.drawable.ic_pill_capsule)
-                binding.ivStatus.imageTintList = ColorStateList.valueOf(Color.parseColor("#00875A"))
-            }
-            else -> {
-                binding.cardStatusIcon.setCardBackgroundColor(Color.parseColor("#E0F2FE"))
-                binding.ivStatus.setImageResource(R.drawable.ic_pill_capsule)
-                binding.ivStatus.imageTintList = ColorStateList.valueOf(Color.parseColor("#0284C7"))
-            }
-        }
+        val dosageForm = com.mediguard.app.domain.medicine.DosageForm.resolve(null, null, item.medicationName)
+        dosageForm.applyToImageView(
+            imageView = binding.ivStatus,
+            cardView = binding.cardStatusIcon,
+            preferCataloguePng = true
+        )
 
         val context = binding.root.context
         when (item.status) {

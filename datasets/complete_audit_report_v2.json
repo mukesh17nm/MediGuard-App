@@ -1,0 +1,124 @@
+{
+  "empathetic_dialogues": {
+    "train": {
+      "file": "datasets/EmpatheticDialogues/train.csv",
+      "size_bytes": 17394764,
+      "sha256": "35053a4e1ef39f6766e7706c9a3c97b8fa090cfb28d32087a8316a606ab1a7dd",
+      "header": [
+        "conv_id",
+        "utterance_idx",
+        "context",
+        "prompt",
+        "speaker_idx",
+        "utterance",
+        "selfeval",
+        "tags"
+      ],
+      "utterances": 76673,
+      "distinct_dialogues": 17844,
+      "distinct_emotions": 32,
+      "malformed_rows": 0
+    },
+    "valid": {
+      "file": "datasets/EmpatheticDialogues/valid.csv",
+      "size_bytes": 38888723,
+      "sha256": "d8a1f0b1281cf60a803b88d5c500f10112461a8fbc87be13dfb5eb5277e664b3",
+      "header": [
+        "conv_id",
+        "utterance_idx",
+        "context",
+        "prompt",
+        "speaker_idx",
+        "utterance",
+        "selfeval",
+        "tags"
+      ],
+      "utterances": 12030,
+      "distinct_dialogues": 2763,
+      "distinct_emotions": 32,
+      "malformed_rows": 0
+    },
+    "test": {
+      "file": "datasets/EmpatheticDialogues/test.csv",
+      "size_bytes": 36608618,
+      "sha256": "a014199d689a11bfd58c19a406ccf18c4fdffd1eb45c5eb31a3a1c880dc15958",
+      "header": [
+        "conv_id",
+        "utterance_idx",
+        "context",
+        "prompt",
+        "speaker_idx",
+        "utterance",
+        "selfeval",
+        "tags"
+      ],
+      "utterances": 10943,
+      "distinct_dialogues": 2542,
+      "distinct_emotions": 32,
+      "malformed_rows": 0
+    }
+  },
+  "meddialog": {
+    "train": {
+      "file": "datasets/MedDialog/train.json",
+      "size_bytes": 256477546,
+      "sha256": "1a937245d587d86d62e8a58c87974dbb7243110a45a6fdcdb8c9d38c7bcf68c4",
+      "total_dialogues": 226557,
+      "empty_patient_messages": 0,
+      "empty_doctor_responses": 0
+    },
+    "validation": {
+      "file": "datasets/MedDialog/validation.json",
+      "size_bytes": 28599685,
+      "sha256": "cb9dcf9ae6668a27e83e2b0888844562986aeec16ce4f890612bd16726e01f0e",
+      "total_dialogues": 25174,
+      "empty_patient_messages": 0,
+      "empty_doctor_responses": 0
+    }
+  },
+  "rxhandbd": {
+    "train": {
+      "file": "datasets/rxhandbd/Train_Label.csv",
+      "size_bytes": 84278,
+      "sha256": "25a24a1d3fd86985a705731662c5e6a3436d1e8afaa652c3c45d57fa24d90120",
+      "header": [
+        "Images",
+        "Text"
+      ],
+      "labeled_samples": 4463,
+      "images_on_disk": 4463,
+      "missing_image_files": 0,
+      "distinct_words": 1440
+    },
+    "test": {
+      "file": "datasets/rxhandbd/Test_Labels.csv",
+      "size_bytes": 20718,
+      "sha256": "267213338d700579b1a8242aefafed86ae452163029826cebe4dc4af2c8c2cbb",
+      "header": [
+        "Images",
+        "Text"
+      ],
+      "labeled_samples": 1115,
+      "images_on_disk": 1115,
+      "missing_image_files": 0,
+      "distinct_words": 496
+    }
+  },
+  "openfda_deduplicated": {
+    "file": "datasets/openfda_deduplicated_combined.json",
+    "size_bytes": 1653656,
+    "sha256": "eacc67004700cf0e65ef5a0c92d91fc57201f9cc6a2bdaf00993549164c46e72",
+    "total_chunks": 262,
+    "distinct_drugs": 41,
+    "clinical_sections": [
+      "ADVERSE_REACTIONS",
+      "CLINICAL_PHARMACOLOGY",
+      "CONTRAINDICATIONS",
+      "DOSAGE_AND_ADMINISTRATION",
+      "DRUG_INTERACTIONS",
+      "INDICATIONS_AND_USAGE",
+      "OVERDOSAGE",
+      "WARNINGS_AND_PRECAUTIONS"
+    ]
+  }
+}

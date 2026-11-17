@@ -135,6 +135,45 @@ class AdminPrescriptionChatSecurityTest {
     }
 
     @Test
+    fun testPrescriptionAccessFailsClosedWhenAuditFails() {
+        fun authorizePrescriptionAccess(
+            reason: String,
+            auditRpcResult: Result<String>,
+            generateSignedUrl: () -> String
+        ): Result<String> {
+            if (reason.isBlank()) {
+                return Result.failure(IllegalArgumentException("A legitimate clinical review reason is required."))
+            }
+            if (auditRpcResult.isFailure) {
+                val auditEx = auditRpcResult.exceptionOrNull()
+                return Result.failure(
+                    SecurityException(
+                        "Access Denied: Mandatory clinical access audit failed to record. " +
+                            (auditEx?.message ?: "Audit operation failed.")
+                    )
+                )
+            }
+            return Result.success(generateSignedUrl())
+        }
+
+        // Case 1: Audit RPC fails with Schema Cache Error -> Must Fail Closed
+        val schemaCacheErr = RuntimeException("Could not find the function public.log_admin_content_access in the schema cache")
+        val result1 = authorizePrescriptionAccess("Legitimate QA reason", Result.failure(schemaCacheErr)) { "https://supabase.co/signed-url" }
+        assertTrue("Access must be denied when audit RPC fails", result1.isFailure)
+        assertTrue("Error must be SecurityException", result1.exceptionOrNull() is SecurityException)
+        assertTrue("Error must mention audit failure", result1.exceptionOrNull()?.message?.contains("Mandatory clinical access audit failed") == true)
+
+        // Case 2: Audit RPC succeeds -> Access Granted with signed URL
+        val result2 = authorizePrescriptionAccess("Legitimate QA reason", Result.success("audit-uuid-1234")) { "https://supabase.co/signed-url" }
+        assertTrue("Access must be granted when audit succeeds", result2.isSuccess)
+        assertEquals("https://supabase.co/signed-url", result2.getOrNull())
+
+        // Case 3: Blank reason -> Must Fail
+        val result3 = authorizePrescriptionAccess("   ", Result.success("audit-uuid-1234")) { "https://supabase.co/signed-url" }
+        assertTrue("Access must be denied with blank reason", result3.isFailure)
+    }
+
+    @Test
     fun testPrescriptionStoragePathUserIsolation() {
         val userId1 = UUID.randomUUID().toString()
         val userId2 = UUID.randomUUID().toString()

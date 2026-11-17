@@ -32,6 +32,7 @@ class AdminSendNotificationFragment : Fragment() {
     private var availableUsers: List<ProfileDto> = emptyList()
     private var selectedTargetUserId: String? = null
     private var selectedTargetUserName: String? = null
+    private var currentSelectedAudienceId: Int = R.id.rbAudienceAll
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -59,8 +60,7 @@ class AdminSendNotificationFragment : Fragment() {
         if (!argUserId.isNullOrBlank()) {
             selectedTargetUserId = argUserId
             selectedTargetUserName = argUserName ?: "Selected Patient"
-            binding.rbAudienceIndividual.isChecked = true
-            binding.layoutIndividualUserPicker.visibility = View.VISIBLE
+            selectAudience(R.id.rbAudienceIndividual)
             binding.actvSelectUser.setText(selectedTargetUserName, false)
             binding.tvSelectedUserInfo.visibility = View.VISIBLE
             binding.tvSelectedUserInfo.text = "Target: $selectedTargetUserName"
@@ -76,17 +76,7 @@ class AdminSendNotificationFragment : Fragment() {
             findNavController().navigate(R.id.action_admin_send_notification_to_notifications)
         }
 
-        binding.rgTargetAudience.setOnCheckedChangeListener { _, checkedId ->
-            if (checkedId == R.id.rbAudienceIndividual) {
-                binding.layoutIndividualUserPicker.visibility = View.VISIBLE
-                if (availableUsers.isEmpty()) {
-                    adminViewModel.loadUsers()
-                }
-            } else {
-                binding.layoutIndividualUserPicker.visibility = View.GONE
-                binding.tilSelectUser.error = null
-            }
-        }
+        setupAudienceSelection()
 
         binding.actvSelectUser.setOnItemClickListener { _, _, position, _ ->
             if (position in availableUsers.indices) {
@@ -102,6 +92,57 @@ class AdminSendNotificationFragment : Fragment() {
 
         binding.btnSubmitBroadcast.setOnClickListener {
             validateAndSubmit()
+        }
+    }
+
+    private fun setupAudienceSelection() {
+        val audienceButtons = listOf(
+            binding.rbAudienceAll,
+            binding.rbAudiencePatients,
+            binding.rbAudienceAdmins,
+            binding.rbAudienceIndividual
+        )
+
+        audienceButtons.forEach { rb ->
+            rb.setOnClickListener {
+                handleAudienceClick(rb.id)
+            }
+        }
+    }
+
+    private fun handleAudienceClick(clickedId: Int) {
+        // Tapping an already selected non-default audience toggles/deselects back to "All Users"
+        val targetId = if (clickedId == currentSelectedAudienceId && clickedId != R.id.rbAudienceAll) {
+            R.id.rbAudienceAll
+        } else {
+            clickedId
+        }
+
+        selectAudience(targetId)
+    }
+
+    private fun selectAudience(selectedId: Int) {
+        currentSelectedAudienceId = selectedId
+        val audienceButtons = listOf(
+            binding.rbAudienceAll,
+            binding.rbAudiencePatients,
+            binding.rbAudienceAdmins,
+            binding.rbAudienceIndividual
+        )
+
+        // Enforce strict mutual exclusion: exactly one radio button is checked, all others deselected
+        for (button in audienceButtons) {
+            button.isChecked = (button.id == selectedId)
+        }
+
+        val isIndividual = (selectedId == R.id.rbAudienceIndividual)
+        binding.layoutIndividualUserPicker.visibility = if (isIndividual) View.VISIBLE else View.GONE
+        if (isIndividual) {
+            if (availableUsers.isEmpty()) {
+                adminViewModel.loadUsers()
+            }
+        } else {
+            binding.tilSelectUser.error = null
         }
     }
 
@@ -156,7 +197,12 @@ class AdminSendNotificationFragment : Fragment() {
             binding.tilNotifMessage.error = null
         }
 
-        val checkedAudienceId = binding.rgTargetAudience.checkedRadioButtonId
+        val checkedAudienceId = when {
+            binding.rbAudienceIndividual.isChecked -> R.id.rbAudienceIndividual
+            binding.rbAudiencePatients.isChecked -> R.id.rbAudiencePatients
+            binding.rbAudienceAdmins.isChecked -> R.id.rbAudienceAdmins
+            else -> R.id.rbAudienceAll
+        }
         val (audience, audienceLabel) = when (checkedAudienceId) {
             R.id.rbAudienceIndividual -> {
                 if (selectedTargetUserId.isNullOrBlank()) {
@@ -178,12 +224,33 @@ class AdminSendNotificationFragment : Fragment() {
             else -> "GENERAL"
         }
 
+        val calculatedExpiresAt = when (binding.rgExpiry.checkedRadioButtonId) {
+            R.id.rbExpiry24h -> {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    java.time.Instant.now().plus(24, java.time.temporal.ChronoUnit.HOURS).toString()
+                } else null
+            }
+            R.id.rbExpiry7d -> {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    java.time.Instant.now().plus(7, java.time.temporal.ChronoUnit.DAYS).toString()
+                } else null
+            }
+            else -> null
+        }
+
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Confirm Notification")
             .setMessage("Are you sure you want to send \"$title\" to $audienceLabel?")
             .setPositiveButton("Send Notification") { _, _ ->
                 binding.btnSubmitBroadcast.isEnabled = false
-                adminViewModel.sendBroadcast(title, message, category, audience) { success ->
+                adminViewModel.sendBroadcast(
+                    title = title,
+                    message = message,
+                    category = category,
+                    targetAudience = audience,
+                    scheduledAt = null,
+                    expiresAt = calculatedExpiresAt
+                ) { success ->
                     binding.btnSubmitBroadcast.isEnabled = true
                     if (success) {
                         Toast.makeText(requireContext(), "Notification sent successfully", Toast.LENGTH_SHORT).show()

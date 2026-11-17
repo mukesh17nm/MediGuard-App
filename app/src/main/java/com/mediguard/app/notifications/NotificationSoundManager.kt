@@ -30,6 +30,7 @@ object NotificationSoundManager {
     const val CHANNEL_ID_SOUND_ONLY = "mediguard_reminders_sound_only"
     const val CHANNEL_ID_SOUND_VIBRATE = "mediguard_reminders_sound_vibrate"
     const val CHANNEL_ID_SILENT = "mediguard_reminders_silent"
+    const val CHANNEL_ID_BROADCASTS = "mediguard_broadcasts_channel"
 
     // Legacy fallbacks for compatibility
     const val CHANNEL_ID_DEFAULT = "mediguard_reminders_default"
@@ -234,6 +235,22 @@ object NotificationSoundManager {
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         }
         notificationManager.createNotificationChannel(silentChannel)
+
+        // 3b. Broadcasts & Announcements Channel
+        val broadcastChannel = NotificationChannel(
+            CHANNEL_ID_BROADCASTS,
+            "MediGuard Notices & Announcements",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Important updates, system notices, and doctor direct messages"
+            setSound(defaultSoundUri, audioAttributes)
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 400, 200, 400)
+            enableLights(true)
+            lightColor = android.graphics.Color.GREEN
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+        }
+        notificationManager.createNotificationChannel(broadcastChannel)
 
         // 4. Custom sound channels if configured
         val customUri = getCustomSoundUri(context)

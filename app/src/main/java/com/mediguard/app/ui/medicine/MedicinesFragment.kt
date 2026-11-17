@@ -21,6 +21,8 @@ import com.mediguard.app.R
 import com.mediguard.app.ViewModelFactory
 import com.mediguard.app.data.local.entity.MedicineEntity
 import com.mediguard.app.databinding.FragmentMedicinesBinding
+import com.mediguard.app.domain.medicine.CalculatedMedicineStatus
+import com.mediguard.app.domain.medicine.MedicineStatusHelper
 import kotlinx.coroutines.launch
 
 class MedicinesFragment : Fragment() {
@@ -36,7 +38,7 @@ class MedicinesFragment : Fragment() {
     private var selectedFilter: MedicineFilter = MedicineFilter.ALL
     private var searchQuery: String = ""
 
-    enum class MedicineFilter { ALL, ACTIVE, COMPLETED }
+    enum class MedicineFilter { ALL, ACTIVE, COMPLETED, EXPIRED, PAUSED }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentMedicinesBinding.inflate(inflater, container, false)
@@ -73,10 +75,15 @@ class MedicinesFragment : Fragment() {
             binding.swipeRefreshLayout.isRefreshing = false
         }
 
-        // Search text watcher
+        // Live search text watcher
         binding.etSearch.addTextChangedListener { text ->
             searchQuery = text?.toString()?.trim().orEmpty()
             applyFilterAndSearch()
+        }
+
+        // Filter button (tune slider) opens interactive dialog
+        binding.ivFilterTune.setOnClickListener {
+            showFilterDialog()
         }
 
         // Chip Filters
@@ -98,23 +105,91 @@ class MedicinesFragment : Fragment() {
             applyFilterAndSearch()
         }
 
+        binding.chipExpired.setOnClickListener {
+            selectedFilter = MedicineFilter.EXPIRED
+            updateFilterChipStyles()
+            applyFilterAndSearch()
+        }
+
+        binding.chipPaused.setOnClickListener {
+            selectedFilter = MedicineFilter.PAUSED
+            updateFilterChipStyles()
+            applyFilterAndSearch()
+        }
+
         binding.cardHeaderSearch.setOnClickListener {
             binding.etSearch.requestFocus()
         }
     }
 
+    private fun showFilterDialog() {
+        val filterOptions = arrayOf(
+            "All Medicines",
+            "Active Only",
+            "Completed Courses",
+            "Expired Medicines",
+            "Paused Medicines"
+        )
+        val currentIndex = when (selectedFilter) {
+            MedicineFilter.ALL -> 0
+            MedicineFilter.ACTIVE -> 1
+            MedicineFilter.COMPLETED -> 2
+            MedicineFilter.EXPIRED -> 3
+            MedicineFilter.PAUSED -> 4
+        }
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Filter Medicines")
+            .setSingleChoiceItems(filterOptions, currentIndex) { dialog, which ->
+                selectedFilter = when (which) {
+                    0 -> MedicineFilter.ALL
+                    1 -> MedicineFilter.ACTIVE
+                    2 -> MedicineFilter.COMPLETED
+                    3 -> MedicineFilter.EXPIRED
+                    4 -> MedicineFilter.PAUSED
+                    else -> MedicineFilter.ALL
+                }
+                updateFilterChipStyles()
+                applyFilterAndSearch()
+                dialog.dismiss()
+            }
+            .setNeutralButton("Clear All Filters") { _, _ ->
+                selectedFilter = MedicineFilter.ALL
+                searchQuery = ""
+                binding.etSearch.setText("")
+                updateFilterChipStyles()
+                applyFilterAndSearch()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     private fun updateFilterChipStyles() {
-        val activeCount = rawMedicines.count { it.status.equals("Active", ignoreCase = true) }
-        val completedCount = rawMedicines.count { it.status.equals("Completed", ignoreCase = true) }
         val allCount = rawMedicines.size
+        val activeCount = rawMedicines.count {
+            MedicineStatusHelper.getEffectiveStatus(it) == CalculatedMedicineStatus.ACTIVE
+        }
+        val completedCount = rawMedicines.count {
+            MedicineStatusHelper.getEffectiveStatus(it) == CalculatedMedicineStatus.COMPLETED
+        }
+        val expiredCount = rawMedicines.count {
+            MedicineStatusHelper.getEffectiveStatus(it) == CalculatedMedicineStatus.EXPIRED
+        }
+        val pausedCount = rawMedicines.count {
+            MedicineStatusHelper.getEffectiveStatus(it) == CalculatedMedicineStatus.PAUSED
+        }
 
         binding.tvChipAll.text = "All ($allCount)"
         binding.tvChipActive.text = "Active ($activeCount)"
         binding.tvChipCompleted.text = "Completed ($completedCount)"
+        binding.tvChipExpired.text = "Expired ($expiredCount)"
+        binding.tvChipPaused.text = "Paused ($pausedCount)"
 
         setChipStyle(binding.chipAll, selectedFilter == MedicineFilter.ALL)
         setChipStyle(binding.chipActive, selectedFilter == MedicineFilter.ACTIVE)
         setChipStyle(binding.chipCompleted, selectedFilter == MedicineFilter.COMPLETED)
+        setChipStyle(binding.chipExpired, selectedFilter == MedicineFilter.EXPIRED)
+        setChipStyle(binding.chipPaused, selectedFilter == MedicineFilter.PAUSED)
     }
 
     private fun setChipStyle(card: MaterialCardView, isSelected: Boolean) {
@@ -160,17 +235,21 @@ class MedicinesFragment : Fragment() {
 
     private fun applyFilterAndSearch() {
         val filtered = rawMedicines.filter { med ->
+            val effectiveStatus = MedicineStatusHelper.getEffectiveStatus(med)
             val matchesFilter = when (selectedFilter) {
                 MedicineFilter.ALL -> true
-                MedicineFilter.ACTIVE -> med.status.equals("Active", ignoreCase = true)
-                MedicineFilter.COMPLETED -> med.status.equals("Completed", ignoreCase = true)
+                MedicineFilter.ACTIVE -> effectiveStatus == CalculatedMedicineStatus.ACTIVE
+                MedicineFilter.COMPLETED -> effectiveStatus == CalculatedMedicineStatus.COMPLETED
+                MedicineFilter.EXPIRED -> effectiveStatus == CalculatedMedicineStatus.EXPIRED
+                MedicineFilter.PAUSED -> effectiveStatus == CalculatedMedicineStatus.PAUSED
             }
             val matchesSearch = if (searchQuery.isBlank()) {
                 true
             } else {
                 med.name.contains(searchQuery, ignoreCase = true) ||
                 med.strength.contains(searchQuery, ignoreCase = true) ||
-                med.dose.contains(searchQuery, ignoreCase = true)
+                med.dose.contains(searchQuery, ignoreCase = true) ||
+                med.instructions.contains(searchQuery, ignoreCase = true)
             }
             matchesFilter && matchesSearch
         }
@@ -183,12 +262,29 @@ class MedicinesFragment : Fragment() {
             if (searchQuery.isNotBlank()) {
                 binding.tvEmptyTitle.text = "No matches for \"$searchQuery\""
                 binding.tvEmptySubtitle.text = "Check the spelling or clear search filter"
-            } else if (selectedFilter == MedicineFilter.COMPLETED) {
-                binding.tvEmptyTitle.text = "No completed medicines"
-                binding.tvEmptySubtitle.text = "Active courses will appear here once marked completed"
             } else {
-                binding.tvEmptyTitle.text = "No medicines found"
-                binding.tvEmptySubtitle.text = "Tap Add Medicine to schedule your daily doses"
+                when (selectedFilter) {
+                    MedicineFilter.ACTIVE -> {
+                        binding.tvEmptyTitle.text = "No active medicines"
+                        binding.tvEmptySubtitle.text = "Active courses will appear here"
+                    }
+                    MedicineFilter.COMPLETED -> {
+                        binding.tvEmptyTitle.text = "No completed medicines"
+                        binding.tvEmptySubtitle.text = "Courses with past end dates appear here"
+                    }
+                    MedicineFilter.EXPIRED -> {
+                        binding.tvEmptyTitle.text = "No expired medicines"
+                        binding.tvEmptySubtitle.text = "Medicines past their expiry date appear here"
+                    }
+                    MedicineFilter.PAUSED -> {
+                        binding.tvEmptyTitle.text = "No paused medicines"
+                        binding.tvEmptySubtitle.text = "Paused courses appear here"
+                    }
+                    MedicineFilter.ALL -> {
+                        binding.tvEmptyTitle.text = "No medicines found"
+                        binding.tvEmptySubtitle.text = "Tap Add Medicine to schedule your daily doses"
+                    }
+                }
             }
         } else {
             binding.layoutEmptyMedicines.visibility = View.GONE
@@ -197,7 +293,8 @@ class MedicinesFragment : Fragment() {
     }
 
     private fun showMedicineActionDialog(medicine: MedicineEntity) {
-        val isCompleted = medicine.status.equals("Completed", ignoreCase = true)
+        val effectiveStatus = MedicineStatusHelper.getEffectiveStatus(medicine)
+        val isCompleted = effectiveStatus == CalculatedMedicineStatus.COMPLETED
         val toggleActionTitle = if (isCompleted) "Reactivate Course" else "Mark as Completed"
 
         val options = arrayOf(
@@ -211,20 +308,17 @@ class MedicinesFragment : Fragment() {
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> {
-                        // Edit
                         val bundle = Bundle().apply {
                             putString("medicineId", medicine.id)
                         }
                         findNavController().navigate(R.id.action_medicines_to_addMedicine, bundle)
                     }
                     1 -> {
-                        // Toggle Complete / Active
                         viewModel.toggleMedicineStatus(medicine)
                         val msg = if (isCompleted) "${medicine.name} marked Active" else "${medicine.name} marked Completed"
                         Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                     }
                     2 -> {
-                        // Delete Confirmation
                         MaterialAlertDialogBuilder(requireContext())
                             .setTitle("Delete ${medicine.name}?")
                             .setMessage("Are you sure you want to delete this medicine? Existing dose records in history will be safely preserved.")

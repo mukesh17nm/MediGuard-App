@@ -1,0 +1,13 @@
+{
+  "id": "e4a7d3b0-6f21-4d92-b88a-9c23ef09a453",
+  "version_code": 4,
+  "version_name": "1.4.0",
+  "title": "MediGuard v1.4.0 Universal Release",
+  "release_notes": "\u2022 Complete Indian Medicine Catalogue with 975 medicines (701 tablet formulations) & authentic dosage-form images\n\u2022 Real-time dosage-form badge preview & Next Dose visual sync\n\u2022 Continuous multi-turn AI medical conversation with persistent context\n\u2022 Major APK size optimization: reduced to 33.4 MB\n\u2022 Full native support for ARM64, ARMv7, and x86_64 devices",
+  "apk_url": "https://lpjlysjhxmdpminrxumh.supabase.co/storage/v1/object/public/mediaguard-datasets/releases/MediGuard_v1.4.0_Universal_Release.apk",
+  "sha256": "fea2c2ecf1b1ab581d98b5fe27be1eefee8b8bd9f6219c62d3262acd1efcefee",
+  "apk_size_bytes": 35047664,
+  "is_mandatory": false,
+  "is_active": true,
+  "created_at": "2026-11-14T06:00:00Z"
+}

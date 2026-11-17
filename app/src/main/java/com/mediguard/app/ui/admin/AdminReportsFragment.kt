@@ -341,7 +341,7 @@ class AdminReportsFragment : Fragment() {
                     adminViewModel.unreadNotifCount.collect { count ->
                         if (count > 0) {
                             binding.tvBellBadge.visibility = View.VISIBLE
-                            binding.tvBellBadge.text = if (count > 99) "99+" else count.toString()
+                            binding.tvBellBadge.text = if (count > 99) "99+" else if (count == 1L) "+1" else count.toString()
                         } else {
                             binding.tvBellBadge.visibility = View.GONE
                         }

@@ -12,16 +12,28 @@ import com.mediguard.app.data.local.dao.MessageDao
 import com.mediguard.app.data.local.dao.UserDao
 import com.mediguard.app.data.local.dao.ScheduleDao
 import com.mediguard.app.data.local.dao.DocumentDao
+import com.mediguard.app.data.local.dao.MedicalMemoryDao
 import com.mediguard.app.data.local.entity.DoseHistoryEntity
 import com.mediguard.app.data.local.entity.MedicineEntity
 import com.mediguard.app.data.local.entity.MessageEntity
 import com.mediguard.app.data.local.entity.ScheduleEntity
 import com.mediguard.app.data.local.entity.UserEntity
 import com.mediguard.app.data.local.entity.DocumentEntity
+import com.mediguard.app.data.local.entity.MedicalMemoryEntity
+import com.mediguard.app.data.local.entity.MedicalMemorySummaryEntity
 
 @Database(
-    entities = [UserEntity::class, MedicineEntity::class, ScheduleEntity::class, MessageEntity::class, DoseHistoryEntity::class, DocumentEntity::class],
-    version = 8,
+    entities = [
+        UserEntity::class,
+        MedicineEntity::class,
+        ScheduleEntity::class,
+        MessageEntity::class,
+        DoseHistoryEntity::class,
+        DocumentEntity::class,
+        MedicalMemoryEntity::class,
+        MedicalMemorySummaryEntity::class
+    ],
+    version = 9,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -31,6 +43,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun doseHistoryDao(): DoseHistoryDao
     abstract fun scheduleDao(): ScheduleDao
     abstract fun documentDao(): DocumentDao
+    abstract fun medicalMemoryDao(): MedicalMemoryDao
 
     companion object {
         @Volatile
@@ -133,6 +146,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `patient_medical_memory` (`id` TEXT NOT NULL, `userId` TEXT NOT NULL, `category` TEXT NOT NULL, `title` TEXT NOT NULL, `contentJson` TEXT NOT NULL, `sourceType` TEXT NOT NULL, `sourceId` TEXT, `confidence` REAL NOT NULL, `verificationStatus` TEXT NOT NULL, `recordedAt` INTEGER NOT NULL, `effectiveDate` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, `isActive` INTEGER NOT NULL, `deletedAt` INTEGER, `syncStatus` TEXT NOT NULL, PRIMARY KEY(`id`))"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_patient_medical_memory_userId_category` ON `patient_medical_memory` (`userId`, `category`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_patient_medical_memory_userId_recordedAt` ON `patient_medical_memory` (`userId`, `recordedAt`)")
+
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `patient_memory_summaries` (`id` TEXT NOT NULL, `userId` TEXT NOT NULL, `summaryMarkdown` TEXT NOT NULL, `summaryJson` TEXT NOT NULL, `version` INTEGER NOT NULL, `generatedAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `syncStatus` TEXT NOT NULL, PRIMARY KEY(`id`))"
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_patient_memory_summaries_userId` ON `patient_memory_summaries` (`userId`)")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -140,7 +168,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "mediguard_database"
                 )
-                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                 .build()
                 INSTANCE = instance
                 instance
