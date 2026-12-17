@@ -238,15 +238,29 @@ class SyncWorker(
                 val allUserDocs = db.documentDao().getAllDocumentsList(userId)
                 for (doc in allUserDocs) {
                     if (doc.syncStatus == "PENDING_DELETE" || !isValidUuid(doc.id)) continue
-                    val localFile = (doc.localPath?.let { java.io.File(it) })?.takeIf { it.exists() && it.isFile }
-                        ?: java.io.File(applicationContext.filesDir, "prescriptions/${doc.fileName}").takeIf { it.exists() && it.isFile }
-                        ?: java.io.File(applicationContext.cacheDir, "prescriptions/${doc.fileName}").takeIf { it.exists() && it.isFile }
-                        ?: java.io.File(applicationContext.filesDir, doc.fileName).takeIf { it.exists() && it.isFile }
-                        ?: java.io.File(applicationContext.cacheDir, doc.fileName).takeIf { it.exists() && it.isFile }
+                    val safeFileName = com.mediguard.app.data.repository.DocumentRepositoryImpl.sanitizeFileName(doc.fileName)
+                    val localFile = com.mediguard.app.data.repository.DocumentRepositoryImpl.resolveContainedChild(
+                        java.io.File(applicationContext.filesDir, "prescriptions"), safeFileName
+                    )?.takeIf { it.exists() && it.isFile }
+                        ?: com.mediguard.app.data.repository.DocumentRepositoryImpl.resolveContainedChild(
+                            java.io.File(applicationContext.cacheDir, "prescriptions"), safeFileName
+                        )?.takeIf { it.exists() && it.isFile }
+                        ?: com.mediguard.app.data.repository.DocumentRepositoryImpl.resolveContainedChild(
+                            applicationContext.filesDir, safeFileName
+                        )?.takeIf { it.exists() && it.isFile }
+                        ?: com.mediguard.app.data.repository.DocumentRepositoryImpl.resolveContainedChild(
+                            applicationContext.cacheDir, safeFileName
+                        )?.takeIf { it.exists() && it.isFile }
+                        ?: (doc.localPath?.let { java.io.File(it) })?.takeIf {
+                            it.exists() && it.isFile && (
+                                it.canonicalPath.startsWith(applicationContext.filesDir.canonicalPath + java.io.File.separator) ||
+                                    it.canonicalPath.startsWith(applicationContext.cacheDir.canonicalPath + java.io.File.separator)
+                                )
+                        }
 
                     if (localFile != null) {
                         val normalizedPath = if (doc.objectPath.startsWith("guest/")) {
-                            "$userId/${doc.id}/${doc.fileName}"
+                            "$userId/${doc.id}/$safeFileName"
                         } else {
                             doc.objectPath
                         }
@@ -279,17 +293,31 @@ class SyncWorker(
                             client.postgrest["documents"].delete { filter { eq("id", doc.id) } }
                             db.documentDao().hardDeleteDocument(doc.id, userId)
                         } else {
+                            val safeFileName = com.mediguard.app.data.repository.DocumentRepositoryImpl.sanitizeFileName(doc.fileName)
                             var effectiveDoc = doc
                             if (doc.objectPath.startsWith("guest/")) {
-                                val normalizedPath = "$userId/${doc.id}/${doc.fileName}"
+                                val normalizedPath = "$userId/${doc.id}/$safeFileName"
                                 effectiveDoc = doc.copy(objectPath = normalizedPath)
                             }
 
-                            val localFile = (effectiveDoc.localPath?.let { java.io.File(it) })?.takeIf { it.exists() && it.isFile }
-                                ?: java.io.File(applicationContext.filesDir, "prescriptions/${effectiveDoc.fileName}").takeIf { it.exists() && it.isFile }
-                                ?: java.io.File(applicationContext.cacheDir, "prescriptions/${effectiveDoc.fileName}").takeIf { it.exists() && it.isFile }
-                                ?: java.io.File(applicationContext.filesDir, effectiveDoc.fileName).takeIf { it.exists() && it.isFile }
-                                ?: java.io.File(applicationContext.cacheDir, effectiveDoc.fileName).takeIf { it.exists() && it.isFile }
+                            val localFile = com.mediguard.app.data.repository.DocumentRepositoryImpl.resolveContainedChild(
+                                java.io.File(applicationContext.filesDir, "prescriptions"), safeFileName
+                            )?.takeIf { it.exists() && it.isFile }
+                                ?: com.mediguard.app.data.repository.DocumentRepositoryImpl.resolveContainedChild(
+                                    java.io.File(applicationContext.cacheDir, "prescriptions"), safeFileName
+                                )?.takeIf { it.exists() && it.isFile }
+                                ?: com.mediguard.app.data.repository.DocumentRepositoryImpl.resolveContainedChild(
+                                    applicationContext.filesDir, safeFileName
+                                )?.takeIf { it.exists() && it.isFile }
+                                ?: com.mediguard.app.data.repository.DocumentRepositoryImpl.resolveContainedChild(
+                                    applicationContext.cacheDir, safeFileName
+                                )?.takeIf { it.exists() && it.isFile }
+                                ?: (effectiveDoc.localPath?.let { java.io.File(it) })?.takeIf {
+                                    it.exists() && it.isFile && (
+                                        it.canonicalPath.startsWith(applicationContext.filesDir.canonicalPath + java.io.File.separator) ||
+                                            it.canonicalPath.startsWith(applicationContext.cacheDir.canonicalPath + java.io.File.separator)
+                                        )
+                                }
 
                             if (localFile != null) {
                                 try {
@@ -399,7 +427,7 @@ class SyncWorker(
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.e("SyncWorker", "SyncWorker execution failed: ${e.message}", e)
             if (runAttemptCount < 3) Result.retry() else Result.failure()
         }
     }

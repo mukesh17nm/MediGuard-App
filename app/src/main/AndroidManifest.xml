@@ -4,6 +4,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
@@ -61,9 +62,9 @@
             </intent-filter>
         </activity>
         
-        <!-- Receiver for local notifications and boot rescheduling -->
+        <!-- System-only receiver for rescheduling medicine alarms on boot, update, or time/timezone changes -->
         <receiver
-            android:name=".notifications.ReminderReceiver"
+            android:name=".notifications.BootReminderReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -71,13 +72,13 @@
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIME_CHANGED" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
-                <action android:name="com.mediguard.app.ACTION_REMINDER_ALARM" />
-                <action android:name="ACTION_TAKEN" />
-                <action android:name="ACTION_SNOOZE" />
-                <action android:name="ACTION_SKIP" />
-                <action android:name="ACTION_MISSED" />
             </intent-filter>
         </receiver>
+
+        <!-- Internal non-exported receiver for reminder alarms and notification dose actions (Taken/Snooze/Skip/Missed) -->
+        <receiver
+            android:name=".notifications.ReminderReceiver"
+            android:exported="false" />
 
         <!-- FileProvider for CSV Report Exports -->
         <provider

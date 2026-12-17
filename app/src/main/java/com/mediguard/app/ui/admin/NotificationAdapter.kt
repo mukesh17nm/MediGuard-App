@@ -188,8 +188,14 @@ class NotificationAdapter(
         }
 
         private fun extractUrl(text: String): String? {
-            val regex = "(https?://[\\w\\d:#@%/;$()~_?\\+-=\\\\.&]+)".toRegex()
-            return regex.find(text)?.value
+            val regex = "(https://[\\w\\d:#@%/;$()~_?\\+-=\\\\.&]+)".toRegex(RegexOption.IGNORE_CASE)
+            val matched = regex.find(text)?.value ?: return null
+            val parsed = runCatching { Uri.parse(matched) }.getOrNull() ?: return null
+            return if (parsed.scheme.equals("https", ignoreCase = true) && !parsed.host.isNullOrBlank()) {
+                matched
+            } else {
+                null
+            }
         }
     }
 

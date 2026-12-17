@@ -70,8 +70,7 @@ object BroadcastNotificationManager {
                 val isTargetedToThisUser = audience.equals("ALL", ignoreCase = true) ||
                     audience.equals("PATIENTS", ignoreCase = true) ||
                     audience.equals(userId, ignoreCase = true) ||
-                    audience.equals("USER:$userId", ignoreCase = true) ||
-                    audience.contains(userId, ignoreCase = true)
+                    audience.equals("USER:$userId", ignoreCase = true)
 
                 if (isTargetedToThisUser) {
                     withContext(Dispatchers.Main) {

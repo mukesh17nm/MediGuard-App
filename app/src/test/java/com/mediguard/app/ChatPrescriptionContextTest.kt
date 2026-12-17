@@ -76,7 +76,7 @@ class ChatPrescriptionContextTest {
         var capturedContext1: String? = null
         var capturedContext2: String? = null
 
-        val fakeRagService = object : MedicalRagService(baseUrl = "https://mock.co", anonKey = "k", geminiApiKey = "k") {
+        val fakeRagService = object : MedicalRagService(baseUrl = "https://mock.co", anonKey = "k") {
             var callCount = 0
             override suspend fun queryMedicalChat(
                 question: String,
@@ -119,7 +119,7 @@ class ChatPrescriptionContextTest {
 
     @Test
     fun testFailedQuery_setsErrorMessageAndPreservesUnsentQueryWithoutFakeAssistantBubble() = runBlocking {
-        val failingRagService = object : MedicalRagService(baseUrl = "https://mock.co", anonKey = "k", geminiApiKey = "k") {
+        val failingRagService = object : MedicalRagService(baseUrl = "https://mock.co", anonKey = "k") {
             override suspend fun queryMedicalChat(
                 question: String,
                 authToken: String?,
@@ -158,7 +158,7 @@ class ChatPrescriptionContextTest {
     @Test
     fun testRetryLastMessage_successfullyResendsAndClearsError() = runBlocking {
         var shouldFail = true
-        val retryableRagService = object : MedicalRagService(baseUrl = "https://mock.co", anonKey = "k", geminiApiKey = "k") {
+        val retryableRagService = object : MedicalRagService(baseUrl = "https://mock.co", anonKey = "k") {
             override suspend fun queryMedicalChat(
                 question: String,
                 authToken: String?,
@@ -217,7 +217,7 @@ class ChatPrescriptionContextTest {
         var turn2Context: String? = null
         var turn2HistorySize = 0
 
-        val fakeRag = object : MedicalRagService(baseUrl = "https://mock.co", anonKey = "k", geminiApiKey = "k") {
+        val fakeRag = object : MedicalRagService(baseUrl = "https://mock.co", anonKey = "k") {
             var callIndex = 0
             override suspend fun queryMedicalChat(
                 question: String,

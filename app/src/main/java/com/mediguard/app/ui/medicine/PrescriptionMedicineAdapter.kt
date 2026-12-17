@@ -194,9 +194,11 @@ class PrescriptionMedicineAdapter(
         }
 
         override fun areContentsTheSame(oldItem: ExtractedMedicine, newItem: ExtractedMedicine): Boolean {
+            val timesEqual = oldItem.reminderTimes.size == newItem.reminderTimes.size &&
+                    oldItem.reminderTimes.zip(newItem.reminderTimes).all { (a, b) -> a == b }
             return oldItem == newItem &&
                     oldItem.isSelectedForReminder == newItem.isSelectedForReminder &&
-                    oldItem.reminderTimes == newItem.reminderTimes
+                    timesEqual
         }
     }
 }

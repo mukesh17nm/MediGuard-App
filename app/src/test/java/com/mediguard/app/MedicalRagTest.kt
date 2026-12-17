@@ -80,8 +80,7 @@ class MedicalRagTest {
         // Unconfigured service should return Result.failure, not fake [Offline Assistant Mode] template
         val unconfiguredService = MedicalRagService(
             baseUrl = "",
-            anonKey = "",
-            geminiApiKey = ""
+            anonKey = ""
         )
         val result = unconfiguredService.queryMedicalChat("What is paracetamol?")
         assertTrue("Must return Result.failure on network/config error", result.isFailure)
@@ -93,18 +92,47 @@ class MedicalRagTest {
     }
 
     @Test
-    fun testPrescriptionContextQuery_usesGeminiDirectDirectly() = kotlinx.coroutines.runBlocking {
+    fun testPrescriptionContextQuery_requiresAuthenticatedUserSessionForEdgeFunction() = kotlinx.coroutines.runBlocking {
         val service = MedicalRagService(
             baseUrl = "https://mock.supabase.co",
-            anonKey = "mock-key",
-            geminiApiKey = "" // Blank key triggers safe failure
+            anonKey = "mock-key"
         )
         val result = service.queryMedicalChat(
             question = "What are these medicines for?",
+            authToken = null,
             prescriptionContext = "Doctor: Dr. Kumar\nDiagnosis: Appendectomy\nMedicines: Augmentin 625mg, Dolo 650mg"
         )
-        assertTrue("Must return failure cleanly when Gemini key is not configured for direct query", result.isFailure)
-        assertTrue("Must mention Gemini API key configuration", result.exceptionOrNull()?.message?.contains("Gemini API key") == true)
+        assertTrue("Must fail safely when auth token is absent", result.isFailure)
+        assertTrue(
+            "Must indicate authentication requirement",
+            result.exceptionOrNull()?.message?.contains("Authentication required", ignoreCase = true) == true
+        )
+    }
+
+    @Test
+    fun testMultimodalImageValidation_rejectsUnsupportedMimeAndOversizedPayload() = kotlinx.coroutines.runBlocking {
+        val service = MedicalRagService(
+            baseUrl = "https://mock.supabase.co",
+            anonKey = "mock-key"
+        )
+        val badMimeResult = service.queryMedicalChat(
+            question = "Explain this scan",
+            authToken = "valid-jwt-token",
+            imageBytes = byteArrayOf(1, 2, 3),
+            imageMimeType = "image/svg+xml"
+        )
+        assertTrue("Must reject unsupported image MIME type", badMimeResult.isFailure)
+        assertTrue(badMimeResult.exceptionOrNull()?.message?.contains("Unsupported image format") == true)
+
+        val oversized = ByteArray((10 * 1024 * 1024) + 1)
+        val oversizedResult = service.queryMedicalChat(
+            question = "Explain this scan",
+            authToken = "valid-jwt-token",
+            imageBytes = oversized,
+            imageMimeType = "image/jpeg"
+        )
+        assertTrue("Must reject image exceeding 10 MB", oversizedResult.isFailure)
+        assertTrue(oversizedResult.exceptionOrNull()?.message?.contains("10 MB") == true)
     }
 
     @Test
@@ -293,8 +321,7 @@ class MedicalRagTest {
         var edgeQueried = false
         val testService = object : MedicalRagService(
             baseUrl = "https://mock.supabase.co",
-            anonKey = "mock-key",
-            geminiApiKey = "mock-gemini-key"
+            anonKey = "mock-key"
         ) {
             override suspend fun queryMedicalChat(
                 question: String,

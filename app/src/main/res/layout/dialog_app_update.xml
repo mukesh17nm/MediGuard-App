@@ -580,7 +580,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="File size mismatch.\nExpected: 34984583 bytes | Got: 0 bytes."
+                        tools:text="File size mismatch.\nExpected: 34984583 bytes | Got: 0 bytes."
                         android:textColor="#7F1D1D"
                         android:textSize="11sp"
                         android:lineSpacingExtra="2dp" />

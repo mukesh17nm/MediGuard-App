@@ -15,9 +15,40 @@ if (localPropertiesFile.exists()) {
     localProperties.load(FileInputStream(localPropertiesFile))
 }
 
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+}
+
 android {
     namespace = "com.mediguard.app"
     compileSdk = 34
+
+    signingConfigs {
+        val storePath = keystoreProperties.getProperty("storeFile")
+            ?: System.getenv("MEDIGUARD_KEYSTORE_FILE")
+        val storePass = keystoreProperties.getProperty("storePassword")
+            ?: System.getenv("MEDIGUARD_KEYSTORE_PASSWORD")
+        val alias = keystoreProperties.getProperty("keyAlias")
+            ?: System.getenv("MEDIGUARD_KEY_ALIAS")
+        val keyPass = keystoreProperties.getProperty("keyPassword")
+            ?: System.getenv("MEDIGUARD_KEY_PASSWORD")
+
+        if (!storePath.isNullOrBlank() &&
+            !storePass.isNullOrBlank() &&
+            !alias.isNullOrBlank() &&
+            !keyPass.isNullOrBlank() &&
+            rootProject.file(storePath).exists()
+        ) {
+            create("release") {
+                storeFile = rootProject.file(storePath)
+                storePassword = storePass
+                keyAlias = alias
+                keyPassword = keyPass
+            }
+        }
+    }
 
     ksp {
         arg("room.schemaLocation", "$projectDir/schemas")
@@ -44,14 +75,14 @@ android {
 
         buildConfigField("String", "SUPABASE_URL", "\"${localProperties.getProperty("SUPABASE_URL", "").replace("\"", "")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${localProperties.getProperty("SUPABASE_KEY", "").replace("\"", "")}\"")
-        buildConfigField("String", "GEMINI_API_KEY", "\"${localProperties.getProperty("GEMINI_API_KEY", "").replace("\"", "")}\"")
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            // Preserve existing signing identity when no external keystore.properties/env config is provided
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

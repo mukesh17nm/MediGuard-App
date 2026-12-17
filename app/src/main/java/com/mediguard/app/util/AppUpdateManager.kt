@@ -840,20 +840,24 @@ object AppUpdateManager {
             )
         }
 
-        // 5. Signing Certificate Fingerprint Check
+        // 5. Signing Certificate Fingerprint Check (Fail-closed)
         val installedFingerprints = getInstalledCertificateFingerprints(context)
         val archiveFingerprints = getArchiveCertificateFingerprints(context, apkFile.absolutePath)
 
-        if (installedFingerprints.isNotEmpty() && archiveFingerprints.isNotEmpty()) {
-            val hasMatchingCertificate = archiveFingerprints.any { archiveCert ->
-                installedFingerprints.contains(archiveCert)
-            }
-            if (!hasMatchingCertificate) {
-                apkFile.delete()
-                return Result.failure(
-                    SecurityException("Signing certificate mismatch: This APK was signed with a different key than the installed application.")
-                )
-            }
+        if (installedFingerprints.isEmpty() || archiveFingerprints.isEmpty()) {
+            apkFile.delete()
+            return Result.failure(
+                SecurityException("Signing verification failed: Unable to verify APK signing certificate.")
+            )
+        }
+        val hasMatchingCertificate = archiveFingerprints.any { archiveCert ->
+            installedFingerprints.contains(archiveCert)
+        }
+        if (!hasMatchingCertificate) {
+            apkFile.delete()
+            return Result.failure(
+                SecurityException("Signing certificate mismatch: This APK was signed with a different key than the installed application.")
+            )
         }
 
         return Result.success(archiveInfo)
@@ -1036,7 +1040,12 @@ object AppUpdateManager {
 
     fun getAppVersionName(context: Context): String {
         return try {
-            val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+            val pInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0)
+            }
             pInfo.versionName ?: "1.0"
         } catch (_: Exception) {
             "1.0"
@@ -1110,7 +1119,7 @@ object AppUpdateManager {
     }
 
     private fun extractUrl(text: String): String? {
-        val regex = Regex("""(https?://[^\s]+)""", RegexOption.IGNORE_CASE)
+        val regex = Regex("""(https://[^\s]+)""", RegexOption.IGNORE_CASE)
         return regex.find(text)?.groupValues?.get(1)
     }
 }

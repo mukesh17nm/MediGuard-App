@@ -25,8 +25,9 @@ class DocumentRepositoryImpl(private val context: Context) : DocumentRepository 
         return withContext(Dispatchers.IO) {
             val userId = client.auth.currentSessionOrNull()?.user?.id ?: "guest"
             val uuid = UUID.randomUUID().toString()
-            val objectPath = "$userId/$uuid/$fileName"
-            val mimeType = if (fileName.endsWith(".pdf", ignoreCase = true)) "application/pdf" else "image/jpeg"
+            val safeFileName = sanitizeFileName(fileName, fallback = "prescription_${uuid.take(8)}.jpg")
+            val objectPath = "$userId/$uuid/$safeFileName"
+            val mimeType = if (safeFileName.endsWith(".pdf", ignoreCase = true)) "application/pdf" else "image/jpeg"
 
             val syncStatus = if (userId != "guest") {
                 try {
@@ -63,7 +64,7 @@ class DocumentRepositoryImpl(private val context: Context) : DocumentRepository 
                 id = uuid,
                 userId = userId,
                 medicineId = null,
-                fileName = fileName,
+                fileName = safeFileName,
                 mimeType = mimeType,
                 objectPath = objectPath,
                 syncStatus = syncStatus,
@@ -77,7 +78,7 @@ class DocumentRepositoryImpl(private val context: Context) : DocumentRepository 
                 com.mediguard.app.util.UserActivityTracker.recordEvent(
                     userId = userId,
                     eventType = "PRESCRIPTION_UPLOADED",
-                    title = "Prescription Uploaded: $fileName",
+                    title = "Prescription Uploaded: $safeFileName",
                     details = objectPath
                 )
             } catch (_: Exception) {}
@@ -130,13 +131,14 @@ class DocumentRepositoryImpl(private val context: Context) : DocumentRepository 
             val doc = db.documentDao().getDocumentById(documentId, userId)
             db.documentDao().hardDeleteDocument(documentId, userId)
             if (doc != null) {
-                doc.localPath?.let { path -> runCatching { java.io.File(path).delete() } }
-                runCatching { java.io.File(context.filesDir, "prescriptions/${doc.fileName}").delete() }
-                runCatching { java.io.File(context.cacheDir, "prescriptions/${doc.fileName}").delete() }
+                val safeName = sanitizeFileName(doc.fileName)
+                doc.localPath?.let { path -> runCatching { resolveContainedFile(context.filesDir, path)?.delete() ?: resolveContainedFile(context.cacheDir, path)?.delete() } }
+                runCatching { resolveContainedChild(java.io.File(context.filesDir, "prescriptions"), safeName)?.delete() }
+                runCatching { resolveContainedChild(java.io.File(context.cacheDir, "prescriptions"), safeName)?.delete() }
 
                 if (userId != "guest") {
                     runCatching {
-                        val remotePath = doc.objectPath.ifBlank { "$userId/${doc.id}/${doc.fileName}" }
+                        val remotePath = doc.objectPath.ifBlank { "$userId/${doc.id}/$safeName" }
                         bucket.delete(remotePath)
                     }
                     runCatching {
@@ -158,12 +160,13 @@ class DocumentRepositoryImpl(private val context: Context) : DocumentRepository 
             val docs = db.documentDao().getAllDocumentsList(userId)
             db.documentDao().hardDeleteAllForUser(userId)
             docs.forEach { doc ->
-                doc.localPath?.let { path -> runCatching { java.io.File(path).delete() } }
-                runCatching { java.io.File(context.filesDir, "prescriptions/${doc.fileName}").delete() }
-                runCatching { java.io.File(context.cacheDir, "prescriptions/${doc.fileName}").delete() }
+                val safeName = sanitizeFileName(doc.fileName)
+                doc.localPath?.let { path -> runCatching { resolveContainedFile(context.filesDir, path)?.delete() ?: resolveContainedFile(context.cacheDir, path)?.delete() } }
+                runCatching { resolveContainedChild(java.io.File(context.filesDir, "prescriptions"), safeName)?.delete() }
+                runCatching { resolveContainedChild(java.io.File(context.cacheDir, "prescriptions"), safeName)?.delete() }
                 if (userId != "guest") {
                     runCatching {
-                        val remotePath = doc.objectPath.ifBlank { "$userId/${doc.id}/${doc.fileName}" }
+                        val remotePath = doc.objectPath.ifBlank { "$userId/${doc.id}/$safeName" }
                         bucket.delete(remotePath)
                     }
                 }
@@ -175,6 +178,34 @@ class DocumentRepositoryImpl(private val context: Context) : DocumentRepository 
                     }
                 }
             }
+        }
+    }
+
+    companion object {
+        fun sanitizeFileName(rawName: String?, fallback: String = "prescription.jpg"): String {
+            val base = rawName.orEmpty()
+                .replace('\\', '/')
+                .substringAfterLast('/')
+                .replace("..", "")
+                .replace(Regex("[\\u0000-\\u001F<>:\"|?*]"), "_")
+                .trim()
+                .trimStart('.')
+            return base.takeIf { it.isNotBlank() } ?: fallback
+        }
+
+        fun resolveContainedChild(parentDir: java.io.File, childName: String): java.io.File? {
+            val safeChild = sanitizeFileName(childName)
+            val candidate = java.io.File(parentDir, safeChild)
+            val parentCanonical = runCatching { parentDir.canonicalPath }.getOrNull() ?: return null
+            val childCanonical = runCatching { candidate.canonicalPath }.getOrNull() ?: return null
+            return if (childCanonical.startsWith(parentCanonical + java.io.File.separator)) candidate else null
+        }
+
+        private fun resolveContainedFile(parentDir: java.io.File, filePath: String): java.io.File? {
+            val candidate = java.io.File(filePath)
+            val parentCanonical = runCatching { parentDir.canonicalPath }.getOrNull() ?: return null
+            val targetCanonical = runCatching { candidate.canonicalPath }.getOrNull() ?: return null
+            return if (targetCanonical.startsWith(parentCanonical + java.io.File.separator)) candidate else null
         }
     }
 }

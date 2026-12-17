@@ -37,8 +37,7 @@ class IndianCatalogueAndMultiTurnChatTest {
     fun setUp() {
         ragService = MedicalRagService(
             baseUrl = "https://mock.supabase.co",
-            anonKey = "mock-key",
-            geminiApiKey = "mock-gemini-key"
+            anonKey = "mock-key"
         )
     }
 

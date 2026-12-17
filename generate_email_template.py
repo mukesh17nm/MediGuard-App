@@ -2,11 +2,20 @@ import os, base64
 
 os.makedirs('supabase/templates', exist_ok=True)
 
-with open('app/src/main/res/drawable/mediguard_shield_logo.png', 'rb') as f:
-    logo_b64 = base64.b64encode(f.read()).decode('utf-8')
 
-with open('app/src/main/res/drawable/img_email_envelope_illus.png', 'rb') as f:
-    illus_b64 = base64.b64encode(f.read()).decode('utf-8')
+def load_drawable_data_uri(base_name: str) -> str:
+    """Loads a drawable from res/drawable supporting .webp or .png and returns a data URI."""
+    for ext, mime in [('webp', 'image/webp'), ('png', 'image/png')]:
+        path = f'app/src/main/res/drawable/{base_name}.{ext}'
+        if os.path.exists(path):
+            with open(path, 'rb') as f:
+                encoded = base64.b64encode(f.read()).decode('utf-8')
+            return f'data:{mime};base64,{encoded}'
+    raise FileNotFoundError(f'Missing drawable asset for {base_name} (.webp or .png)')
+
+
+logo_data_uri = load_drawable_data_uri('mediguard_shield_logo')
+illus_data_uri = load_drawable_data_uri('img_email_envelope_illus')
 
 html_content = f'''<!DOCTYPE html>
 <html lang="en">
@@ -188,7 +197,7 @@ html_content = f'''<!DOCTYPE html>
                     <table cellpadding="0" cellspacing="0">
                         <tr>
                             <td style="vertical-align: middle; padding-right: 12px;">
-                                <img src="data:image/png;base64,{logo_b64}" width="38" height="44" alt="MediGuard Logo" style="display:block;" />
+                                <img src="{logo_data_uri}" width="38" height="44" alt="MediGuard Logo" style="display:block;" />
                             </td>
                             <td style="vertical-align: middle;">
                                 <div style="font-size: 20px; font-weight: 800; color: #0F172A; line-height: 1.1;">MediGuard</div>
@@ -206,7 +215,7 @@ html_content = f'''<!DOCTYPE html>
 
         <!-- 3D Envelope & Shield Illustration -->
         <div style="text-align: center; padding: 12px 24px 0 24px;">
-            <img src="data:image/png;base64,{illus_b64}" width="280" alt="Email Verification" style="display: inline-block; max-width: 100%; height: auto;" />
+            <img src="{illus_data_uri}" width="280" alt="Email Verification" style="display: inline-block; max-width: 100%; height: auto;" />
         </div>
 
         <!-- Content Body -->
