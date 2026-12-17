@@ -17,6 +17,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import io.github.jan.supabase.gotrue.auth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -147,13 +148,16 @@ object PrescriptionOcrEngine {
     }
 
     /**
-     * Optional Cloud OCR Fallback using Gemini Vision.
+     * Optional Cloud OCR Fallback via authenticated Supabase Edge Function (`prescription-vision`).
      * STRICT REQUIREMENT: Only invoked if userConsentGranted == true.
      */
     suspend fun processWithCloudVision(
         context: Context?,
         uri: Uri?,
-        userConsentGranted: Boolean
+        userConsentGranted: Boolean,
+        authToken: String? = null,
+        supabaseUrl: String = com.mediguard.app.BuildConfig.SUPABASE_URL,
+        supabaseAnonKey: String = com.mediguard.app.BuildConfig.SUPABASE_KEY
     ): OcrResult = withContext(Dispatchers.IO) {
         if (!userConsentGranted) {
             return@withContext OcrResult.Error("Cloud OCR cancelled: explicit user consent is required before transmitting prescription images.")
@@ -161,6 +165,13 @@ object PrescriptionOcrEngine {
 
         if (context == null || uri == null) {
             return@withContext OcrResult.Error("Context or Image URI is missing.")
+        }
+
+        val resolvedMimeType = (context.contentResolver.getType(uri) ?: inferMimeType(uri))
+            .trim()
+            .lowercase()
+        if (resolvedMimeType !in ALLOWED_CLOUD_VISION_MIMES) {
+            return@withContext OcrResult.Error("Unsupported file type for Cloud Vision ($resolvedMimeType). Only JPEG, PNG, and WEBP images are supported.")
         }
 
         val bytes = try {
@@ -177,7 +188,26 @@ object PrescriptionOcrEngine {
             return@withContext OcrResult.Error("Image exceeds 20MB limit for cloud analysis.")
         }
 
-        val cloudText = queryGeminiVisionWithBytes(bytes)
+        val cleanBaseUrl = supabaseUrl.trim().trimEnd('/')
+        if (cleanBaseUrl.isBlank() || cleanBaseUrl == "placeholder" || supabaseAnonKey.isBlank()) {
+            return@withContext OcrResult.Error("Supabase configuration is missing for Cloud AI Vision.")
+        }
+
+        val effectiveToken = authToken?.trim()?.takeIf { it.isNotBlank() } ?: runCatching {
+            com.mediguard.app.data.remote.SupabaseService.client.auth.currentSessionOrNull()?.accessToken
+        }.getOrNull()
+
+        if (effectiveToken.isNullOrBlank()) {
+            return@withContext OcrResult.Error("Sign in required: Cloud AI Vision requires an authenticated MediGuard account.")
+        }
+
+        val cloudText = queryEdgePrescriptionVision(
+            baseUrl = cleanBaseUrl,
+            anonKey = supabaseAnonKey,
+            authToken = effectiveToken,
+            bytes = bytes,
+            mimeType = resolvedMimeType
+        )
         if (!cloudText.isNullOrBlank()) {
             OcrResult.Success(cloudText, pageCount = 1)
         } else {
@@ -416,93 +446,61 @@ object PrescriptionOcrEngine {
         }
     }
 
-    private suspend fun queryGeminiVisionWithBytes(bytes: ByteArray): String? = withContext(Dispatchers.IO) {
+    private suspend fun queryEdgePrescriptionVision(
+        baseUrl: String,
+        anonKey: String,
+        authToken: String,
+        bytes: ByteArray,
+        mimeType: String
+    ): String? = withContext(Dispatchers.IO) {
+        var conn: HttpURLConnection? = null
         try {
-            val apiKey = com.mediguard.app.BuildConfig.GEMINI_API_KEY.trim().removeSurrounding("\"")
-            if (apiKey.isBlank() || apiKey == "placeholder") return@withContext null
             if (bytes.isEmpty() || bytes.size > MAX_IMAGE_FILE_SIZE_BYTES) return@withContext null
 
             val base64Data = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
-            val models = listOf("gemini-2.5-flash", "gemini-2.5-flash-lite")
+            val url = URL("$baseUrl/functions/v1/prescription-vision")
+            conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("apikey", anonKey)
+                setRequestProperty("Authorization", "Bearer $authToken")
+                connectTimeout = 15000
+                readTimeout = 25000
+                doOutput = true
+            }
 
-            for (model in models) {
-                try {
-                    val url = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey")
-                    val conn = (url.openConnection() as HttpURLConnection).apply {
-                        requestMethod = "POST"
-                        setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                        connectTimeout = 12000
-                        readTimeout = 18000
-                        doOutput = true
-                    }
+            val payload = org.json.JSONObject().apply {
+                put("image_base64", base64Data)
+                put("image_mime_type", mimeType)
+                put("user_consent_granted", true)
+            }.toString()
 
-                    val prompt = """
-                    You are an expert clinical document transcription AI specializing in doctor prescriptions.
-                    Transcribe every handwritten and printed element of this medical document accurately.
-                    
-                    CRITICAL PRESCRIPTION RULES:
-                    1. Transcribe EVERY SINGLE medication visible.
-                    2. For each medication, format on its own line:
-                       - Drug form (Tab. / Cap. / Syp. / Inj. / Oint.)
-                       - Medicine name (accurately deciphered)
-                       - Strength (e.g., 500mg, 40mg)
-                       - Frequency schedule (e.g., 1-0-1, OD, BD, TDS)
-                       - Food timing (e.g., after meals, before meals)
-                       - Duration (e.g., x 5 days, x 1 week)
-                    
-                    Output plain clean text without markdown formatting or conversational preamble.
-                    """.trimIndent()
+            conn.outputStream.use { os ->
+                os.write(payload.toByteArray(Charsets.UTF_8))
+            }
 
-                    val escapedPrompt = org.json.JSONObject.quote(prompt)
-                    val payload = """
-                    {
-                      "contents": [{
-                        "parts": [
-                          {"text": $escapedPrompt},
-                          {
-                            "inline_data": {
-                              "mime_type": "image/jpeg",
-                              "data": "$base64Data"
-                            }
-                          }
-                        ]
-                      }],
-                      "generationConfig": {
-                        "temperature": 0.1,
-                        "maxOutputTokens": 2048
-                      }
-                    }
-                    """.trimIndent()
-
-                    conn.outputStream.use { os ->
-                        os.write(payload.toByteArray(Charsets.UTF_8))
-                    }
-
-                    if (conn.responseCode in 200..299) {
-                        val responseBody = conn.inputStream.bufferedReader().use { it.readText() }
-                        val text = parseGeminiResponseText(responseBody)
-                        if (!text.isNullOrBlank()) {
-                            return@withContext text.trim()
-                        }
-                    }
-                } catch (_: Exception) {
-                    // Try next model if one fails
-                }
+            if (conn.responseCode in 200..299) {
+                val responseBody = conn.inputStream.bufferedReader().use { it.readText() }
+                val jsonObj = org.json.JSONObject(responseBody)
+                val extracted = jsonObj.optString("text", "").trim()
+                if (extracted.isNotBlank()) return@withContext extracted
             }
             null
         } catch (_: Exception) {
             null
+        } finally {
+            conn?.disconnect()
         }
     }
 
-    private fun parseGeminiResponseText(json: String): String? {
-        val pattern = Regex(""""text"\s*:\s*"((?:[^"\\]|\\.)*)"""")
-        val match = pattern.find(json) ?: return null
-        val raw = match.groupValues[1]
-        return raw.replace("\\n", "\n")
-            .replace("\\\"", "\"")
-            .replace("\\\\", "\\")
-            .replace("\\r", "")
-            .replace("\\t", "\t")
+    private fun inferMimeType(uri: Uri): String {
+        val raw = uri.toString().lowercase()
+        return when {
+            raw.endsWith(".png") -> "image/png"
+            raw.endsWith(".webp") -> "image/webp"
+            else -> "image/jpeg"
+        }
     }
+
+    val ALLOWED_CLOUD_VISION_MIMES = setOf("image/jpeg", "image/png", "image/webp")
 }

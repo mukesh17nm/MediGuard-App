@@ -28,7 +28,7 @@
                 android:src="@drawable/ic_chevron_right"
                 android:rotation="180"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:tint="#1E293B"
+                app:tint="#1E293B"
                 android:contentDescription="Back" />
 
             <TextView

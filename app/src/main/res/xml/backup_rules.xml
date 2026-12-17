@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  MediGuard Backup Policy (Android <= 11 / API <= 30):
+  Patient medical data (Room database `mediguard_database`), scanned prescription
+  images/documents, authentication tokens, medical memory, and chat caches are
+  INTENTIONALLY EXCLUDED from cloud backup. Only non-sensitive UI/accessibility
+  preferences are included; authenticated medical records sync via Supabase RLS.
+-->
 <full-backup-content>
-    <include domain="file" path="."/>
-    <include domain="database" path="."/>
-    <include domain="sharedpref" path="."/>
+    <include domain="sharedpref" path="mediguard_theme_prefs.xml" />
+    <include domain="sharedpref" path="mediguard_locale_prefs.xml" />
+    <include domain="sharedpref" path="accessibility_prefs.xml" />
+    <include domain="sharedpref" path="app_prefs.xml" />
+    <include domain="sharedpref" path="mediguard_notif_sound_prefs.xml" />
 </full-backup-content>

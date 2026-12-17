@@ -77,7 +77,7 @@ class MainActivity : AppCompatActivity() {
             SupabaseService.client.handleDeeplinks(intentVal)
             handleIncomingNotificationIntent(intentVal)
             intentVal.data?.let { uri ->
-                if (currentVerifiedRole != "ADMIN") {
+                if (canNavigatePatientDeepLink(savedUserId, currentVerifiedRole)) {
                     when (uri.host) {
                         "home" -> navController.navigate(R.id.nav_home)
                         "medicines" -> navController.navigate(R.id.nav_medicines)
@@ -297,19 +297,6 @@ class MainActivity : AppCompatActivity() {
                     val db = AppDatabase.getDatabase(this@MainActivity)
                     db.userDao().insertUser(profile.toEntity(syncStatus = "SYNCED"))
                 }
-                lifecycleScope.launch(Dispatchers.IO) {
-                    try {
-                        val db = AppDatabase.getDatabase(this@MainActivity)
-                        val memoryRepo = com.mediguard.app.data.repository.MedicalMemoryRepositoryImpl(
-                            memoryDao = db.medicalMemoryDao(),
-                            userDao = db.userDao(),
-                            context = applicationContext
-                        )
-                        memoryRepo.restoreAccountMedicalMemory(userId)
-                    } catch (e: Exception) {
-                        android.util.Log.w("MainActivity", "Medical memory restoration skipped/failed: ${e.message}")
-                    }
-                }
                 // Asynchronously restore account medical memory from Supabase cloud into Room cache
                 lifecycleScope.launch(Dispatchers.IO) {
                     try {
@@ -447,8 +434,9 @@ class MainActivity : AppCompatActivity() {
             val navHostFragment = supportFragmentManager
                 .findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
             navHostFragment?.let { host ->
+                val activeUid = SupabaseService.client.auth.currentSessionOrNull()?.user?.id
                 intentVal.data?.let { uri ->
-                    if (currentVerifiedRole != "ADMIN") {
+                    if (canNavigatePatientDeepLink(activeUid, currentVerifiedRole)) {
                         when (uri.host) {
                             "home" -> host.navController.navigate(R.id.nav_home)
                             "medicines" -> host.navController.navigate(R.id.nav_medicines)
@@ -485,6 +473,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (intent.getBooleanExtra("OPEN_ANNOUNCEMENT", false)) {
+            val activeUid = SupabaseService.client.auth.currentSessionOrNull()?.user?.id
+            if (activeUid.isNullOrBlank()) return
             val navHostFragment = supportFragmentManager
                 .findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
             navHostFragment?.navController?.let { nav ->
@@ -496,6 +486,12 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
+        }
+    }
+
+    companion object {
+        fun canNavigatePatientDeepLink(authenticatedUserId: String?, verifiedRole: String?): Boolean {
+            return !authenticatedUserId.isNullOrBlank() && verifiedRole == "USER"
         }
     }
 }

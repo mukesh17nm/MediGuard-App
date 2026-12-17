@@ -167,9 +167,9 @@ class ChatViewModel(
             else -> trimmed
         }
 
+        _isSending.value = true
+        _errorMessage.value = null
         scope.launch {
-            _isSending.value = true
-            _errorMessage.value = null
             try {
                 val uid = authRepository.getEffectiveUserId()
                 val isRegistered = uid != "guest" && runCatching { java.util.UUID.fromString(uid) }.isSuccess
@@ -326,9 +326,9 @@ class ChatViewModel(
         val attachmentUri = _lastFailedAttachmentUri.value
         if (_isSending.value) return
 
+        _isSending.value = true
+        _errorMessage.value = null
         scope.launch {
-            _isSending.value = true
-            _errorMessage.value = null
             try {
                 val uid = authRepository.getEffectiveUserId()
                 val isRegistered = uid != "guest" && runCatching { java.util.UUID.fromString(uid) }.isSuccess

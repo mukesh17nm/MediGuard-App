@@ -21,6 +21,11 @@ class ReminderReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
+        if (!isValidInternalAction(action)) {
+            android.util.Log.w("ReminderReceiver", "Ignored unrecognized or disallowed reminder action: $action")
+            return
+        }
+
         val medicineId = intent.getStringExtra(ReminderManager.EXTRA_MEDICINE_ID)
             ?: intent.getStringExtra("MEDICINE_ID") ?: ""
         val targetUserId = intent.getStringExtra(ReminderManager.EXTRA_USER_ID)
@@ -29,32 +34,6 @@ class ReminderReceiver : BroadcastReceiver() {
             ?: intent.getStringExtra("TIME_OF_DAY") ?: ""
         val fallbackName = intent.getStringExtra(ReminderManager.EXTRA_MEDICINE_NAME)
         val fallbackDose = intent.getStringExtra(ReminderManager.EXTRA_DOSE_INFO)
-
-        // System reboots or timezone changes: restore alarms safely
-        if (action == Intent.ACTION_BOOT_COMPLETED ||
-            action == Intent.ACTION_MY_PACKAGE_REPLACED ||
-            action == Intent.ACTION_TIME_CHANGED ||
-            action == "android.intent.action.TIME_SET" ||
-            action == Intent.ACTION_TIMEZONE_CHANGED
-        ) {
-            val pendingResult = goAsync()
-            CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    val reminderManager = ReminderManager(context)
-                    val currentUserId = SupabaseService.client.auth.currentSessionOrNull()?.user?.id
-                    if (!currentUserId.isNullOrBlank()) {
-                        reminderManager.rescheduleUserActiveReminders(currentUserId)
-                    } else {
-                        reminderManager.rescheduleAllActiveRemindersSuspend()
-                    }
-                } catch (e: Exception) {
-                    android.util.Log.e("ReminderReceiver", "Error restoring reminders on system event: ${e.message}")
-                } finally {
-                    pendingResult.finish()
-                }
-            }
-            return
-        }
 
         // Account-isolation safety check:
         // If this alarm was scheduled for user A, but user B or no one is logged in, silently suppress action
@@ -143,7 +122,7 @@ class ReminderReceiver : BroadcastReceiver() {
             return
         }
 
-        if (action == ACTION_SKIP || action == "ACTION_MISSED") {
+        if (action == ACTION_SKIP || action == ACTION_MISSED) {
             val isSkip = (action == ACTION_SKIP)
             val targetStatus = if (isSkip) "Skipped" else "Missed"
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -265,7 +244,7 @@ class ReminderReceiver : BroadcastReceiver() {
         }
 
         // Standard alarm trigger (Initial or Smart Follow-Up)
-        if (action == ReminderManager.ACTION_REMINDER_ALARM || medicineId.isNotEmpty()) {
+        if (action == ReminderManager.ACTION_REMINDER_ALARM) {
             val pendingResult = goAsync()
             val followUpIndex = intent.getIntExtra(ReminderManager.EXTRA_FOLLOW_UP_INDEX, 0)
             CoroutineScope(Dispatchers.IO).launch {
@@ -416,6 +395,19 @@ class ReminderReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_TAKEN = "ACTION_TAKEN"
         const val ACTION_SKIP = "ACTION_SKIP"
+        const val ACTION_MISSED = "ACTION_MISSED"
         const val ACTION_SNOOZE = "ACTION_SNOOZE"
+
+        val INTERNAL_REMINDER_ACTIONS = setOf(
+            ACTION_TAKEN,
+            ACTION_SKIP,
+            ACTION_MISSED,
+            ACTION_SNOOZE,
+            ReminderManager.ACTION_REMINDER_ALARM
+        )
+
+        fun isValidInternalAction(action: String?): Boolean {
+            return action != null && action in INTERNAL_REMINDER_ACTIONS
+        }
     }
 }

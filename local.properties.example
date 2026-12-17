@@ -1,2 +1,10 @@
+# MediGuard Local Android & Supabase Configuration Template
+# Copy this file to `local.properties` (git-ignored) and fill in your values.
+# NEVER commit `local.properties` or server-side secrets (service_role / GEMINI_API_KEY).
+
+# Android SDK location (auto-populated by Android Studio)
+# sdk.dir=C:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
+
+# Supabase Client Configuration (Public/Anon Key only)
 SUPABASE_URL=https://your-project-id.supabase.co
-SUPABASE_KEY=your-anon-key
+SUPABASE_KEY=your-supabase-anon-or-publishable-key

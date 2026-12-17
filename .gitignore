@@ -8,6 +8,12 @@ local.properties
 # Signing keys and secrets
 *.jks
 *.keystore
+*.p12
+*.pem
+*.mobileprovision
+keystore.properties
+signing.properties
+google-services.json
 .env
 .env.*
 !.env.example
@@ -83,6 +89,9 @@ output/*.apk
 reports/
 scratch/
 *.log
+*.hprof
+lint-results*.html
+lint-results*.xml
 build_log.txt
 output.txt
 

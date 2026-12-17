@@ -28,7 +28,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:src="@android:drawable/ic_media_previous"
-                android:tint="#1A1A2E"
+                app:tint="#1A1A2E"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Back"
                 android:scaleType="centerInside"
@@ -111,7 +111,7 @@
                         android:layout_height="16dp"
                         android:layout_gravity="center"
                         android:src="@android:drawable/ic_menu_camera"
-                        android:tint="#FFFFFF" />
+                        app:tint="#FFFFFF" />
 
                 </com.google.android.material.card.MaterialCardView>
 

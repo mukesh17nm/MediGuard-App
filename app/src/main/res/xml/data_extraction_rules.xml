@@ -1,13 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  MediGuard Data Extraction Policy (Android 12+ / API 31+):
+  Excludes Room database (`mediguard_database`), internal/cached prescription files,
+  authentication/session prefs (`auth_prefs`, `mediguard_auth_prefs`, `mediguard_session_prefs`,
+  Supabase GoTrue session storage), medical memory prefs, chat tombstones, and broadcast prefs
+  from both cloud backups and device-to-device transfers.
+  Only non-sensitive UI/accessibility preferences are preserved.
+-->
 <data-extraction-rules>
     <cloud-backup>
-        <include domain="file" path="."/>
-        <include domain="database" path="."/>
-        <include domain="sharedpref" path="."/>
+        <include domain="sharedpref" path="mediguard_theme_prefs.xml" />
+        <include domain="sharedpref" path="mediguard_locale_prefs.xml" />
+        <include domain="sharedpref" path="accessibility_prefs.xml" />
+        <include domain="sharedpref" path="app_prefs.xml" />
+        <include domain="sharedpref" path="mediguard_notif_sound_prefs.xml" />
     </cloud-backup>
     <device-transfer>
-        <include domain="file" path="."/>
-        <include domain="database" path="."/>
-        <include domain="sharedpref" path="."/>
+        <include domain="sharedpref" path="mediguard_theme_prefs.xml" />
+        <include domain="sharedpref" path="mediguard_locale_prefs.xml" />
+        <include domain="sharedpref" path="accessibility_prefs.xml" />
+        <include domain="sharedpref" path="app_prefs.xml" />
+        <include domain="sharedpref" path="mediguard_notif_sound_prefs.xml" />
     </device-transfer>
 </data-extraction-rules>

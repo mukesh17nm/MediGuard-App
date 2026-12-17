@@ -38,7 +38,7 @@ class WelcomeFragment : Fragment() {
                 if (position == 3) {
                     binding.btnGetStarted.text = "Get Started  →"
                 } else {
-                    binding.btnGetStarted.text = "Get Started  →"
+                    binding.btnGetStarted.text = "Next  →"
                 }
             }
         })

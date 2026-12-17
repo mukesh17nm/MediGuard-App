@@ -501,10 +501,15 @@ class PrescriptionScannerFragment : Fragment() {
             binding.layoutScanLoading.visibility = View.VISIBLE
             binding.tvLoadingMessage.text = "Deciphering handwriting with Cloud AI Vision..."
 
+            val authToken = runCatching {
+                SupabaseService.client.auth.currentSessionOrNull()?.accessToken
+            }.getOrNull()
+
             val ocrResult = PrescriptionOcrEngine.processWithCloudVision(
-                requireContext(),
-                targetUri,
-                userConsentGranted = true
+                context = requireContext(),
+                uri = targetUri,
+                userConsentGranted = true,
+                authToken = authToken
             )
 
             binding.layoutScanLoading.visibility = View.GONE
